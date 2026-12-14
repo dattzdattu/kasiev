@@ -2,11 +2,11 @@
 $base        = '../../';
 $editId      = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $isEdit      = $editId > 0;
-$title       = $isEdit ? 'Edit Agent #' . $editId : 'New Agent';
+$title       = ($isEdit ? 'Edit record' : 'New record') . ' · Agent applications';
 $activePage  = 'agents';
-$crumb       = $isEdit ? 'Edit Agent' : 'New Agent';
+$crumb       = 'Commercial';
 $isEditor    = true;
-$actionsHtml = '<a class="light-action" href="list.php">← Back to Agents</a>';
+$actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
 
 /* Static regions from kasiev.regions table (replace with GET /api/v1/regions on integration) */
 $regions = [
@@ -20,65 +20,121 @@ $regions = [
     ['id' => 8, 'name' => 'Kilimanjaro'],
 ];
 
-/* Static record for edit mode (aligned with kasiev.agencies) */
+/* Static record for edit mode (aligned with reference fields + kasiev.agencies) */
 $record = $isEdit ? [
-    'id'              => $editId,
-    'name'            => 'Example Agency',
-    'region_id'       => 1,
-    'contact'         => '+255700000000',
-    'email'           => 'agent@gmail.com',
-    'contact_name'    => 'Agency Owner',
-    'business_id'     => 'BUS-001',
-    'tax_id'          => 'TIN-001',
-    'license'         => 'LIC-001',
-    'address'         => 'Dar es Salaam, Tanzania',
-    'onboarding_date' => '2026-12-10',
-    'risk_level'      => 'Low',
-    'rating'          => '4.5',
-    'notes'           => 'Postman test',
+    'id'                    => $editId,
+    'name'                  => 'Example Agency',
+    'businessType'          => 'Company',
+    'registrationAuthority' => 'BRELA',
+    'businessId'            => 'BUS-001',
+    'taxId'                 => 'TIN-001',
+    'permitRef'             => 'PRM-2026-01',
+    'permitExpiry'          => '2027-12-31',
+    'contactName'           => 'Agency Owner',
+    'license'               => 'LIC-001',
+    'region_id'             => 1,
+    'district'              => 'Ilala',
+    'ward'                  => 'Kivukoni',
+    'address'               => 'Dar es Salaam, Tanzania',
+    'contact'               => '+255700000000',
+    'email'                 => 'agent@gmail.com',
+    'onboardingDate'        => '2026-12-10',
+    'risk'                  => 'Low',
+    'rating'                => '4',
+    'notes'                 => 'Postman test',
 ] : [
-    'id'              => 0,
-    'name'            => '',
-    'region_id'       => '',
-    'contact'         => '',
-    'email'           => '',
-    'contact_name'    => '',
-    'business_id'     => '',
-    'tax_id'          => '',
-    'license'         => '',
-    'address'         => '',
-    'onboarding_date' => date('Y-m-d'),
-    'risk_level'      => '',
-    'rating'          => '',
-    'notes'           => '',
+    'id'                    => 0,
+    'name'                  => '',
+    'businessType'          => '',
+    'registrationAuthority' => '',
+    'businessId'            => '',
+    'taxId'                 => '',
+    'permitRef'             => '',
+    'permitExpiry'          => '',
+    'contactName'           => '',
+    'license'               => '',
+    'region_id'             => '',
+    'district'              => '',
+    'ward'                  => '',
+    'address'               => '',
+    'contact'               => '',
+    'email'                 => '',
+    'onboardingDate'        => date('Y-m-d'),
+    'risk'                  => '',
+    'rating'                => '',
+    'notes'                 => '',
 ];
 
 include '../../includes/workspace-start.php';
 ?>
 
-<section class="panel" id="editor">
-  <div class="editor-guidance">
-    <span>
-      <?= $isEdit
-        ? 'Update approved agency details. Fields match PATCH /api/v1/agencies/{id}.'
-        : 'Submit a new Agent onboarding application. Fields match POST /api/v1/agent-applications.' ?>
-    </span>
-    <a href="list.php">View all agents</a>
-  </div>
+<section class="panel">
+  <form id="editor" data-k="agents" data-id="<?= (int) $record['id'] ?>" data-step="0" novalidate enctype="multipart/form-data">
+    <div class="editor-guidance">
+      <span>Use sample business details. Review registration and permit references when required.</span>
+      <a target="_blank" rel="noopener noreferrer" href="https://www.brela.go.tz/services/registration-of-companies">BRELA</a>
+    </div>
 
-  <form id="agentForm" novalidate enctype="multipart/form-data">
-    <input type="hidden" name="id" value="<?= (int) $record['id'] ?>">
+    <div class="wizard-header" aria-label="Form steps">
+      <span class="selected" aria-current="step"><b>1</b>Core details</span>
+      <span><b>2</b>Terms and additional details</span>
+      <span><b>3</b>Evidence and review</span>
+    </div>
 
-    <div class="wizard-page">
-      <h2>Business &amp; Registration</h2>
+    <!-- Step 1: Core details (matches reference recordSections.agents[0] + name/license) -->
+    <section class="wizard-page" data-page="0">
+      <h2 tabindex="-1">Core details</h2>
       <div class="fields">
-        <label>Agency / Business name *
+        <label>Name *
           <input type="text" name="name" maxlength="180" required value="<?= htmlspecialchars($record['name']) ?>">
         </label>
 
+        <label>Business structure
+          <select name="businessType">
+            <option value="">—</option>
+            <?php foreach (['Sole proprietor', 'Partnership', 'Company', 'Other'] as $opt): ?>
+              <option value="<?= $opt ?>" <?= $record['businessType'] === $opt ? 'selected' : '' ?>><?= $opt ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label>Business registry
+          <input type="text" name="registrationAuthority" maxlength="100" value="<?= htmlspecialchars($record['registrationAuthority']) ?>">
+        </label>
+
+        <label>Business registration
+          <input type="text" name="businessId" maxlength="120" value="<?= htmlspecialchars($record['businessId']) ?>">
+        </label>
+
+        <label>Tax ID
+          <input type="text" name="taxId" maxlength="120" value="<?= htmlspecialchars($record['taxId']) ?>">
+        </label>
+
+        <label>Business permit reference
+          <input type="text" name="permitRef" maxlength="100" value="<?= htmlspecialchars($record['permitRef']) ?>">
+        </label>
+
+        <label>Permit expiry
+          <input type="date" name="permitExpiry" value="<?= htmlspecialchars($record['permitExpiry']) ?>">
+        </label>
+
+        <label>Contact person
+          <input type="text" name="contactName" maxlength="180" value="<?= htmlspecialchars($record['contactName']) ?>">
+        </label>
+
+        <label>Licence / ID <?= $isEdit ? '' : '*' ?>
+          <input type="text" name="license" maxlength="120" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['license']) ?>">
+        </label>
+      </div>
+    </section>
+
+    <!-- Step 2: Terms and additional details (matches reference recordSections.agents[1] + kasiev_be password) -->
+    <section class="wizard-page" data-page="1" hidden>
+      <h2 tabindex="-1">Terms and additional details</h2>
+      <div class="fields">
         <label>Region *
           <select name="region_id" required>
-            <option value="">Select region</option>
+            <option value="">—</option>
             <?php foreach ($regions as $r): ?>
               <option value="<?= (int) $r['id'] ?>" <?= (string) $record['region_id'] === (string) $r['id'] ? 'selected' : '' ?>>
                 <?= htmlspecialchars($r['name']) ?>
@@ -87,37 +143,41 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
 
-        <label><?= $isEdit ? 'Licence number' : 'Licence / ID *' ?>
-          <input type="text" name="<?= $isEdit ? 'license_number' : 'license' ?>" maxlength="120" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['license']) ?>">
+        <label>District
+          <input type="text" name="district" maxlength="100" value="<?= htmlspecialchars($record['district']) ?>">
         </label>
 
-        <label>Business registration ID
-          <input type="text" name="business_id" maxlength="120" value="<?= htmlspecialchars($record['business_id']) ?>">
+        <label>Ward
+          <input type="text" name="ward" maxlength="100" value="<?= htmlspecialchars($record['ward']) ?>">
         </label>
 
-        <label>Tax ID (TIN)
-          <input type="text" name="tax_id" maxlength="120" value="<?= htmlspecialchars($record['tax_id']) ?>">
+        <label>Address <?= $isEdit ? '' : '*' ?>
+          <input type="text" name="address" maxlength="1000" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['address']) ?>">
         </label>
 
-        <label>Contact person
-          <input type="text" name="contact_name" maxlength="180" value="<?= htmlspecialchars($record['contact_name']) ?>">
-        </label>
-      </div>
-    </div>
-
-    <div class="wizard-page" style="margin-top:22px;">
-      <h2>Contact &amp; Account</h2>
-      <div class="fields">
-        <label><?= $isEdit ? 'Phone' : 'Contact phone *' ?>
-          <input type="tel" name="<?= $isEdit ? 'phone' : 'contact' ?>" maxlength="30" <?= $isEdit ? '' : 'required' ?> placeholder="+255700000000" value="<?= htmlspecialchars($record['contact']) ?>">
+        <label>Contact <?= $isEdit ? '' : '*' ?>
+          <input type="tel" name="contact" maxlength="30" <?= $isEdit ? '' : 'required' ?> placeholder="+255700000000" value="<?= htmlspecialchars($record['contact']) ?>">
         </label>
 
         <label>Email *
           <input type="email" name="email" maxlength="255" required value="<?= htmlspecialchars($record['email']) ?>">
         </label>
 
-        <label class="span">Address <?= $isEdit ? '' : '*' ?>
-          <input type="text" name="address" maxlength="1000" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['address']) ?>">
+        <label>Onboarding date
+          <input type="date" name="onboardingDate" value="<?= htmlspecialchars($record['onboardingDate']) ?>">
+        </label>
+
+        <label>Risk
+          <select name="risk">
+            <option value="">—</option>
+            <?php foreach (['Low', 'Medium', 'High'] as $risk): ?>
+              <option value="<?= $risk ?>" <?= $record['risk'] === $risk ? 'selected' : '' ?>><?= $risk ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label>Rating (1–5)
+          <input type="number" name="rating" min="1" max="5" step="0.1" value="<?= htmlspecialchars($record['rating']) ?>">
         </label>
 
         <?php if (!$isEdit): ?>
@@ -127,141 +187,227 @@ include '../../includes/workspace-start.php';
           <label>Confirm password *
             <input type="password" name="password_confirmation" minlength="12" required autocomplete="new-password">
           </label>
-          <label class="span">Attachment (PDF / JPEG / PNG · max 2 MB)
-            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf">
-          </label>
-        <?php else: ?>
-          <label>Onboarding date
-            <input type="date" name="onboarding_date" value="<?= htmlspecialchars($record['onboarding_date']) ?>">
-          </label>
-          <label>Risk level
-            <select name="risk_level">
-              <option value="">—</option>
-              <?php foreach (['Low', 'Medium', 'High'] as $risk): ?>
-                <option value="<?= $risk ?>" <?= $record['risk_level'] === $risk ? 'selected' : '' ?>><?= $risk ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-          <label>Rating (0–5)
-            <input type="number" name="rating" min="0" max="5" step="0.1" value="<?= htmlspecialchars($record['rating']) ?>">
-          </label>
         <?php endif; ?>
+      </div>
+    </section>
 
-        <label class="span">Notes
-          <textarea name="notes" rows="3" maxlength="<?= $isEdit ? '2000' : '700' ?>"><?= htmlspecialchars($record['notes']) ?></textarea>
+    <!-- Step 3: Evidence and review -->
+    <section class="wizard-page" data-page="2" hidden>
+      <h2 tabindex="-1">Evidence and review</h2>
+      <div class="fields">
+        <label class="span">Notes / Reason
+          <textarea name="notes" rows="3" maxlength="700"><?= htmlspecialchars($record['notes']) ?></textarea>
         </label>
+
+        <label class="span">Attachment
+          <input type="file" name="attachment" accept="image/*,.pdf">
+          <small>PDF / JPEG / PNG · 2 MB</small>
+        </label>
+
+        <div class="span wizard-review" id="wizardReview"></div>
+      </div>
+    </section>
+
+    <div class="wizard-footer">
+      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $record['id'] : 'list.php' ?>">Cancel</a>
+      <div class="row">
+        <button type="button" id="wizardPrev" hidden>Back</button>
+        <button type="button" class="primary" id="wizardNext">Continue</button>
+        <button type="submit" class="primary wizard-save" id="wizardSave" hidden>
+          <?= $isEdit ? 'Save record' : 'Submit application' ?>
+        </button>
       </div>
     </div>
 
     <p id="formMessage" role="alert"></p>
-
-    <div class="wizard-footer">
-      <a class="light-action" href="list.php">Cancel</a>
-      <button type="submit" class="primary" id="saveAgentBtn">
-        <?= $isEdit ? 'Save changes' : 'Submit application' ?>
-      </button>
-    </div>
   </form>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  const form = document.getElementById('agentForm');
+  const form = document.getElementById('editor');
   const isEdit = <?= $isEdit ? 'true' : 'false' ?>;
   const $msg = $('#formMessage');
+  let step = 0;
 
   function showError(text, field) {
     $msg.attr('class', 'notice danger').text(text);
     if (field) field.focus();
   }
 
-  $(form).on('input change', function () {
+  function clearError() {
     $msg.attr('class', '').text('');
+  }
+
+  function validateStep(currentStep) {
+    clearError();
+    if (currentStep === 0) {
+      const name = form.elements.name.value.trim();
+      const license = form.elements.license.value.trim();
+      const permitExpiry = form.elements.permitExpiry.value;
+      const permitRef = form.elements.permitRef.value.trim();
+
+      if (!name || name.length > 180) {
+        showError('Name is required (max 180 characters).', form.elements.name);
+        return false;
+      }
+      if (!isEdit && !license) {
+        showError('Licence / ID is required.', form.elements.license);
+        return false;
+      }
+      if (permitExpiry && !permitRef) {
+        showError('Permit expiry requires a business permit reference.', form.elements.permitRef);
+        return false;
+      }
+    }
+
+    if (currentStep === 1) {
+      const regionId = form.elements.region_id.value;
+      const address = form.elements.address.value.trim();
+      const contact = form.elements.contact.value.trim();
+      const email = form.elements.email.value.trim().toLowerCase();
+      const rating = form.elements.rating.value;
+
+      if (!regionId) {
+        showError('Region is required.', form.elements.region_id);
+        return false;
+      }
+      if (!isEdit && !address) {
+        showError('Address is required.', form.elements.address);
+        return false;
+      }
+      if (!isEdit && (!contact || contact.replace(/\D/g, '').length < 7)) {
+        showError('Contact phone is required (min 7 digits).', form.elements.contact);
+        return false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError('Enter a valid email address.', form.elements.email);
+        return false;
+      }
+      if (rating !== '' && (Number(rating) < 1 || Number(rating) > 5)) {
+        showError('Rating must be between 1 and 5.', form.elements.rating);
+        return false;
+      }
+      if (!isEdit) {
+        const pw = form.elements.password.value;
+        const pwc = form.elements.password_confirmation.value;
+        if (pw.length < 12) {
+          showError('Password must be at least 12 characters.', form.elements.password);
+          return false;
+        }
+        if (pw !== pwc) {
+          showError('Passwords do not match.', form.elements.password_confirmation);
+          return false;
+        }
+      }
+    }
+
+    if (currentStep === 2) {
+      const file = form.elements.attachment.files[0];
+      if (file) {
+        const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
+          showError('Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.', form.elements.attachment);
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  function renderReview() {
+    const regionText = form.elements.region_id.selectedOptions[0]?.text || '—';
+    const items = [
+      ['Name', form.elements.name.value.trim() || '—'],
+      ['Business structure', form.elements.businessType.value || '—'],
+      ['Licence / ID', form.elements.license.value.trim() || '—'],
+      ['Region', regionText],
+      ['Contact', form.elements.contact.value.trim() || '—'],
+      ['Email', form.elements.email.value.trim().toLowerCase() || '—'],
+      ['Risk', form.elements.risk.value || '—'],
+    ];
+    $('#wizardReview').html(items.map(function (pair) {
+      return '<div><small>' + $('<div>').text(pair[0]).html() + '</small><b>' + $('<div>').text(pair[1]).html() + '</b></div>';
+    }).join(''));
+  }
+
+  function setStep(nextStep) {
+    step = nextStep;
+    form.dataset.step = String(step);
+    $('.wizard-page').attr('hidden', true).eq(step).removeAttr('hidden');
+    $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
+      .eq(step).addClass('selected').attr('aria-current', 'step');
+
+    $('#wizardPrev').prop('hidden', step === 0);
+    $('#wizardNext').prop('hidden', step === 2);
+    $('#wizardSave').prop('hidden', step !== 2);
+
+    if (step === 2) renderReview();
+  }
+
+  $('#wizardNext').on('click', function () {
+    if (validateStep(step)) setStep(step + 1);
   });
+
+  $('#wizardPrev').on('click', function () {
+    clearError();
+    setStep(Math.max(0, step - 1));
+  });
+
+  $(form).on('input change', clearError);
 
   $(form).on('submit', function (e) {
     e.preventDefault();
+    if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
 
-    const name = form.elements.name.value.trim();
-    const regionId = form.elements.region_id.value;
     const email = form.elements.email.value.trim().toLowerCase();
-    const contactEl = isEdit ? form.elements.phone : form.elements.contact;
-    const contact = contactEl.value.trim();
-    const address = form.elements.address.value.trim();
-
-    if (!name || name.length > 180) {
-      return showError('Enter a valid agency name (max 180 characters).', form.elements.name);
-    }
-    if (!regionId) {
-      return showError('Select a region.', form.elements.region_id);
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return showError('Enter a valid email address.', form.elements.email);
-    }
 
     if (!isEdit) {
-      const license = form.elements.license.value.trim();
-      const password = form.elements.password.value;
-      const confirm = form.elements.password_confirmation.value;
-      const file = form.elements.attachment.files[0];
+      /* Payload mapped to POST /api/v1/agent-applications */
+      const fd = new FormData();
+      fd.append('name', form.elements.name.value.trim());
+      fd.append('region_id', form.elements.region_id.value);
+      fd.append('contact', form.elements.contact.value.trim());
+      fd.append('email', email);
+      fd.append('password', form.elements.password.value);
+      fd.append('password_confirmation', form.elements.password_confirmation.value);
+      fd.append('address', form.elements.address.value.trim());
+      fd.append('license', form.elements.license.value.trim());
+      if (form.elements.businessId.value.trim()) fd.append('business_id', form.elements.businessId.value.trim());
+      if (form.elements.taxId.value.trim()) fd.append('tax_id', form.elements.taxId.value.trim());
+      if (form.elements.contactName.value.trim()) fd.append('contact_name', form.elements.contactName.value.trim());
+      if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
+      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
 
-      if (!contact || contact.replace(/\D/g, '').length < 7) {
-        return showError('Enter a valid contact phone number.', contactEl);
-      }
-      if (!license) {
-        return showError('Enter a licence or registration number.', form.elements.license);
-      }
-      if (!address) {
-        return showError('Enter the business address.', form.elements.address);
-      }
-      if (password.length < 12) {
-        return showError('Password must be at least 12 characters.', form.elements.password);
-      }
-      if (password !== confirm) {
-        return showError('Passwords do not match.', form.elements.password_confirmation);
-      }
-      if (file) {
-        const okTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-        if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
-          return showError('Attachment must be JPG, PNG, or PDF up to 2 MB.', form.elements.attachment);
-        }
-      }
-
-      /* Ready for POST /api/v1/agent-applications */
-      const payload = new FormData(form);
-      payload.set('email', email);
-      console.log('POST /api/v1/agent-applications payload:', Object.fromEntries(payload.entries()));
+      console.log('POST /api/v1/agent-applications payload:', Object.fromEntries(fd.entries()));
     } else {
-      const rating = form.elements.rating.value;
-      if (rating !== '' && (Number(rating) < 0 || Number(rating) > 5)) {
-        return showError('Rating must be between 0 and 5.', form.elements.rating);
-      }
-
-      /* Ready for PATCH /api/v1/agencies/{id} */
+      /* Payload mapped to PATCH /api/v1/agencies/{id} */
       const payload = {
-        name: name,
-        region_id: Number(regionId),
-        business_id: form.elements.business_id.value.trim() || null,
-        tax_id: form.elements.tax_id.value.trim() || null,
-        license_number: form.elements.license_number.value.trim() || null,
-        contact_name: form.elements.contact_name.value.trim() || null,
+        name: form.elements.name.value.trim(),
+        region_id: Number(form.elements.region_id.value),
+        business_id: form.elements.businessId.value.trim() || null,
+        tax_id: form.elements.taxId.value.trim() || null,
+        license_number: form.elements.license.value.trim() || null,
+        contact_name: form.elements.contactName.value.trim() || null,
         email: email,
-        phone: contact || null,
-        address: address || null,
-        onboarding_date: form.elements.onboarding_date.value || null,
-        risk_level: form.elements.risk_level.value || null,
-        rating: rating !== '' ? Number(rating) : null,
+        phone: form.elements.contact.value.trim() || null,
+        address: form.elements.address.value.trim() || null,
+        onboarding_date: form.elements.onboardingDate.value || null,
+        risk_level: form.elements.risk.value || null,
+        rating: form.elements.rating.value !== '' ? Number(form.elements.rating.value) : null,
         notes: form.elements.notes.value.trim() || null
       };
-      console.log('PATCH /api/v1/agencies/' + form.elements.id.value + ' payload:', payload);
+      console.log('PATCH /api/v1/agencies/' + form.dataset.id + ' payload:', payload);
     }
 
     $msg.attr('class', 'notice success').text('Validated & payload ready (static demo mode).');
-    $('#toast').text('Agent form validated successfully.');
+    $('#toast').text('Agent record validated.');
   });
+
+  setStep(0);
 });
 </script>
 </body>
 </html>
-

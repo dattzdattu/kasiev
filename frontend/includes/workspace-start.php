@@ -13,21 +13,19 @@ $bannerImage = $bannerImage ?? ($base . 'assets/images/hero.webp');
 include __DIR__ . '/header.php';
 
 $navGroups = [
-    'Overview' => [
-        ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => $base . 'modules/dashboard/index.php', 'icon' => '◫'],
-        ['key' => 'reports',   'label' => 'Reports',   'href' => $base . 'modules/reports/list.php',   'icon' => '▥'],
+    'Commercial' => [
+        ['key' => 'agents',   'label' => 'Agent applications', 'href' => $base . 'modules/agents/list.php',   'icon' => '◎'],
+        ['key' => 'vehicles', 'label' => 'Vehicle inventory',  'href' => $base . 'modules/vehicles/list.php', 'icon' => '◈'],
+        ['key' => 'quotes',   'label' => 'Quotations',         'href' => $base . 'modules/quotes/list.php',   'icon' => '▤'],
+        ['key' => 'sales',    'label' => 'Sales and invoices', 'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
     ],
-    'Onboarding & Fleet' => [
-        ['key' => 'agents',   'label' => 'Agents',          'href' => $base . 'modules/agents/list.php',   'icon' => '◈'],
-        ['key' => 'vehicles', 'label' => 'Vehicles',        'href' => $base . 'modules/vehicles/list.php', 'icon' => '⌖'],
-        ['key' => 'quotes',   'label' => 'Quotations',      'href' => $base . 'modules/quotes/list.php',   'icon' => '▤'],
-        ['key' => 'sales',    'label' => 'Sales orders',    'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
-        ['key' => 'drivers',  'label' => 'Drivers',         'href' => $base . 'modules/drivers/list.php',  'icon' => '◉'],
+    'Leasing' => [
+        ['key' => 'drivers',    'label' => 'Drivers and verification', 'href' => $base . 'modules/drivers/list.php',    'icon' => '♙'],
+        ['key' => 'agreements', 'label' => 'Lease agreements',         'href' => $base . 'modules/agreements/list.php', 'icon' => '▧'],
     ],
-    'Leasing & Collections' => [
-        ['key' => 'agreements',   'label' => 'Lease agreements', 'href' => $base . 'modules/agreements/list.php',   'icon' => '▧'],
-        ['key' => 'installments', 'label' => 'Installments',     'href' => $base . 'modules/installments/list.php', 'icon' => '▦'],
-        ['key' => 'payments',     'label' => 'Payments',         'href' => $base . 'modules/payments/list.php',     'icon' => '▰'],
+    'Finance' => [
+        ['key' => 'installments', 'label' => 'Instalment schedule',   'href' => $base . 'modules/installments/list.php', 'icon' => '◷'],
+        ['key' => 'payments',     'label' => 'Payments and receipts', 'href' => $base . 'modules/payments/list.php',     'icon' => '▰'],
     ],
 ];
 
@@ -35,29 +33,49 @@ $mainClass = 'content ops-content'
     . ($isEditor ? ' ops-edit' : '')
     . ($isDashboard ? ' ops-dashboard' : '');
 ?>
+<style>
+  .ops-layout a,
+  .ops-layout a:hover,
+  .ops-layout a:focus {
+    text-decoration: none;
+  }
+</style>
 <div class="layout ops-layout">
-  <aside class="side" id="ops-sidebar" aria-label="Workspace navigation">
+  <aside class="side" id="ops-sidebar" aria-label="Main navigation">
     <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">
       <img class="brand" src="<?= $base ?>assets/images/brand.webp" alt="KasiEV">
     </a>
-    <div class="sideRole" id="side-role">ENERSCI Admin</div>
-    <nav class="navgroups">
-      <?php foreach ($navGroups as $groupName => $items): ?>
-        <details open>
-          <summary><?= htmlspecialchars($groupName) ?></summary>
-          <?php foreach ($items as $item): ?>
-            <button
-              type="button"
-              class="<?= $activePage === $item['key'] ? 'active' : '' ?>"
-              onclick="location.href='<?= htmlspecialchars($item['href']) ?>'"
-            >
-              <span aria-hidden="true"><?= $item['icon'] ?></span>
-              <?= htmlspecialchars($item['label']) ?>
-            </button>
-          <?php endforeach; ?>
-        </details>
-      <?php endforeach; ?>
-    </nav>
+    <div class="sideRole" id="side-role">ENERSCI Super Admin</div>
+
+    <button
+      type="button"
+      class="<?= $activePage === 'dashboard' ? 'active' : '' ?>"
+      onclick="location.href='<?= $base ?>modules/dashboard/index.php'"
+    >◫ &nbsp; Dashboard</button>
+
+    <?php foreach ($navGroups as $groupName => $items):
+      $groupOpen = false;
+      foreach ($items as $it) {
+        if ($it['key'] === $activePage) { $groupOpen = true; break; }
+      }
+    ?>
+      <details <?= $groupOpen ? 'open' : '' ?>>
+        <summary><?= htmlspecialchars($groupName) ?></summary>
+        <?php foreach ($items as $item): ?>
+          <button
+            type="button"
+            class="<?= $activePage === $item['key'] ? 'active' : '' ?>"
+            onclick="location.href='<?= htmlspecialchars($item['href']) ?>'"
+          ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></button>
+        <?php endforeach; ?>
+      </details>
+    <?php endforeach; ?>
+
+    <button
+      type="button"
+      class="<?= $activePage === 'reports' ? 'active' : '' ?>"
+      onclick="location.href='<?= $base ?>modules/reports/list.php'"
+    >↗ &nbsp; Reports</button>
   </aside>
 
   <div class="workspace">
@@ -101,4 +119,3 @@ $mainClass = 'content ops-content'
 
       <div class="grid<?= $guideHtml ? ' detail-grid' : '' ?>">
         <div class="main">
-
