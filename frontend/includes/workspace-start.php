@@ -1,0 +1,104 @@
+<?php
+$base        = $base ?? '../../';
+$title       = $title ?? 'Workspace';
+$activePage  = $activePage ?? 'dashboard';
+$crumb       = $crumb ?? $title;
+$actionsHtml = $actionsHtml ?? '';
+$isListing   = $isListing ?? false;
+$isEditor    = $isEditor ?? false;
+$isDashboard = $isDashboard ?? false;
+$guideHtml   = $guideHtml ?? '';
+$bannerImage = $bannerImage ?? ($base . 'assets/images/hero.webp');
+
+include __DIR__ . '/header.php';
+
+$navGroups = [
+    'Overview' => [
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => $base . 'modules/dashboard/index.php', 'icon' => '◫'],
+        ['key' => 'reports',   'label' => 'Reports',   'href' => $base . 'modules/reports/list.php',   'icon' => '▥'],
+    ],
+    'Onboarding & Fleet' => [
+        ['key' => 'agents',   'label' => 'Agents',          'href' => $base . 'modules/agents/list.php',   'icon' => '◈'],
+        ['key' => 'vehicles', 'label' => 'Vehicles',        'href' => $base . 'modules/vehicles/list.php', 'icon' => '⌖'],
+        ['key' => 'quotes',   'label' => 'Quotations',      'href' => $base . 'modules/quotes/list.php',   'icon' => '▤'],
+        ['key' => 'sales',    'label' => 'Sales orders',    'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
+        ['key' => 'drivers',  'label' => 'Drivers',         'href' => $base . 'modules/drivers/list.php',  'icon' => '◉'],
+    ],
+    'Leasing & Collections' => [
+        ['key' => 'agreements',   'label' => 'Lease agreements', 'href' => $base . 'modules/agreements/list.php',   'icon' => '▧'],
+        ['key' => 'installments', 'label' => 'Installments',     'href' => $base . 'modules/installments/list.php', 'icon' => '▦'],
+        ['key' => 'payments',     'label' => 'Payments',         'href' => $base . 'modules/payments/list.php',     'icon' => '▰'],
+    ],
+];
+
+$mainClass = 'content ops-content'
+    . ($isEditor ? ' ops-edit' : '')
+    . ($isDashboard ? ' ops-dashboard' : '');
+?>
+<div class="layout ops-layout">
+  <aside class="side" id="ops-sidebar" aria-label="Workspace navigation">
+    <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">
+      <img class="brand" src="<?= $base ?>assets/images/brand.webp" alt="KasiEV">
+    </a>
+    <div class="sideRole" id="side-role">ENERSCI Admin</div>
+    <nav class="navgroups">
+      <?php foreach ($navGroups as $groupName => $items): ?>
+        <details open>
+          <summary><?= htmlspecialchars($groupName) ?></summary>
+          <?php foreach ($items as $item): ?>
+            <button
+              type="button"
+              class="<?= $activePage === $item['key'] ? 'active' : '' ?>"
+              onclick="location.href='<?= htmlspecialchars($item['href']) ?>'"
+            >
+              <span aria-hidden="true"><?= $item['icon'] ?></span>
+              <?= htmlspecialchars($item['label']) ?>
+            </button>
+          <?php endforeach; ?>
+        </details>
+      <?php endforeach; ?>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="bar ops-bar">
+      <button type="button" class="mobileMenu" id="mobileMenu" aria-label="Menu">☰</button>
+      <div class="ops-crumb">
+        <?php if ($activePage === 'dashboard'): ?>
+          <strong>KasiEV</strong>
+        <?php else: ?>
+          <a class="crumb" href="<?= $base ?>modules/dashboard/index.php">Dashboard</a>
+          <span aria-hidden="true">/</span>
+          <span><?= htmlspecialchars($crumb) ?></span>
+        <?php endif; ?>
+      </div>
+      <div class="tools">
+        <span class="demo-label" id="header-user-name">ENERSCI · Tanzania</span>
+        <select id="language" aria-label="Language">
+          <option value="0" selected>🇹🇿 &nbsp; Kiswahili</option>
+          <option value="1">🇬🇧 &nbsp; English</option>
+          <option value="2">🇫🇷 &nbsp; Français</option>
+        </select>
+        <button type="button" id="logout">Sign out</button>
+      </div>
+    </header>
+
+    <main id="workspace-main" class="<?= $mainClass ?>">
+      <?php if ($isListing): ?>
+        <div class="listing-banner">
+          <img class="listing-image" src="<?= htmlspecialchars($bannerImage) ?>" alt="">
+          <div class="listing-banner-content">
+            <div><h1><?= htmlspecialchars($title) ?></h1></div>
+            <div class="row ops-heading-actions"><?= $actionsHtml ?></div>
+          </div>
+        </div>
+      <?php else: ?>
+        <div class="ops-heading">
+          <div><h1><?= htmlspecialchars($title) ?></h1></div>
+          <div class="row ops-heading-actions"><?= $actionsHtml ?></div>
+        </div>
+      <?php endif; ?>
+
+      <div class="grid<?= $guideHtml ? ' detail-grid' : '' ?>">
+        <div class="main">
+

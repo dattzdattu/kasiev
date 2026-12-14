@@ -1,0 +1,62 @@
+[
+ {
+  "email": "admin@malimwendo.demo",
+  "password": "Demo-admin-26",
+  "role": "admin",
+  "name": "Super Admin"
+ },
+ {
+  "email": "management@malimwendo.demo",
+  "password": "Demo-management-26",
+  "role": "management",
+  "name": "ENERSCI Management"
+ },
+ {
+  "email": "commercial@malimwendo.demo",
+  "password": "Demo-commercial-26",
+  "role": "commercial",
+  "name": "Sales Officer"
+ },
+ {
+  "email": "reviewer@malimwendo.demo",
+  "password": "Demo-reviewer-26",
+  "role": "reviewer",
+  "name": "Verification Officer"
+ },
+ {
+  "email": "finance@malimwendo.demo",
+  "password": "Demo-finance-26",
+  "role": "finance",
+  "name": "Finance Officer"
+ },
+ {
+  "email": "fleet@malimwendo.demo",
+  "password": "Demo-fleet-26",
+  "role": "fleet",
+  "name": "Fleet Supervisor"
+ },
+ {
+  "email": "support@malimwendo.demo",
+  "password": "Demo-support-26",
+  "role": "support",
+  "name": "Support Officer"
+ },
+ {
+  "email": "auditor@malimwendo.demo",
+  "password": "Demo-auditor-26",
+  "role": "auditor",
+  "name": "Auditor"
+ },
+ {
+  "email": "agent@malimwendo.demo",
+  "password": "Demo-agent-26",
+  "role": "agent",
+  "name": "Agent Director / Manager"
+ },
+ {
+  "email": "driver@malimwendo.demo",
+  "password": "Demo-driver-26",
+  "role": "driver",
+  "name": "Driver"
+ }
+]
