@@ -23,10 +23,15 @@ $navGroups = [
     'Leasing' => [
         ['key' => 'drivers',    'label' => 'Drivers and verification', 'href' => $base . 'modules/drivers/list.php',    'icon' => '♙'],
         ['key' => 'agreements', 'label' => 'Lease agreements',         'href' => $base . 'modules/agreements/list.php', 'icon' => '▧'],
+        ['key' => 'handovers',  'label' => 'Vehicle handovers',        'href' => $base . 'modules/handovers/list.php',  'icon' => '⇄'],
+        ['key' => 'clearance',  'label' => 'Clearance and ownership',  'href' => $base . 'modules/clearance/list.php',  'icon' => '✓'],
+        ['key' => 'contracts',  'label' => 'ENERSCI–Agent contracts',  'href' => $base . 'modules/contracts/list.php',  'icon' => '▤'],
     ],
     'Finance' => [
-        ['key' => 'installments', 'label' => 'Instalment schedule',   'href' => $base . 'modules/installments/list.php', 'icon' => '◷'],
-        ['key' => 'payments',     'label' => 'Payments and receipts', 'href' => $base . 'modules/payments/list.php',     'icon' => '▰'],
+        ['key' => 'installments',   'label' => 'Instalment schedule',   'href' => $base . 'modules/installments/list.php',   'icon' => '◷'],
+        ['key' => 'payments',       'label' => 'Payments and receipts', 'href' => $base . 'modules/payments/list.php',       'icon' => '▰'],
+        ['key' => 'reconciliation', 'label' => 'Reconciliation',        'href' => $base . 'modules/reconciliation/list.php', 'icon' => '≋'],
+        ['key' => 'arrears',        'label' => 'Arrears and recovery',  'href' => $base . 'modules/arrears/list.php',        'icon' => '⚑'],
     ],
 ];
 
