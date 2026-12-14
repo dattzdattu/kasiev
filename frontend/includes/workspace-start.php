@@ -17,7 +17,8 @@ $navGroups = [
         ['key' => 'agents',   'label' => 'Agent applications', 'href' => $base . 'modules/agents/list.php',   'icon' => '◎'],
         ['key' => 'vehicles', 'label' => 'Vehicle inventory',  'href' => $base . 'modules/vehicles/list.php', 'icon' => '◈'],
         ['key' => 'quotes',   'label' => 'Quotations',         'href' => $base . 'modules/quotes/list.php',   'icon' => '▤'],
-        ['key' => 'sales',    'label' => 'Sales and invoices', 'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
+        ['key' => 'sales',    'label' => 'Sales orders',       'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
+        ['key' => 'invoices', 'label' => 'Invoices',           'href' => $base . 'modules/invoices/list.php', 'icon' => '◩'],
     ],
     'Leasing' => [
         ['key' => 'drivers',    'label' => 'Drivers and verification', 'href' => $base . 'modules/drivers/list.php',    'icon' => '♙'],
