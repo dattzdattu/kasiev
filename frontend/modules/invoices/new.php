@@ -324,6 +324,7 @@ $(function () {
     $('#discountAmount').val(order.discount_amount || 0);
     $('#taxRate').val(order.tax_rate || 0);
     $('#invoiceLinesBody').html(order.items.map(buildLineRow).join(''));
+    if (window.KV && KV.initSelect2) KV.initSelect2($('#invoiceLinesBody'));
     $('input[name="terms[]"]').each(function () {
       this.checked = order.terms.includes(this.value);
     });
@@ -332,6 +333,7 @@ $(function () {
 
   $('#addVehicleLineBtn').on('click', function () {
     $('#invoiceLinesBody').append(buildLineRow(null));
+    if (window.KV && KV.initSelect2) KV.initSelect2($('#invoiceLinesBody'));
     recalcTotals();
   });
 

@@ -35,6 +35,7 @@ $navGroups = [
     ],
     'Administration' => [
         ['key' => 'support', 'label' => 'Support tickets', 'href' => $base . 'modules/support/list.php', 'icon' => '◌'],
+        ['key' => 'masters', 'label' => 'Master data',     'href' => $base . 'modules/masters/list.php', 'icon' => '▤'],
         ['key' => 'users',   'label' => 'Users',           'href' => $base . 'modules/users/list.php',   'icon' => '♙'],
         ['key' => 'audit',   'label' => 'Audit trail',     'href' => $base . 'modules/audit/list.php',   'icon' => '≡'],
     ],
@@ -44,13 +45,6 @@ $mainClass = 'content ops-content'
     . ($isEditor ? ' ops-edit' : '')
     . ($isDashboard ? ' ops-dashboard' : '');
 ?>
-<style>
-  .ops-layout a,
-  .ops-layout a:hover,
-  .ops-layout a:focus {
-    text-decoration: none;
-  }
-</style>
 <div class="layout ops-layout">
   <aside class="side" id="ops-sidebar" aria-label="Main navigation">
     <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">

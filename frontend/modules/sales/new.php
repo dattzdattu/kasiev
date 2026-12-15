@@ -316,6 +316,7 @@ $(function () {
     $('#discountAmount').val(quote.discount_amount || 0);
     $('#taxRate').val(quote.tax_rate || 0);
     $('#orderLinesBody').html(quote.items.map(buildLineRow).join(''));
+    if (window.KV && KV.initSelect2) KV.initSelect2($('#orderLinesBody'));
     $('input[name="terms[]"]').each(function () {
       this.checked = quote.terms.includes(this.value);
     });
@@ -324,6 +325,7 @@ $(function () {
 
   $('#addVehicleLineBtn').on('click', function () {
     $('#orderLinesBody').append(buildLineRow(null));
+    if (window.KV && KV.initSelect2) KV.initSelect2($('#orderLinesBody'));
     recalcTotals();
   });
 

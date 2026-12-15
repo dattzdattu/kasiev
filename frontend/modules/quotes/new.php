@@ -311,6 +311,7 @@ $(function () {
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
       + '</tr>';
     $('#quoteLinesBody').append(rowHtml);
+    if (window.KV && KV.initSelect2) KV.initSelect2($('#quoteLinesBody'));
     recalcTotals();
   }
 
