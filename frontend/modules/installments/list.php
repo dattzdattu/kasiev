@@ -5,7 +5,7 @@ $activePage  = 'installments';
 $crumb       = 'Finance';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person2.webp';
-$actionsHtml = '<a class="primary" href="new.php">＋ New</a>';
+$actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
 
 /* Static demo data (aligned with reference fields + kasiev.installments) */
 $installments = [

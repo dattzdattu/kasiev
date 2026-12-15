@@ -33,6 +33,11 @@ $navGroups = [
         ['key' => 'reconciliation', 'label' => 'Reconciliation',        'href' => $base . 'modules/reconciliation/list.php', 'icon' => '≋'],
         ['key' => 'arrears',        'label' => 'Arrears and recovery',  'href' => $base . 'modules/arrears/list.php',        'icon' => '⚑'],
     ],
+    'Administration' => [
+        ['key' => 'support', 'label' => 'Support tickets', 'href' => $base . 'modules/support/list.php', 'icon' => '◌'],
+        ['key' => 'users',   'label' => 'Users',           'href' => $base . 'modules/users/list.php',   'icon' => '♙'],
+        ['key' => 'audit',   'label' => 'Audit trail',     'href' => $base . 'modules/audit/list.php',   'icon' => '≡'],
+    ],
 ];
 
 $mainClass = 'content ops-content'
@@ -82,6 +87,11 @@ $mainClass = 'content ops-content'
       class="<?= $activePage === 'reports' ? 'active' : '' ?>"
       onclick="location.href='<?= $base ?>modules/reports/list.php'"
     >↗ &nbsp; Reports</button>
+    <button
+      type="button"
+      class="<?= $activePage === 'access-control' ? 'active' : '' ?>"
+      onclick="location.href='<?= $base ?>modules/access-control/list.php'"
+    >⚿ &nbsp; Access controls</button>
   </aside>
 
   <div class="workspace">

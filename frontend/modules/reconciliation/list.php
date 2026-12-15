@@ -5,7 +5,7 @@ $activePage  = 'reconciliation';
 $crumb       = 'Finance';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person3.webp';
-$actionsHtml = '<a class="primary" href="new.php">＋ New</a>';
+$actionsHtml = '<a class="light-action" href="new.php">＋ Start reconciliation</a>';
 
 $reconciliations = [
     [

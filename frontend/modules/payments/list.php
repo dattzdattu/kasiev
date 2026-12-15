@@ -5,7 +5,7 @@ $activePage  = 'payments';
 $crumb       = 'Finance';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person2.webp';
-$actionsHtml = '<a class="primary" href="new.php">＋ New</a>';
+$actionsHtml = '<a class="light-action" href="new.php">＋ Record payment</a>';
 
 /* Static demo data (aligned with reference fields + kasiev.payments) */
 $payments = [
