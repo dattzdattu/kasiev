@@ -81,17 +81,6 @@ include '../../includes/workspace-start.php';
           <input type="date" name="date" placeholder="DD-MMM-YYYY">
         </label>
 
-        <label>Due date *
-          <input type="date" name="due" required placeholder="DD-MMM-YYYY" <?= $isEdit ? 'readonly' : '' ?>>
-        </label>
-
-        <label>Start date *
-          <input type="date" name="start_date" required placeholder="DD-MMM-YYYY" <?= $isEdit ? 'readonly' : '' ?>>
-        </label>
-
-        <label>Signature / Delivery date
-          <input type="date" name="delivered_at" placeholder="DD-MMM-YYYY">
-        </label>
       </div>
     </section>
 
@@ -328,9 +317,6 @@ $(function () {
     $('#installmentCount').val(a.installment_count != null ? a.installment_count : '');
     $('#frequencySelect').val(a.frequency || 'Monthly').trigger('change.select2');
     setDateVal(form.elements.date, a.agreement_date || '');
-    setDateVal(form.elements.due, a.first_due_date || '');
-    setDateVal(form.elements.start_date, a.start_date || '');
-    setDateVal(form.elements.delivered_at, a.delivered_at || '');
     $('#totalAmount').val(a.total_amount != null ? a.total_amount : '');
     form.elements.deposit.value = a.deposit != null ? a.deposit : 0;
     $('#dailyInstallment').val(a.daily_installment != null ? a.daily_installment : '');
@@ -402,8 +388,6 @@ $(function () {
       const driverId = form.elements.driver_id.value;
       const vehicleId = form.elements.vehicle_id.value;
       const count = Number(form.elements.installment_count.value);
-      const startDate = form.elements.start_date.value;
-      const dueDate = form.elements.due.value;
 
       if (!name) errors.push({ field: form.elements.name, msg: 'Name is required.' });
       if (!leaseNo) errors.push({ field: form.elements.lease_number, msg: 'Lease number is required.' });
@@ -411,11 +395,6 @@ $(function () {
       if (!isEdit && !driverId) errors.push({ field: form.elements.driver_id, msg: 'Driver is required.' });
       if (!isEdit && !vehicleId) errors.push({ field: form.elements.vehicle_id, msg: 'Vehicle is required.' });
       if (!count || count < 1 || count > 3660) errors.push({ field: form.elements.installment_count, msg: 'Installment count must be 1–3660.' });
-      if (!startDate) errors.push({ field: form.elements.start_date, msg: 'Start date is required.' });
-      if (!dueDate) errors.push({ field: form.elements.due, msg: 'Due date is required.' });
-      if (startDate && dueDate && dueDate < startDate) {
-        errors.push({ field: form.elements.due, msg: 'Due date must be on or after Start date.' });
-      }
     }
 
     if (currentStep === 1) {
@@ -425,8 +404,6 @@ $(function () {
       const count = Number(form.elements.installment_count.value);
       const plan = form.elements.plan.value;
       const rationale = form.elements.rationale.value.trim();
-      const discDate = form.elements.disclosureDate.value;
-      const delivDate = form.elements.delivered_at.value;
 
       if (!total || total <= 0) errors.push({ field: form.elements.total_amount, msg: 'Amount (TZS) must be positive.' });
       if (deposit < 0 || (total > 0 && deposit >= total)) {
@@ -438,9 +415,6 @@ $(function () {
       }
       if (plan === 'Custom' && !rationale) {
         errors.push({ field: form.elements.rationale, msg: 'Custom term rationale is required for the Custom plan.' });
-      }
-      if (discDate && delivDate && discDate > delivDate) {
-        errors.push({ field: form.elements.disclosureDate, msg: 'Disclosure date must be on or before Signature / Delivery date.' });
       }
     }
 
@@ -531,10 +505,7 @@ $(function () {
       fd.append('installment_count', form.elements.installment_count.value);
       fd.append('total_amount', form.elements.total_amount.value);
       fd.append('daily_installment', form.elements.daily_installment.value);
-      fd.append('start_date', form.elements.start_date.value);
-      fd.append('due', form.elements.due.value);
       if (form.elements.date.value) fd.append('date', form.elements.date.value);
-      if (form.elements.delivered_at.value) fd.append('delivered_at', form.elements.delivered_at.value);
     }
 
     $.ajax({

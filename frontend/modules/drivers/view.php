@@ -241,8 +241,11 @@ $(function () {
       KV.notify(res?.message || 'Driver application updated.', 'success');
       if (action === 'approve' && res && res.enrollment_code) {
         const code = String(res.enrollment_code);
+        const instructions = res.email_sent
+          ? 'The approval email was sent. If the driver cannot find it, share this one-time enrollment code with them:'
+          : 'The approval email could not be sent. Share this one-time enrollment code with the driver:';
         $msg.attr('class', 'notice').html(
-          '<strong>Application approved.</strong> Share this one-time enrollment code with the driver so they can claim their account:<br>'
+          '<strong>Application approved.</strong> ' + instructions + '<br>'
           + '<code style="display:inline-block;margin:8px 8px 0 0;word-break:break-all;">' + esc(code) + '</code>'
           + '<button type="button" class="light-action" id="copyApprovalCodeBtn">Copy code</button>'
         );
