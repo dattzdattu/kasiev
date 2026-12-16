@@ -3,34 +3,32 @@ $base        = '../../';
 $masterId    = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $isEdit      = $masterId > 0;
 $masterTypes = [
-    'regions'            => 'Regions',
-    'districts'          => 'District',
-    'vehicle_models'     => 'Vehicle model',
-    'support_categories' => 'Support category',
-    'roles'              => 'Role',
-    'terms'              => 'Terms and condition',
+    'regions'               => 'Regions',
+    'districts'             => 'Districts',
+    'support-categories'    => 'Support categories',
+    'vehicle-manufacturers' => 'Vehicle manufacturers',
+    'vehicle-models'        => 'Vehicle models',
 ];
-$selectedType = isset($_GET['type']) && array_key_exists($_GET['type'], $masterTypes) ? $_GET['type'] : 'regions';
+$rawType      = str_replace('_', '-', $_GET['type'] ?? 'regions');
+$selectedType = array_key_exists($rawType, $masterTypes) ? $rawType : 'regions';
 $title        = ($isEdit ? 'Edit record' : 'New record') . ' · Master data';
 $activePage   = 'masters';
 $crumb        = 'Administration';
 $isEditor     = true;
 $actionsHtml  = '<a class="light-action" href="list.php?type=' . urlencode($selectedType) . '">← Back</a>';
 
-$regions = ['Dar es Salaam', 'Dodoma', 'Arusha', 'Mwanza', 'Morogoro', 'Tanga', 'Mbeya', 'Kilimanjaro'];
-
 include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel">
-  <form id="editor" data-k="masters" data-id="<?= (int) $masterId ?>" data-step="0" novalidate>
+  <form id="editor" data-k="masters" data-id="<?= (int) $masterId ?>" data-type="<?= htmlspecialchars($selectedType) ?>" data-step="0" novalidate>
     <div class="editor-guidance">
-      <span>Select the Master type to configure reusable lookup values across KasiEV modules.</span>
+      <span id="masterGuidance">Select the Master type to configure reusable lookup values across KasiEV modules.</span>
     </div>
 
     <div class="wizard-header" aria-label="Form steps">
       <span class="selected" aria-current="step"><b>1</b>Core details</span>
-      <span><b>2</b>Evidence and review</span>
+      <span><b>2</b>Review and save</span>
     </div>
 
     <!-- Step 1: Dynamic Master Form -->
@@ -38,103 +36,48 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
         <label>Master type *
-          <select name="master_type" id="masterTypeSelect" required>
+          <select name="master_type" id="masterTypeSelect" required <?= $isEdit ? 'disabled' : '' ?>>
             <?php foreach ($masterTypes as $k => $lbl): ?>
               <option value="<?= htmlspecialchars($k) ?>" <?= $selectedType === $k ? 'selected' : '' ?>><?= htmlspecialchars($lbl) ?></option>
             <?php endforeach; ?>
           </select>
         </label>
 
-        <label>Code *
-          <input type="text" name="code" maxlength="60" required value="<?= $isEdit ? 'MST-00' . $masterId : '' ?>">
-        </label>
-
-        <label>Name / Title *
-          <input type="text" name="name" maxlength="180" required value="<?= $isEdit ? 'Sample Master Value' : '' ?>">
-        </label>
-
-        <label>Enabled
-          <select name="enabled">
-            <option value="Yes" selected>Yes</option>
-            <option value="No">No</option>
+        <label class="dyn-field" data-for="vehicle-models">Vehicle manufacturer *
+          <select name="manufacturer_id" id="manufacturerSelect">
+            <option value="">Loading manufacturers...</option>
           </select>
         </label>
 
-        <!-- Dynamic fields per Master type -->
-        <label class="dyn-field" data-for="regions">Country code
-          <input type="text" name="country_code" maxlength="2" value="TZ">
+        <label><span id="nameFieldLabel">Name *</span>
+          <input type="text" name="name" id="masterNameInput" maxlength="150" required placeholder="Enter name">
         </label>
 
-        <label class="dyn-field" data-for="districts">Parent Region *
-          <select name="region">
-            <option value="">Select region</option>
-            <?php foreach ($regions as $rg): ?>
-              <option value="<?= htmlspecialchars($rg) ?>"><?= htmlspecialchars($rg) ?></option>
-            <?php endforeach; ?>
+        <label>Status
+          <select name="active" id="masterActiveSelect">
+            <option value="1" selected>Active</option>
+            <option value="0">Inactive</option>
           </select>
-        </label>
-
-        <label class="dyn-field" data-for="vehicle_models">Manufacturer *
-          <input type="text" name="manufacturer" maxlength="120" placeholder="ENERSCI Motors">
-        </label>
-        <label class="dyn-field" data-for="vehicle_models">Default price (TZS) *
-          <input type="number" name="default_price" min="0" placeholder="6200000">
-        </label>
-
-        <label class="dyn-field" data-for="support_categories">Ticket type *
-          <select name="ticket_type">
-            <option value="Support">Support</option>
-            <option value="Incident">Incident</option>
-          </select>
-        </label>
-        <label class="dyn-field" data-for="support_categories">Default priority
-          <select name="default_priority">
-            <option value="Low">Low</option>
-            <option value="Medium" selected>Medium</option>
-            <option value="High">High</option>
-            <option value="Critical">Critical</option>
-          </select>
-        </label>
-
-        <label class="dyn-field" data-for="roles">Scope *
-          <select name="role_scope">
-            <option value="Organisation">Organisation</option>
-            <option value="Agency">Agency</option>
-            <option value="Driver">Driver</option>
-          </select>
-        </label>
-
-        <label class="dyn-field" data-for="terms">Module *
-          <select name="terms_module">
-            <option value="Quotations">Quotations</option>
-            <option value="Lease agreements">Lease agreements</option>
-            <option value="Contracts">Contracts</option>
-          </select>
-        </label>
-
-        <label class="span">Description
-          <textarea name="description" rows="2" maxlength="500"></textarea>
         </label>
       </div>
     </section>
 
-    <!-- Step 2: Evidence and review -->
+    <!-- Step 2: Review and save -->
     <section class="wizard-page" data-page="1" hidden>
-      <h2 tabindex="-1">Evidence and review</h2>
+      <h2 tabindex="-1">Review and save</h2>
       <div class="fields">
-        <label class="span">Notes / Reason
-          <textarea name="notes" rows="3" maxlength="700"></textarea>
-        </label>
         <div class="span wizard-review" id="wizardReview"></div>
       </div>
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="list.php?type=<?= urlencode($selectedType) ?>">Cancel</a>
+      <a class="inline" id="cancelBtn" href="<?= $isEdit ? 'view.php?type=' . urlencode($selectedType) . '&id=' . (int) $masterId : 'list.php?type=' . urlencode($selectedType) ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
-        <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
+        <button type="submit" class="primary wizard-save" id="wizardSave" hidden>
+          <?= $isEdit ? 'Save record' : 'Create record' ?>
+        </button>
       </div>
     </div>
 
@@ -146,36 +89,194 @@ include '../../includes/workspace-start.php';
 <script>
 $(function () {
   const form = document.getElementById('editor');
+  const editId = Number(form.dataset.id || 0);
+  const isEdit = editId > 0;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#formMessage');
   let step = 0;
+  let manufacturersLoaded = false;
 
-  function toggleTypeFields() {
-    const type = $('#masterTypeSelect').val();
-    $('.dyn-field').hide();
-    $('.dyn-field[data-for="' + type + '"]').show();
+  const typeMeta = {
+    'regions': {
+      label: 'Region name *',
+      placeholder: 'e.g. Dar es Salaam',
+      guidance: 'Configure operating regions used across agencies, vehicles, and drivers.'
+    },
+    'districts': {
+      label: 'District name *',
+      placeholder: 'e.g. Ilala',
+      guidance: 'Configure districts used for location lookups across KasiEV.'
+    },
+    'support-categories': {
+      label: 'Category name *',
+      placeholder: 'e.g. Payments',
+      guidance: 'Configure support ticket categories available in the support workspace.'
+    },
+    'vehicle-manufacturers': {
+      label: 'Manufacturer name *',
+      placeholder: 'e.g. ENERSCI Motors',
+      guidance: 'Configure vehicle manufacturers. Active manufacturers can be linked to vehicle models.'
+    },
+    'vehicle-models': {
+      label: 'Model name *',
+      placeholder: 'e.g. MM City E2',
+      guidance: 'Select an active vehicle manufacturer and enter the vehicle model name.'
+    }
+  };
+
+  function currentType() {
+    return $('#masterTypeSelect').val() || form.dataset.type || 'regions';
+  }
+
+  function markInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.addClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.addClass('is-invalid');
+  }
+
+  function clearFieldInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.removeClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.removeClass('is-invalid');
   }
 
   function showError(text, field) {
     $msg.attr('class', 'notice danger').text(text);
-    if (field) field.focus();
+    if (field) {
+      if ($(field).hasClass('select2-hidden-accessible')) {
+        $(field).next('.select2-container').find('.select2-selection').trigger('focus');
+      } else {
+        field.focus();
+      }
+    }
+  }
+
+  function clearError() {
+    $msg.attr('class', '').text('');
+    $(form).find('.is-invalid').removeClass('is-invalid');
+  }
+
+  function loadManufacturers(selectedId) {
+    return $.ajax({
+      url: apiBase + '/admin/masters/vehicle-manufacturers',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const list = ((res && res.data) || []).filter(function (m) {
+        return m.active || (selectedId && Number(m.id) === Number(selectedId));
+      });
+      const opts = ['<option value="">Select manufacturer</option>'].concat(list.map(function (m) {
+        const suffix = m.active ? '' : ' (Inactive)';
+        return '<option value="' + esc(m.id) + '">' + esc(m.name + suffix) + '</option>';
+      }));
+      $('#manufacturerSelect').html(opts.join(''));
+      if (selectedId) {
+        $('#manufacturerSelect').val(String(selectedId));
+      }
+      $('#manufacturerSelect').trigger('change.select2');
+      manufacturersLoaded = true;
+    }).fail(function (xhr) {
+      $('#manufacturerSelect').html('<option value="">Could not load manufacturers</option>').trigger('change.select2');
+      showError(KV.errorMessage(xhr, 'Failed to load vehicle manufacturers.'));
+    });
+  }
+
+  function toggleTypeFields() {
+    const type = currentType();
+    const meta = typeMeta[type] || typeMeta['regions'];
+
+    $('#nameFieldLabel').html(esc(meta.label.replace(/\s*\*$/, '')) + ' <span class="req-star" aria-hidden="true">*</span>');
+    $('#masterNameInput').attr('placeholder', meta.placeholder);
+    $('#masterGuidance').text(meta.guidance);
+    if (!isEdit) {
+      $('#cancelBtn').attr('href', 'list.php?type=' + encodeURIComponent(type));
+    }
+
+    $('.dyn-field').hide();
+    $('.dyn-field[data-for="' + type + '"]').show();
+
+    const needsManufacturer = type === 'vehicle-models';
+    $('#manufacturerSelect').prop('required', needsManufacturer);
+    if (needsManufacturer && !manufacturersLoaded) {
+      loadManufacturers();
+    }
+    clearError();
+  }
+
+  function populateEditRecord() {
+    const type = currentType();
+    $.ajax({
+      url: apiBase + '/admin/masters/' + encodeURIComponent(type),
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const list = (res && res.data) || [];
+      const rec = list.find(function (item) { return Number(item.id) === editId; });
+      if (!rec) {
+        showError('Master record not found.');
+        return;
+      }
+      form.elements.name.value = rec.name || '';
+      $('#masterActiveSelect').val(rec.active ? '1' : '0').trigger('change.select2');
+      if (type === 'vehicle-models') {
+        loadManufacturers(rec.manufacturer_id);
+      }
+    }).fail(function (xhr) {
+      showError(KV.errorMessage(xhr, 'Failed to load master record.'));
+    });
   }
 
   function validateStep(currentStep) {
-    $msg.attr('class', '').text('');
+    clearError();
+    const errors = [];
+
     if (currentStep === 0) {
-      const type = $('#masterTypeSelect').val();
-      if (!form.elements.code.value.trim()) { showError('Code is required.', form.elements.code); return false; }
-      if (!form.elements.name.value.trim()) { showError('Name / Title is required.', form.elements.name); return false; }
-      if (type === 'districts' && !form.elements.region.value) {
-        showError('Parent Region is required for District.', form.elements.region);
-        return false;
+      const type = currentType();
+      const name = form.elements.name.value.trim();
+
+      if (type === 'vehicle-models' && !form.elements.manufacturer_id.value) {
+        errors.push({ field: form.elements.manufacturer_id, msg: 'Vehicle manufacturer is required for Vehicle models.' });
       }
-      if (type === 'vehicle_models' && !form.elements.manufacturer.value.trim()) {
-        showError('Manufacturer is required for Vehicle model.', form.elements.manufacturer);
-        return false;
+      if (!name || name.length > 150) {
+        errors.push({ field: form.elements.name, msg: 'Name is required (max 150 characters).' });
       }
     }
+
+    if (errors.length) {
+      errors.forEach(function (err) { markInvalid(err.field); });
+      const summary = errors.length > 1
+        ? errors[0].msg + ' (' + errors.length + ' fields need attention.)'
+        : errors[0].msg;
+      showError(summary, errors[0].field);
+      return false;
+    }
     return true;
+  }
+
+  function renderReview() {
+    const type = currentType();
+    const items = [
+      ['Master type', $('#masterTypeSelect option:selected').text()]
+    ];
+    if (type === 'vehicle-models') {
+      const mfrText = form.elements.manufacturer_id.selectedOptions[0]?.text || '—';
+      items.push(['Vehicle manufacturer', mfrText]);
+    }
+    items.push(['Name', form.elements.name.value.trim() || '—']);
+    items.push(['Status', $('#masterActiveSelect option:selected').text()]);
+
+    $('#wizardReview').html(items.map(function (pair) {
+      return '<div><small>' + esc(pair[0]) + '</small><b>' + esc(pair[1]) + '</b></div>';
+    }).join(''));
   }
 
   function setStep(nextStep) {
@@ -187,38 +288,58 @@ $(function () {
     $('#wizardPrev').prop('hidden', step === 0);
     $('#wizardNext').prop('hidden', step === 1);
     $('#wizardSave').prop('hidden', step !== 1);
-    if (step === 1) {
-      const items = [
-        ['Master type', $('#masterTypeSelect option:selected').text()],
-        ['Code', form.elements.code.value.trim()],
-        ['Name / Title', form.elements.name.value.trim()],
-        ['Enabled', form.elements.enabled.value],
-      ];
-      $('#wizardReview').html(items.map(function (p) {
-        return '<div><small>' + p[0] + '</small><b>' + p[1] + '</b></div>';
-      }).join(''));
-    }
+    if (step === 1) renderReview();
   }
 
   $('#masterTypeSelect').on('change', toggleTypeFields);
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { setStep(Math.max(0, step - 1)); });
+  $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+  $(form).on('input change', 'input, select, textarea', function () {
+    clearFieldInvalid(this);
+    if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');
+  });
+
   $(form).on('submit', function (e) {
     e.preventDefault();
     if (!validateStep(0)) return;
-    console.log('Master payload:', {
-      type: $('#masterTypeSelect').val(),
-      code: form.elements.code.value.trim(),
+
+    const type = currentType();
+    const $btn = $('#wizardSave').prop('disabled', true);
+    const payload = {
       name: form.elements.name.value.trim(),
-      enabled: form.elements.enabled.value === 'Yes'
-    });
-    KV.notify('Master record validated & payload ready.', 'success');
+      active: form.elements.active.value === '1'
+    };
+    if (type === 'vehicle-models') {
+      payload.manufacturer_id = Number(form.elements.manufacturer_id.value);
+    }
+
+    $.ajax({
+      url: apiBase + '/admin/masters/' + encodeURIComponent(type) + (isEdit ? '/' + editId : ''),
+      method: isEdit ? 'PATCH' : 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify(payload)
+    })
+      .done(function (res) {
+        KV.notify(res?.message || (isEdit ? 'Master record updated.' : 'Master record created.'), 'success');
+        const nextUrl = isEdit
+          ? 'view.php?type=' + encodeURIComponent(type) + '&id=' + editId
+          : 'list.php?type=' + encodeURIComponent(type);
+        setTimeout(function () { location.href = nextUrl; }, 900);
+      })
+      .fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not save master record.'));
+      })
+      .always(function () { $btn.prop('disabled', false); });
   });
 
   toggleTypeFields();
+  if (isEdit) {
+    populateEditRecord();
+  }
   setStep(0);
 });
 </script>
 </body>
 </html>
-

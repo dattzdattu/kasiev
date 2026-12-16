@@ -7,84 +7,16 @@ $isListing   = true;
 $bannerImage = $base . 'assets/images/person3.webp';
 
 $masterTypes = [
-    'regions'            => 'Regions',
-    'districts'          => 'District',
-    'vehicle_models'     => 'Vehicle model',
-    'support_categories' => 'Support category',
-    'roles'              => 'Role',
-    'terms'              => 'Terms and condition',
+    'regions'               => 'Regions',
+    'districts'             => 'Districts',
+    'support-categories'    => 'Support categories',
+    'vehicle-manufacturers' => 'Vehicle manufacturers',
+    'vehicle-models'        => 'Vehicle models',
 ];
 
-$selectedType = isset($_GET['type']) && array_key_exists($_GET['type'], $masterTypes) ? $_GET['type'] : 'regions';
+$rawType      = str_replace('_', '-', $_GET['type'] ?? 'regions');
+$selectedType = array_key_exists($rawType, $masterTypes) ? $rawType : 'regions';
 $actionsHtml  = '<a class="light-action" id="addMasterBtn" href="new.php?type=' . urlencode($selectedType) . '">＋ Add record</a>';
-
-$masterSchemas = [
-    'regions' => [
-        'columns' => ['Code', 'Name', 'Country', 'Status', 'Actions'],
-        'filterLabel' => 'Country',
-        'filterOptions' => ['TZ'],
-        'rows' => [
-            ['id' => 1, 'code' => 'REG-DSM', 'name' => 'Dar es Salaam', 'extra1' => 'TZ', 'extra2' => '', 'filterVal' => 'TZ', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 2, 'code' => 'REG-DOD', 'name' => 'Dodoma',        'extra1' => 'TZ', 'extra2' => '', 'filterVal' => 'TZ', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 3, 'code' => 'REG-ARS', 'name' => 'Arusha',        'extra1' => 'TZ', 'extra2' => '', 'filterVal' => 'TZ', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 4, 'code' => 'REG-MWZ', 'name' => 'Mwanza',        'extra1' => 'TZ', 'extra2' => '', 'filterVal' => 'TZ', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 8, 'code' => 'REG-KLM', 'name' => 'Kilimanjaro',   'extra1' => 'TZ', 'extra2' => '', 'filterVal' => 'TZ', 'date' => '2026-12-10', 'status' => 'active'],
-        ],
-    ],
-    'districts' => [
-        'columns' => ['Code', 'Name', 'Region', 'Status', 'Actions'],
-        'filterLabel' => 'Region',
-        'filterOptions' => ['Dar es Salaam', 'Arusha', 'Kilimanjaro'],
-        'rows' => [
-            ['id' => 11, 'code' => 'DST-ILA', 'name' => 'Ilala',        'extra1' => 'Dar es Salaam', 'extra2' => '', 'filterVal' => 'Dar es Salaam', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 12, 'code' => 'DST-KIN', 'name' => 'Kinondoni',    'extra1' => 'Dar es Salaam', 'extra2' => '', 'filterVal' => 'Dar es Salaam', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 13, 'code' => 'DST-ARU', 'name' => 'Arusha Urban', 'extra1' => 'Arusha',        'extra2' => '', 'filterVal' => 'Arusha',        'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 14, 'code' => 'DST-MSH', 'name' => 'Moshi Urban',  'extra1' => 'Kilimanjaro',   'extra2' => '', 'filterVal' => 'Kilimanjaro',   'date' => '2026-12-11', 'status' => 'active'],
-        ],
-    ],
-    'vehicle_models' => [
-        'columns' => ['Code', 'Model name', 'Manufacturer', 'Default price (TZS)', 'Status', 'Actions'],
-        'filterLabel' => 'Manufacturer',
-        'filterOptions' => ['ENERSCI Motors', 'Toyota'],
-        'rows' => [
-            ['id' => 21, 'code' => 'MOD-E2',  'name' => 'MM City E2',  'extra1' => 'ENERSCI Motors', 'extra2' => 'TZS 6,200,000', 'filterVal' => 'ENERSCI Motors', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 22, 'code' => 'MOD-E3',  'name' => 'MM Cargo E3', 'extra1' => 'ENERSCI Motors', 'extra2' => 'TZS 7,500,000', 'filterVal' => 'ENERSCI Motors', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 23, 'code' => 'MOD-VTZ', 'name' => 'Vitz',        'extra1' => 'Toyota',         'extra2' => 'TZS 6,200,000', 'filterVal' => 'Toyota',         'date' => '2026-12-10', 'status' => 'active'],
-        ],
-    ],
-    'support_categories' => [
-        'columns' => ['Code', 'Category name', 'Ticket type', 'Default priority', 'Status', 'Actions'],
-        'filterLabel' => 'Ticket type',
-        'filterOptions' => ['Support', 'Incident'],
-        'rows' => [
-            ['id' => 31, 'code' => 'SUP-PAY', 'name' => 'Payments',  'extra1' => 'Support',  'extra2' => 'Medium',   'filterVal' => 'Support',  'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 32, 'code' => 'SUP-LSE', 'name' => 'Lease',     'extra1' => 'Support',  'extra2' => 'Medium',   'filterVal' => 'Support',  'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 33, 'code' => 'INC-BRK', 'name' => 'Breakdown', 'extra1' => 'Incident', 'extra2' => 'Critical', 'filterVal' => 'Incident', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 34, 'code' => 'INC-ACC', 'name' => 'Accident',  'extra1' => 'Incident', 'extra2' => 'Critical', 'filterVal' => 'Incident', 'date' => '2026-12-10', 'status' => 'active'],
-        ],
-    ],
-    'roles' => [
-        'columns' => ['Code', 'Role name', 'Scope', 'Status', 'Actions'],
-        'filterLabel' => 'Scope',
-        'filterOptions' => ['Organisation', 'Agency', 'Driver'],
-        'rows' => [
-            ['id' => 41, 'code' => 'superadmin',        'name' => 'Superadmin / Organisation Management', 'extra1' => 'Organisation', 'extra2' => '', 'filterVal' => 'Organisation', 'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 42, 'code' => 'agent-admin-owner', 'name' => 'Agent Admin / Owner',                'extra1' => 'Agency',       'extra2' => '', 'filterVal' => 'Agency',       'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 43, 'code' => 'collection-agent',  'name' => 'Collection Agent',                   'extra1' => 'Agency',       'extra2' => '', 'filterVal' => 'Agency',       'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 44, 'code' => 'driver',            'name' => 'Driver',                             'extra1' => 'Driver',       'extra2' => '', 'filterVal' => 'Driver',       'date' => '2026-12-10', 'status' => 'active'],
-        ],
-    ],
-    'terms' => [
-        'columns' => ['Code', 'Title', 'Module', 'Status', 'Actions'],
-        'filterLabel' => 'Module',
-        'filterOptions' => ['Quotations', 'Lease agreements', 'Contracts'],
-        'rows' => [
-            ['id' => 51, 'code' => 'TRM-DEL14', 'name' => 'Vehicle delivery within 14 days of cleared payment',       'extra1' => 'Quotations',       'extra2' => '', 'filterVal' => 'Quotations',       'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 52, 'code' => 'TRM-WAR12', 'name' => '12-month manufacturer warranty on battery and drivetrain', 'extra1' => 'Quotations',       'extra2' => '', 'filterVal' => 'Quotations',       'date' => '2026-12-10', 'status' => 'active'],
-            ['id' => 53, 'code' => 'TRM-OWN',   'name' => 'Title transfers upon full settlement of scheduled dues',   'extra1' => 'Lease agreements', 'extra2' => '', 'filterVal' => 'Lease agreements', 'date' => '2026-12-10', 'status' => 'active'],
-        ],
-    ],
-];
 
 include '../../includes/workspace-start.php';
 ?>
@@ -103,8 +35,8 @@ include '../../includes/workspace-start.php';
           </option>
         <?php endforeach; ?>
       </select>
-      <label>Search name or code
-        <input type="search" id="filterSearch" placeholder="Search name or code">
+      <label>Search name or ID
+        <input type="search" id="filterSearch" placeholder="Search name or ID">
       </label>
       <button type="submit" class="light-action" id="filterApplySearch">Search</button>
       <button type="button" class="light-action" id="filterClearTop" hidden>Clear filters</button>
@@ -116,14 +48,13 @@ include '../../includes/workspace-start.php';
         <label>Status
           <select id="filterStatus">
             <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="draft">Draft</option>
-            <option value="disabled">Inactive</option>
+            <option value="1">Active</option>
+            <option value="0">Inactive</option>
           </select>
         </label>
-        <label><span id="dynamicFilterLabel">Category</span>
+        <label id="dynamicFilterWrap" hidden>Manufacturer
           <select id="filterDynamic">
-            <option value="">All</option>
+            <option value="">All manufacturers</option>
           </select>
         </label>
       </div>
@@ -138,87 +69,164 @@ include '../../includes/workspace-start.php';
   <div class="tablebox aligned-table">
     <table id="mastersTable">
       <thead id="mastersHead"></thead>
-      <tbody id="mastersBody"></tbody>
+      <tbody id="mastersBody">
+        <tr><td colspan="5" class="muted">Loading records...</td></tr>
+      </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  const schemas = <?= json_encode($masterSchemas) ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const masterLabels = <?= json_encode($masterTypes) ?>;
+  const codePrefixes = {
+    'regions': 'REG-',
+    'districts': 'DST-',
+    'support-categories': 'SUP-',
+    'vehicle-manufacturers': 'MFR-',
+    'vehicle-models': 'MOD-'
+  };
+  let manufacturerMap = {};
+  let manufacturersLoaded = false;
+  let currentPage = 1;
 
-  function renderMaster() {
+  function formatCode(type, id) {
+    return (codePrefixes[type] || 'MST-') + String(id).padStart(3, '0');
+  }
+
+  function loadManufacturers() {
+    if (manufacturersLoaded) return $.Deferred().resolve().promise();
+    return $.ajax({
+      url: apiBase + '/admin/masters/vehicle-manufacturers',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const list = (res && res.data) || [];
+      manufacturerMap = {};
+      const opts = ['<option value="">All manufacturers</option>'].concat(list.map(function (m) {
+        manufacturerMap[m.id] = m.name;
+        return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>';
+      }));
+      $('#filterDynamic').html(opts.join('')).trigger('change.select2');
+      manufacturersLoaded = true;
+    });
+  }
+
+  function renderTableHead(type) {
+    const cols = type === 'vehicle-models'
+      ? ['Code', 'Model name', 'Manufacturer', 'Updated', 'Status', 'Actions']
+      : ['Code', 'Name', 'Updated', 'Status', 'Actions'];
+    $('#mastersHead').html('<tr>' + cols.map(function (col) {
+      return '<th>' + esc(col) + '</th>';
+    }).join('') + '</tr>');
+    return cols.length;
+  }
+
+  function loadMasters() {
     const type = $('#masterType').val();
-    const schema = schemas[type];
     const q = $('#filterSearch').val().trim().toLowerCase();
     const st = $('#filterStatus').val();
-    const dyn = $('#filterDynamic').val();
+    const mfrId = type === 'vehicle-models' ? $('#filterDynamic').val() : '';
 
-    $('#masterHeading').html(masterLabels[type] + ' <small class="muted" id="masters-count">0</small>');
+    $('#masterHeading').html(esc(masterLabels[type] || type) + ' <small class="muted" id="masters-count">0</small>');
     $('#addMasterBtn').attr('href', 'new.php?type=' + encodeURIComponent(type));
-    $('#dynamicFilterLabel').text(schema.filterLabel);
+    $('#dynamicFilterWrap').prop('hidden', type !== 'vehicle-models');
 
-    const $dyn = $('#filterDynamic');
-    if ($dyn.data('loaded-type') !== type) {
-      const opts = ['<option value="">All</option>'].concat(schema.filterOptions.map(function (o) {
-        return '<option value="' + o + '">' + o + '</option>';
-      }));
-      $dyn.html(opts.join('')).data('loaded-type', type).val('').trigger('change.select2');
-    }
-
-    $('#mastersHead').html('<tr>' + schema.columns.map(function (col) {
-      return '<th>' + col + '</th>';
-    }).join('') + '</tr>');
-
-    const hasExtra2 = schema.columns.length === 6;
-    const filtered = schema.rows.filter(function (row) {
-      const text = (row.code + ' ' + row.name + ' ' + row.extra1 + ' ' + row.extra2).toLowerCase();
-      return (!q || text.indexOf(q) !== -1)
-        && (!st || row.status === st)
-        && (!dyn || row.filterVal === dyn);
-    });
-
-    const html = filtered.map(function (row) {
-      const badgeCls = row.status === 'draft' ? 'warn' : (row.status === 'disabled' ? 'fail' : '');
-      const statusTxt = row.status === 'disabled' ? 'Inactive' : (row.status.charAt(0).toUpperCase() + row.status.slice(1));
-      return '<tr>'
-        + '<td class="ref-cell">' + row.code + '</td>'
-        + '<td><strong class="record-name">' + row.name + '</strong></td>'
-        + '<td>' + (row.extra1 || '—') + '</td>'
-        + (hasExtra2 ? '<td>' + (row.extra2 || '—') + '</td>' : '')
-        + '<td class="row-status"><span class="badge ' + badgeCls + '">' + statusTxt + '</span></td>'
-        + '<td class="actions">'
-        +   '<a class="row-open" href="view.php?type=' + encodeURIComponent(type) + '&id=' + row.id + '">Open</a> '
-        +   '<a class="row-open row-action-icon" href="new.php?type=' + encodeURIComponent(type) + '&id=' + row.id + '" title="Edit">✎</a>'
-        + '</td>'
-        + '</tr>';
-    }).join('');
-
-    $('#mastersBody').html(html || '<tr><td colspan="' + schema.columns.length + '" class="muted">No records found.</td></tr>');
-    $('#masters-count').text(filtered.length);
-
-    const activeCount = [st, $('#filterDynamic').val()].filter(Boolean).length;
+    const activeCount = [st, mfrId].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
+
+    const colSpan = renderTableHead(type);
+    $('#mastersBody').html('<tr><td colspan="' + colSpan + '" class="muted">Loading records...</td></tr>');
+
+    const reqMfr = type === 'vehicle-models' ? loadManufacturers() : $.Deferred().resolve().promise();
+    const params = mfrId ? { manufacturer_id: mfrId } : {};
+
+    reqMfr.then(function () {
+      return $.ajax({
+        url: apiBase + '/admin/masters/' + encodeURIComponent(type),
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: params
+      });
+    }).done(function (res) {
+      const rows = (res && res.data) || [];
+      const filtered = rows.filter(function (row) {
+        const code = formatCode(type, row.id);
+        const mfrName = type === 'vehicle-models' ? (manufacturerMap[row.manufacturer_id] || '') : '';
+        const text = (code + ' ' + (row.name || '') + ' ' + mfrName).toLowerCase();
+        const matchQ = !q || text.indexOf(q) !== -1;
+        const matchSt = st === '' || (st === '1' ? !!row.active : !row.active);
+        return matchQ && matchSt;
+      });
+
+      if (!filtered.length) {
+        $('#mastersBody').html('<tr><td colspan="' + colSpan + '" class="muted">No records found.</td></tr>');
+        $('#masters-count').text('0');
+        KV.renderPagination('#pagination', { total: 0 });
+        return;
+      }
+
+      const paged = KV.paginateArray(filtered, currentPage, 10);
+      currentPage = paged.meta.current_page;
+
+      const html = paged.items.map(function (row) {
+        const code = formatCode(type, row.id);
+        const isActive = !!row.active;
+        const badgeCls = isActive ? '' : 'fail';
+        const statusTxt = isActive ? 'Active' : 'Inactive';
+        const updated = row.updated_at ? KV.formatDate(String(row.updated_at).slice(0, 10)) : '—';
+        const viewUrl = 'view.php?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(row.id);
+        const editUrl = 'new.php?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(row.id);
+
+        return '<tr>'
+          + '<td class="ref-cell">' + esc(code) + '</td>'
+          + '<td><strong class="record-name">' + esc(row.name || '—') + '</strong></td>'
+          + (type === 'vehicle-models' ? '<td>' + esc(manufacturerMap[row.manufacturer_id] || ('#' + row.manufacturer_id)) + '</td>' : '')
+          + '<td class="date-cell">' + esc(updated) + '</td>'
+          + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(statusTxt) + '</span></td>'
+          + '<td class="actions">'
+          +   '<a class="row-open" href="' + viewUrl + '">Open</a> '
+          +   '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+          + '</td>'
+          + '</tr>';
+      }).join('');
+
+      $('#mastersBody').html(html);
+      $('#masters-count').text(filtered.length);
+      KV.renderPagination('#pagination', paged.meta, function (p) {
+        currentPage = p;
+        loadMasters();
+      });
+    }).fail(function (xhr) {
+      $('#mastersBody').html('<tr><td colspan="' + colSpan + '" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load master records.')) + '</td></tr>');
+    });
   }
 
   $('#masterType').on('change', function () {
-    $('#filterSearch, #filterStatus').val('').trigger('change.select2');
-    renderMaster();
+    $('#filterSearch, #filterStatus, #filterDynamic').val('').trigger('change.select2');
+    currentPage = 1;
+    loadMasters();
   });
-  $('#masterFilterForm').on('submit', function (e) { e.preventDefault(); renderMaster(); });
-  $('#filterSearch').on('input', renderMaster);
-  $('#filterStatus, #filterDynamic').on('change', renderMaster);
+  $('#masterFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadMasters(); });
+  $('#filterSearch').on('input', function () { currentPage = 1; loadMasters(); });
+  $('#filterStatus, #filterDynamic').on('change', function () { currentPage = 1; loadMasters(); });
   $('#filterClear, #filterClearTop').on('click', function () {
     $('#filterSearch, #filterStatus, #filterDynamic').val('').trigger('change.select2');
-    renderMaster();
+    currentPage = 1;
+    loadMasters();
   });
 
-  renderMaster();
+  loadMasters();
 });
 </script>
 </body>
 </html>
-

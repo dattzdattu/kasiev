@@ -1,57 +1,13 @@
 <?php
 $base       = '../../';
-$invoiceId  = isset($_GET['id']) ? (int) $_GET['id'] : 1;
+$invoiceId  = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab  = $_GET['tab'] ?? 'overview';
 $activePage = 'invoices';
 $crumb      = 'Commercial';
-
-$invoices = [
-    1 => [
-        'id'              => 1,
-        'code'            => 'INV-00000001',
-        'name'            => 'Fleet Supply Invoice Q1',
-        'orderCode'       => 'SO-00000001',
-        'quoteCode'       => 'QTE-534534234',
-        'agentName'       => 'Example Agency (AGT-002)',
-        'method'          => 'Bank Transfer',
-        'invoice_date'    => '2026-12-10',
-        'due_date'        => '2026-12-24',
-        'discount_amount' => 0,
-        'tax_rate'        => 0,
-        'status'          => 'paid',
-        'notes'           => 'Invoice issued against SO-00000001.',
-        'items'           => [
-            ['name' => 'MM City E2 · T123ABC',   'model' => 'MM City E2',  'quantity' => 1, 'unit_price' => 6200000],
-            ['name' => 'MM Cargo E3 · T3233ABC', 'model' => 'MM Cargo E3', 'quantity' => 1, 'unit_price' => 7500000],
-        ],
-        'terms'           => [
-            'Vehicle delivery within 14 days of cleared payment',
-            '12-month manufacturer warranty on battery and drivetrain',
-        ],
-        'audit'           => [
-            ['date' => '2026-12-10 08:15', 'actor' => 'Finance Officer', 'action' => 'invoice.paid', 'before' => 'Sent', 'after' => 'Paid', 'notes' => 'Payment cleared via Bank Transfer'],
-        ],
-    ],
-];
-
-$invoiceRecord = $invoices[$invoiceId] ?? $invoices[1];
-$title         = $invoiceRecord['name'];
-
-$subtotal = 0;
-foreach ($invoiceRecord['items'] as $item) {
-    $subtotal += $item['quantity'] * $item['unit_price'];
-}
-$discount   = (float) $invoiceRecord['discount_amount'];
-$taxable    = max(0, $subtotal - $discount);
-$taxAmount  = $taxable * ((float) $invoiceRecord['tax_rate'] / 100);
-$grandTotal = $taxable + $taxAmount;
+$title      = 'Invoice details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $invoiceRecord['id'] . '">Edit</a>';
-
-$flow = ['draft', 'sent', 'paid', 'complete'];
-$flowLabels = ['draft' => 'Draft', 'sent' => 'Sent', 'paid' => 'Paid', 'complete' => 'Completed'];
-$currentIdx = array_search($invoiceRecord['status'], $flow, true);
+    . ($invoiceId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $invoiceId . '" hidden>Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -66,30 +22,21 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($invoiceRecord['code']) ?></strong> ·
-      <span class="badge" id="recordStatusBadge"><?= htmlspecialchars($flowLabels[$invoiceRecord['status']] ?? ucfirst($invoiceRecord['status'])) ?></span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Record sections">
     <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
     <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
-    <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
+    <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Status</button>
   </div>
 
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Invoice number</dt><dd><?= htmlspecialchars($invoiceRecord['code']) ?></dd></div>
-        <div><dt>Sales order</dt><dd><?= htmlspecialchars($invoiceRecord['orderCode']) ?></dd></div>
-        <div><dt>Quotation</dt><dd><?= htmlspecialchars($invoiceRecord['quoteCode']) ?></dd></div>
-        <div><dt>Agent application</dt><dd><?= htmlspecialchars($invoiceRecord['agentName']) ?></dd></div>
-        <div><dt>Method</dt><dd><?= htmlspecialchars($invoiceRecord['method']) ?></dd></div>
-        <div><dt>Date</dt><dd><?= htmlspecialchars($invoiceRecord['invoice_date']) ?></dd></div>
-        <div><dt>Due date</dt><dd><?= htmlspecialchars($invoiceRecord['due_date']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:20px;">
@@ -105,86 +52,157 @@ include '../../includes/workspace-start.php';
               <th class="number-cell">Amount (TZS)</th>
             </tr>
           </thead>
-          <tbody>
-            <?php foreach ($invoiceRecord['items'] as $item): ?>
-              <tr>
-                <td><strong><?= htmlspecialchars($item['name']) ?></strong></td>
-                <td><?= htmlspecialchars($item['model']) ?></td>
-                <td class="number-cell"><?= (int) $item['quantity'] ?></td>
-                <td class="number-cell">TZS <?= number_format((float) $item['unit_price']) ?></td>
-                <td class="number-cell"><strong>TZS <?= number_format((float) ($item['quantity'] * $item['unit_price'])) ?></strong></td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
+          <tbody id="itemsBody"></tbody>
         </table>
       </div>
-      <div class="quote-summary-box">
-        <div class="quote-summary-row"><span>Subtotal</span><strong>TZS <?= number_format($subtotal) ?></strong></div>
-        <div class="quote-summary-row"><span>Discount</span><span>TZS <?= number_format($discount) ?></span></div>
-        <div class="quote-summary-row"><span>Taxable amount</span><span>TZS <?= number_format($taxable) ?></span></div>
-        <div class="quote-summary-row"><span>Tax (<?= (float) $invoiceRecord['tax_rate'] ?>%)</span><span>TZS <?= number_format($taxAmount) ?></span></div>
-        <div class="quote-summary-row total"><span>Total amount (TZS)</span><strong>TZS <?= number_format($grandTotal) ?></strong></div>
-      </div>
+      <div class="quote-summary-box" id="totalsBox"></div>
     </section>
 
-    <section class="record-section" style="margin-top:20px;">
+    <section class="record-section" style="margin-top:20px;" id="termsSection" hidden>
       <h2>Terms and conditions</h2>
-      <ul class="terms-readonly">
-        <?php foreach ($invoiceRecord['terms'] as $termText): ?>
-          <li>✓ &nbsp; <?= htmlspecialchars($termText) ?></li>
-        <?php endforeach; ?>
-      </ul>
+      <ul class="terms-readonly" id="termsList"></ul>
+    </section>
+
+    <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
     </section>
   </div>
 
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
-    <div class="evidence-grid">
-      <figure>
-        <img src="<?= $base ?>assets/images/bike.webp" alt="Vehicle reference">
-        <figcaption>Vehicle reference</figcaption>
-      </figure>
-    </div>
     <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <div class="doc-list" id="attachmentList">
+      <p class="muted">No attachments</p>
+    </div>
   </div>
 
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading"><h2 tabindex="-1">Record progress</h2></div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $invoiceRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
     </section>
-  </div>
-
-  <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
-    <div class="tablebox">
-      <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($invoiceRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
   </div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const invoiceId = <?= (int) $invoiceId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+
+  const termLabels = {
+    delivery_14_days: 'Vehicle delivery within 14 days of cleared payment',
+    warranty_12_month: '12-month manufacturer warranty on battery and drivetrain',
+    reg_insurance: 'Registration and third-party insurance included in price',
+    pdi_signoff: 'Pre-delivery inspection sign-off required before handover',
+    deposit_50: '50% advance deposit required to reserve stock'
+  };
+
+  function fact(label, val) {
+    return '<div><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function fmtTzs(val) {
+    return 'TZS ' + Number(val || 0).toLocaleString();
+  }
+
+  function renderRecord(inv) {
+    const status = inv.status || 'issued';
+    const badgeCls = (status === 'draft' || status === 'issued') ? 'warn' : ((status === 'overdue' || status === 'cancelled') ? 'fail' : '');
+
+    $('.ops-heading h1').text(inv.name || inv.invoice_number || ('Invoice #' + inv.id));
+    document.title = (inv.name || inv.invoice_number) + ' · KasiEV';
+    $('#recordCode').text(inv.invoice_number || ('INV-' + inv.id));
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
+    $('#editBtn').prop('hidden', !['draft', 'issued', 'overdue'].includes(status));
+
+    $('#coreFacts').html([
+      fact('Invoice number', inv.invoice_number),
+      fact('Sales order', inv.sales_order ? inv.sales_order.order_number : ''),
+      fact('Quotation', inv.sales_order?.quotation?.quote_number),
+      fact('Agent application', inv.agency ? inv.agency.name : ''),
+      fact('Method', inv.method),
+      fact('Date', inv.invoice_date ? KV.formatDate(inv.invoice_date) : ''),
+      fact('Due date', inv.due_date ? KV.formatDate(inv.due_date) : '')
+    ].join(''));
+
+    const items = inv.items || [];
+    $('#itemsBody').html(items.length
+      ? items.map(function (it) {
+          const lineTotal = (Number(it.quantity) || 0) * (Number(it.unit_price) || 0);
+          return '<tr>'
+            + '<td><strong>' + esc(it.name || it.model) + '</strong></td>'
+            + '<td>' + esc(it.model || '—') + '</td>'
+            + '<td class="number-cell">' + esc(String(it.quantity)) + '</td>'
+            + '<td class="number-cell">' + esc(fmtTzs(it.unit_price)) + '</td>'
+            + '<td class="number-cell"><strong>' + esc(fmtTzs(lineTotal)) + '</strong></td>'
+            + '</tr>';
+        }).join('')
+      : '<tr><td colspan="5" class="muted">No items</td></tr>');
+
+    const subtotal = Number(inv.subtotal || 0);
+    const discount = Number(inv.discount_amount || 0);
+    const taxable = Math.max(0, subtotal - discount);
+    const taxRate = Number(inv.tax_rate || 0);
+    const taxAmount = Number(inv.tax_amount || 0);
+    const total = Number(inv.total_amount || 0);
+
+    $('#totalsBox').html(
+      '<div class="quote-summary-row"><span>Subtotal</span><strong>' + esc(fmtTzs(subtotal)) + '</strong></div>'
+      + '<div class="quote-summary-row"><span>Discount</span><span>' + esc(fmtTzs(discount)) + '</span></div>'
+      + '<div class="quote-summary-row"><span>Taxable amount</span><span>' + esc(fmtTzs(taxable)) + '</span></div>'
+      + '<div class="quote-summary-row"><span>Tax (' + esc(String(taxRate)) + '%)</span><span>' + esc(fmtTzs(taxAmount)) + '</span></div>'
+      + '<div class="quote-summary-row total"><span>Total amount (TZS)</span><strong>' + esc(fmtTzs(total)) + '</strong></div>'
+    );
+
+    const terms = inv.terms || [];
+    if (terms.length) {
+      $('#termsSection').removeAttr('hidden');
+      $('#termsList').html(terms.map(function (t) {
+        return '<li>' + esc(termLabels[t] || t) + '</li>';
+      }).join(''));
+    } else {
+      $('#termsSection').attr('hidden', true);
+    }
+
+    if (inv.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(inv.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (inv.attachment && inv.attachment.available) {
+      $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(inv.attachment.name || 'Attachment') + ' <span>⇩</span></a>');
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(inv.attachment.download_url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = inv.attachment.name || 'invoice-attachment';
+            a.click();
+            URL.revokeObjectURL(objUrl);
+          });
+      });
+    } else {
+      $('#attachmentList').html('<p class="muted">No attachments</p>');
+    }
+
+    const flow = ['draft', 'issued', 'paid'];
+    const labels = { draft: 'Draft', issued: 'Issued', paid: 'Paid' };
+    const idx = flow.indexOf(status);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+  }
+
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
     $('[role="tab"]').removeClass('current');
@@ -192,8 +210,21 @@ $(function () {
     $('[data-tab-panel]').attr('hidden', true);
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
+
+  if (invoiceId) {
+    $.ajax({
+      url: apiBase + '/admin/invoices/' + invoiceId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load invoice.'), 'warning');
+    });
+  }
 });
 </script>
 </body>
 </html>
-

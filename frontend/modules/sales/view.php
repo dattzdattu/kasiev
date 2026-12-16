@@ -1,58 +1,14 @@
 <?php
 $base         = '../../';
-$salesOrderId = isset($_GET['id']) ? (int) $_GET['id'] : 1;
+$salesOrderId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab    = $_GET['tab'] ?? 'overview';
 $activePage   = 'sales';
 $crumb        = 'Commercial';
-
-$orders = [
-    1 => [
-        'id'                 => 1,
-        'code'               => 'SO-00000001',
-        'name'               => 'Fleet Supply Order Q1',
-        'quoteCode'          => 'QTE-534534234',
-        'agentName'          => 'Example Agency (AGT-002)',
-        'contract_reference' => 'CONTRACT-543434',
-        'order_date'         => '2026-12-10',
-        'delivery_date'      => '2026-12-18',
-        'currency'           => 'TZS',
-        'discount_amount'    => 0,
-        'tax_rate'           => 0,
-        'status'             => 'completed',
-        'notes'              => 'Vehicle supply order confirmed.',
-        'items'              => [
-            ['name' => 'MM City E2 · T123ABC',   'model' => 'MM City E2',  'quantity' => 1, 'unit_price' => 6200000],
-            ['name' => 'MM Cargo E3 · T3233ABC', 'model' => 'MM Cargo E3', 'quantity' => 1, 'unit_price' => 7500000],
-        ],
-        'terms'              => [
-            'Vehicle delivery within 14 days of cleared payment',
-            '12-month manufacturer warranty on battery and drivetrain',
-        ],
-        'audit'              => [
-            ['date' => '2026-12-10 07:54', 'actor' => 'Agency Owner', 'action' => 'sales_order.completed', 'before' => 'Confirmed', 'after' => 'Completed', 'notes' => 'Vehicles transferred to agency'],
-        ],
-    ],
-];
-
-$orderRecord = $orders[$salesOrderId] ?? $orders[1];
-$title       = $orderRecord['name'];
-
-$subtotal = 0;
-foreach ($orderRecord['items'] as $item) {
-    $subtotal += $item['quantity'] * $item['unit_price'];
-}
-$discount   = (float) $orderRecord['discount_amount'];
-$taxable    = max(0, $subtotal - $discount);
-$taxAmount  = $taxable * ((float) $orderRecord['tax_rate'] / 100);
-$grandTotal = $taxable + $taxAmount;
+$title        = 'Sales order details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="light-action" href="../invoices/new.php?sales_order_id=' . (int) $orderRecord['id'] . '">＋ Create invoice</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $orderRecord['id'] . '">Edit</a>';
-
-$flow = ['draft', 'confirmed', 'completed'];
-$flowLabels = ['draft' => 'Draft', 'confirmed' => 'Confirmed', 'completed' => 'Completed'];
-$currentIdx = array_search($orderRecord['status'], $flow, true);
+    . ($salesOrderId > 0 ? '<a class="light-action" href="../invoices/new.php?sales_order_id=' . (int) $salesOrderId . '">＋ Create invoice</a>' : '')
+    . ($salesOrderId > 0 ? '<a class="primary" href="new.php?id=' . (int) $salesOrderId . '">Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -67,29 +23,21 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($orderRecord['code']) ?></strong> ·
-      <span class="badge" id="recordStatusBadge"><?= htmlspecialchars(ucfirst($orderRecord['status'])) ?></span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Record sections">
     <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
     <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
-    <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
+    <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Status</button>
   </div>
 
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Order number</dt><dd><?= htmlspecialchars($orderRecord['code']) ?></dd></div>
-        <div><dt>Quotation</dt><dd><?= htmlspecialchars($orderRecord['quoteCode']) ?></dd></div>
-        <div><dt>Contract reference</dt><dd><?= htmlspecialchars($orderRecord['contract_reference']) ?></dd></div>
-        <div><dt>Agent application</dt><dd><?= htmlspecialchars($orderRecord['agentName']) ?></dd></div>
-        <div><dt>Order date</dt><dd><?= htmlspecialchars($orderRecord['order_date']) ?></dd></div>
-        <div><dt>Delivery date</dt><dd><?= htmlspecialchars($orderRecord['delivery_date']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:20px;">
@@ -105,86 +53,156 @@ include '../../includes/workspace-start.php';
               <th class="number-cell">Amount (TZS)</th>
             </tr>
           </thead>
-          <tbody>
-            <?php foreach ($orderRecord['items'] as $item): ?>
-              <tr>
-                <td><strong><?= htmlspecialchars($item['name']) ?></strong></td>
-                <td><?= htmlspecialchars($item['model']) ?></td>
-                <td class="number-cell"><?= (int) $item['quantity'] ?></td>
-                <td class="number-cell">TZS <?= number_format((float) $item['unit_price']) ?></td>
-                <td class="number-cell"><strong>TZS <?= number_format((float) ($item['quantity'] * $item['unit_price'])) ?></strong></td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
+          <tbody id="itemsBody"></tbody>
         </table>
       </div>
-      <div class="quote-summary-box">
-        <div class="quote-summary-row"><span>Subtotal</span><strong>TZS <?= number_format($subtotal) ?></strong></div>
-        <div class="quote-summary-row"><span>Discount</span><span>TZS <?= number_format($discount) ?></span></div>
-        <div class="quote-summary-row"><span>Taxable amount</span><span>TZS <?= number_format($taxable) ?></span></div>
-        <div class="quote-summary-row"><span>Tax (<?= (float) $orderRecord['tax_rate'] ?>%)</span><span>TZS <?= number_format($taxAmount) ?></span></div>
-        <div class="quote-summary-row total"><span>Total amount (TZS)</span><strong>TZS <?= number_format($grandTotal) ?></strong></div>
-      </div>
+      <div class="quote-summary-box" id="totalsBox"></div>
     </section>
 
-    <section class="record-section" style="margin-top:20px;">
+    <section class="record-section" style="margin-top:20px;" id="termsSection" hidden>
       <h2>Terms and conditions</h2>
-      <ul class="terms-readonly">
-        <?php foreach ($orderRecord['terms'] as $termText): ?>
-          <li>✓ &nbsp; <?= htmlspecialchars($termText) ?></li>
-        <?php endforeach; ?>
-      </ul>
+      <ul class="terms-readonly" id="termsList"></ul>
+    </section>
+
+    <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
     </section>
   </div>
 
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
-    <div class="evidence-grid">
-      <figure>
-        <img src="<?= $base ?>assets/images/bike-detail.webp" alt="Vehicle reference">
-        <figcaption>Vehicle reference</figcaption>
-      </figure>
-    </div>
     <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <div class="doc-list" id="attachmentList">
+      <p class="muted">No attachments</p>
+    </div>
   </div>
 
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading"><h2 tabindex="-1">Record progress</h2></div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $orderRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
     </section>
-  </div>
-
-  <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
-    <div class="tablebox">
-      <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($orderRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
   </div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const salesOrderId = <?= (int) $salesOrderId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+
+  const termLabels = {
+    delivery_14_days: 'Vehicle delivery within 14 days of cleared payment',
+    warranty_12_month: '12-month manufacturer warranty on battery and drivetrain',
+    reg_insurance: 'Registration and third-party insurance included in price',
+    pdi_signoff: 'Pre-delivery inspection sign-off required before handover',
+    deposit_50: '50% advance deposit required to reserve stock'
+  };
+
+  function fact(label, val) {
+    return '<div><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function fmtTzs(val) {
+    return 'TZS ' + Number(val || 0).toLocaleString();
+  }
+
+  function renderRecord(o) {
+    const status = o.status || 'completed';
+    const badgeCls = (status === 'draft' || status === 'pending') ? 'warn' : (status === 'cancelled' ? 'fail' : '');
+
+    $('.ops-heading h1').text(o.name || o.order_number || ('Sales Order #' + o.id));
+    document.title = (o.name || o.order_number) + ' · KasiEV';
+    $('#recordCode').text(o.order_number || ('SO-' + o.id));
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
+
+    $('#coreFacts').html([
+      fact('Order number', o.order_number),
+      fact('Quotation', o.quotation ? o.quotation.quote_number : ''),
+      fact('Contract reference', o.contract_reference),
+      fact('Agent application', o.agency ? o.agency.name : ''),
+      fact('Order date', o.order_date ? KV.formatDate(o.order_date) : ''),
+      fact('Delivery date', o.delivery_date ? KV.formatDate(o.delivery_date) : '')
+    ].join(''));
+
+    const items = o.items || [];
+    let subtotal = 0;
+    $('#itemsBody').html(items.length
+      ? items.map(function (it) {
+          const lineTotal = (Number(it.quantity) || 0) * (Number(it.unit_price) || 0);
+          subtotal += lineTotal;
+          return '<tr>'
+            + '<td><strong>' + esc(it.name || it.model) + '</strong></td>'
+            + '<td>' + esc(it.model || '—') + '</td>'
+            + '<td class="number-cell">' + esc(String(it.quantity)) + '</td>'
+            + '<td class="number-cell">' + esc(fmtTzs(it.unit_price)) + '</td>'
+            + '<td class="number-cell"><strong>' + esc(fmtTzs(lineTotal)) + '</strong></td>'
+            + '</tr>';
+        }).join('')
+      : '<tr><td colspan="5" class="muted">No items</td></tr>');
+
+    const discount = Number(o.discount_amount || 0);
+    const taxable = Math.max(0, subtotal - discount);
+    const taxRate = Number(o.tax_rate || 0);
+    const taxAmount = Number(o.tax_amount || 0);
+    const total = Number(o.total_amount || 0);
+
+    $('#totalsBox').html(
+      '<div class="quote-summary-row"><span>Subtotal</span><strong>' + esc(fmtTzs(subtotal)) + '</strong></div>'
+      + '<div class="quote-summary-row"><span>Discount</span><span>' + esc(fmtTzs(discount)) + '</span></div>'
+      + '<div class="quote-summary-row"><span>Taxable amount</span><span>' + esc(fmtTzs(taxable)) + '</span></div>'
+      + '<div class="quote-summary-row"><span>Tax (' + esc(String(taxRate)) + '%)</span><span>' + esc(fmtTzs(taxAmount)) + '</span></div>'
+      + '<div class="quote-summary-row total"><span>Total amount (TZS)</span><strong>' + esc(fmtTzs(total)) + '</strong></div>'
+    );
+
+    const terms = o.terms || [];
+    if (terms.length) {
+      $('#termsSection').removeAttr('hidden');
+      $('#termsList').html(terms.map(function (t) {
+        return '<li>' + esc(termLabels[t] || t) + '</li>';
+      }).join(''));
+    } else {
+      $('#termsSection').attr('hidden', true);
+    }
+
+    if (o.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(o.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (o.attachment && o.attachment.available) {
+      $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(o.attachment.name || 'Attachment') + ' <span>⇩</span></a>');
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(o.attachment.download_url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = o.attachment.name || 'sales-order-attachment';
+            a.click();
+            URL.revokeObjectURL(objUrl);
+          });
+      });
+    } else {
+      $('#attachmentList').html('<p class="muted">No attachments</p>');
+    }
+
+    const flow = ['draft', 'confirmed', 'completed'];
+    const labels = { draft: 'Draft', confirmed: 'Confirmed', completed: 'Completed' };
+    const idx = flow.indexOf(status);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+  }
+
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
     $('[role="tab"]').removeClass('current');
@@ -192,8 +210,21 @@ $(function () {
     $('[data-tab-panel]').attr('hidden', true);
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
+
+  if (salesOrderId) {
+    $.ajax({
+      url: apiBase + '/admin/vehicle-sales-orders/' + salesOrderId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load sales order.'), 'warning');
+    });
+  }
 });
 </script>
 </body>
 </html>
-

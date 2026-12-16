@@ -1,64 +1,18 @@
 <?php
-$base        = '../../';
-$title       = 'Audit trail';
-$activePage  = 'audit';
-$crumb       = 'Administration';
-$isListing   = true;
+$base = '../../';
+$title = 'Audit trail';
+$activePage = 'audit';
+$crumb = 'Administration';
+$isListing = true;
 $bannerImage = $base . 'assets/images/person3.webp';
-$actionsHtml = ''; /* Audit trail is GET-only */
-
-/* Static demo data (aligned with kasiev.audit_events & reference fields) */
-$auditEvents = [
-    [
-        'id'        => 21,
-        'code'      => 'AUD-021',
-        'name'      => 'driver.payment_collected',
-        'role'      => 'Collection Agent',
-        'reference' => 'PAY-002',
-        'date'      => '2026-12-10',
-        'action'    => 'driver.payment_collected',
-        'actor'     => 'Test Collection Agent',
-        'entity'    => 'Payment',
-        'before'    => 'Received',
-        'after'     => 'Paid',
-        'notes'     => 'Collected TZS 2,000 via M-Pesa',
-    ],
-    [
-        'id'        => 17,
-        'code'      => 'AUD-017',
-        'name'      => 'vehicle_quotation.approved_and_transferred',
-        'role'      => 'Agent Admin / Owner',
-        'reference' => 'QTE-534534234',
-        'date'      => '2026-12-10',
-        'action'    => 'vehicle_quotation.approved_and_transferred',
-        'actor'     => 'Agency Owner',
-        'entity'    => 'VehicleQuotation',
-        'before'    => 'Sent',
-        'after'     => 'Approved',
-        'notes'     => 'Sales order SO-00000001 created',
-    ],
-    [
-        'id'        => 9,
-        'code'      => 'AUD-009',
-        'name'      => 'driver.lease_assigned',
-        'role'      => 'Agent Admin / Owner',
-        'reference' => 'LEASE-TEST-001',
-        'date'      => '2026-12-10',
-        'action'    => 'driver.lease_assigned',
-        'actor'     => 'Agency Owner',
-        'entity'    => 'Lease',
-        'before'    => 'Approved',
-        'after'     => 'Active',
-        'notes'     => 'Driver Dattaraj assigned to T123ABC',
-    ],
-];
+$actionsHtml = '';
 
 include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="audit-count"><?= count($auditEvents) ?></small></h3>
+    <h3>Records <small class="muted" id="audit-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="auditFilterForm" onsubmit="return false;">
@@ -76,9 +30,6 @@ include '../../includes/workspace-start.php';
         <label>Category
           <select id="filterEntity">
             <option value="">All types</option>
-            <option value="Payment">Payment</option>
-            <option value="VehicleQuotation">VehicleQuotation</option>
-            <option value="Lease">Lease</option>
           </select>
         </label>
         <label>From date
@@ -111,27 +62,10 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($auditEvents as $ev): ?>
-          <tr
-            data-entity="<?= htmlspecialchars($ev['entity']) ?>"
-            data-date="<?= htmlspecialchars($ev['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($ev['code'] . ' ' . $ev['actor'] . ' ' . $ev['action'] . ' ' . $ev['entity'] . ' ' . $ev['reference'] . ' ' . $ev['notes'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($ev['code']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($ev['date']) ?></td>
-            <td><?= htmlspecialchars($ev['actor']) ?></td>
-            <td><?= htmlspecialchars($ev['role']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($ev['action']) ?></strong></td>
-            <td><?= htmlspecialchars($ev['entity']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($ev['reference']) ?></td>
-            <td class="row-status"><span class="badge">Completed</span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $ev['id'] ?>">Open</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $ev['id'] ?>" title="Download PDF">PDF</button>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="auditBody">
+        <tr>
+          <td colspan="9" class="muted">Loading records...</td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -139,53 +73,120 @@ include '../../includes/workspace-start.php';
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
-$(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
-    const en = $('#filterEntity').val();
-    const from = $('#filterFrom').val();
-    const to = $('#filterTo').val();
+  $(function () {
+    const apiBase = KV.apiBase;
+    const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + KV.getToken() };
+    const esc = KV.escapeHtml;
+    let typesLoaded = false;
 
-    if (from && to && from > to) {
-      $('#filterError').text('From date must be before To date.');
-      return;
+    function badgeClassFor(status) {
+      return status === 'rejected' ? 'fail' : '';
     }
-    $('#filterError').text('');
 
-    let visible = 0;
-    $('#auditTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!en || $tr.data('entity') === en)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
+    function statusLabelFor(status) {
+      return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Completed';
+    }
+
+    // Fill category dropdown from record types found in the audit data
+    function loadTypes(rows) {
+      if (typesLoaded) return;
+      typesLoaded = true;
+      const types = [];
+      rows.forEach(function (r) {
+        if (r.entity && types.indexOf(r.entity) === -1) types.push(r.entity);
+      });
+      types.sort();
+      KV.fillSelect('#filterEntity', types, {
+        placeholder: 'All types',
+        value: function (t) { return t; },
+        label: function (t) { return t; }
+      });
+    }
+
+    function renderRows(rows, total) {
+      if (!rows.length) {
+        $('#auditBody').html('<tr><td colspan="9" class="muted">No records found.</td></tr>');
+        $('#audit-count').text('0');
+        return;
+      }
+
+      const html = rows.map(function (ev) {
+        const dateStr = ev.date ? KV.formatDate(String(ev.date).slice(0, 10)) : '—';
+        const viewUrl = 'view.php?id=' + encodeURIComponent(ev.id);
+
+        return '<tr>'
+          + '<td class="ref-cell">' + esc(ev.code || '—') + '</td>'
+          + '<td class="date-cell">' + esc(dateStr) + '</td>'
+          + '<td>' + esc(ev.actor || '—') + '</td>'
+          + '<td>' + esc(KV.cleanLabel(ev.role) || '—') + '</td>'
+          + '<td><strong class="record-name">' + esc(ev.action || '—') + '</strong></td>'
+          + '<td>' + esc(ev.entity || '—') + '</td>'
+          + '<td class="ref-cell">' + esc(ev.reference || '—') + '</td>'
+          + '<td class="row-status"><span class="badge ' + badgeClassFor(ev.status) + '">' + esc(statusLabelFor(ev.status)) + '</span></td>'
+          + '<td class="actions"><a class="row-open" href="' + viewUrl + '">Open</a></td>'
+          + '</tr>';
+      }).join('');
+
+      $('#auditBody').html(html);
+      $('#audit-count').text(total != null ? total : rows.length);
+    }
+
+    function loadAudit() {
+      const q = $('#filterSearch').val().trim();
+      const en = $('#filterEntity').val();
+      const from = $('#filterFrom').val();
+      const to = $('#filterTo').val();
+
+      if (from && to && from > to) {
+        $('#filterError').text('From date must be before To date.');
+        return;
+      }
+      $('#filterError').text('');
+
+      const activeCount = [en, from, to].filter(Boolean).length;
+      $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
+      $('#filterClearTop').prop('hidden', !q && activeCount === 0);
+
+      const params = { per_page: 100 };
+      if (q) params.search = q;
+      if (en) params.category = en;
+      if (from) params.from = from;
+      if (to) params.to = to;
+
+      $('#auditBody').html('<tr><td colspan="9" class="muted">Loading records...</td></tr>');
+
+      $.ajax({
+        url: apiBase + '/admin/audit-events',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: params
+      }).done(function (res) {
+        const rows = (res && res.data) || [];
+        loadTypes(rows);
+        renderRows(rows, res && res.meta ? res.meta.total : null);
+      }).fail(function (xhr) {
+        $('#auditBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load audit trail.')) + '</td></tr>');
+        $('#audit-count').text('0');
+      });
+    }
+
+    $('#auditFilterForm').on('submit', function (e) { e.preventDefault(); loadAudit(); });
+    $('#filterSearch').on('input', function () {
+      clearTimeout(loadAudit._t);
+      loadAudit._t = setTimeout(loadAudit, 300);
+    });
+    $('#filterEntity, #filterFrom, #filterTo').on('change', loadAudit);
+    $('#filterClear, #filterClearTop').on('click', function () {
+      $('#filterSearch, #filterEntity, #filterFrom, #filterTo').val('').trigger('change.select2');
+      if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+      if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+      loadAudit();
     });
 
-    const activeCount = [en, from, to].filter(Boolean).length;
-    $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
-    $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#audit-count').text(visible);
-  }
-
-  function clearFilters() {
-    $('#filterSearch, #filterEntity, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#auditFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterEntity, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+    loadAudit();
   });
-
-  applyFilters();
-});
 </script>
 </body>
-</html>
 
+</html>

@@ -1,40 +1,13 @@
 <?php
-$base       = '../../';
-$ticketId   = isset($_GET['id']) ? (int) $_GET['id'] : 2;
-$activeTab  = $_GET['tab'] ?? 'overview';
+$base = '../../';
+$ticketId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$activeTab = $_GET['tab'] ?? 'overview';
 $activePage = 'support';
-$crumb      = 'Administration';
-
-$tickets = [
-    2 => [
-        'id'           => 2,
-        'code'         => 'SUP-002',
-        'name'         => 'Dattaraj · Vehicle breakdown incident',
-        'category'     => 'Breakdown',
-        'contact'      => '+255700123456',
-        'due'          => '2026-12-15',
-        'priority'     => 'Critical',
-        'source'       => 'Driver app',
-        'assignee'     => 'Fleet Supervisor',
-        'response'     => 'Dispatching nearest workshop technician.',
-        'resolvedDate' => '—',
-        'status'       => 'open',
-        'notes'        => 'The vehicle stopped while I was driving in Dar es Salaam.',
-        'audit'        => [
-            ['date' => '2026-12-10 04:25', 'actor' => 'Dattaraj', 'action' => 'support.incident_opened', 'before' => '—', 'after' => 'Open', 'notes' => 'Submitted via Driver App'],
-        ],
-    ],
-];
-
-$ticketRecord = $tickets[$ticketId] ?? $tickets[2];
-$title        = $ticketRecord['name'];
+$crumb = 'Administration';
+$title = 'Support ticket';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $ticketRecord['id'] . '">Edit</a>';
-
-$flow = ['open', 'assigned', 'complete'];
-$flowLabels = ['open' => 'Open', 'assigned' => 'Assigned', 'complete' => 'Completed'];
-$currentIdx = array_search($ticketRecord['status'], $flow, true);
+  . ($ticketId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $ticketId . '">Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -42,93 +15,78 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($ticketRecord['code']) ?></strong> ·
-      <span class="badge <?= in_array($ticketRecord['status'], ['open', 'assigned'], true) ? 'warn' : '' ?>" id="recordStatusBadge">
-        <?= htmlspecialchars($flowLabels[$ticketRecord['status']] ?? ucfirst($ticketRecord['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Record sections">
-    <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
-    <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
-    <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
+    <button type="button" role="tab" data-tab="overview"
+      class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
+    <button type="button" role="tab" data-tab="documents"
+      class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
+    <button type="button" role="tab" data-tab="workflow"
+      class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
+    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit
+      history</button>
   </div>
 
+  <!-- Tab 1: Overview -->
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Category</dt><dd><?= htmlspecialchars($ticketRecord['category']) ?></dd></div>
-        <div><dt>Contact</dt><dd><?= htmlspecialchars($ticketRecord['contact']) ?></dd></div>
-        <div><dt>Due date</dt><dd><?= htmlspecialchars($ticketRecord['due']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:18px;">
       <h2>Terms and additional details</h2>
-      <dl class="record-facts">
-        <div><dt>Priority</dt><dd><?= htmlspecialchars($ticketRecord['priority']) ?></dd></div>
-        <div><dt>Source</dt><dd><?= htmlspecialchars($ticketRecord['source']) ?></dd></div>
-        <div><dt>Assigned to</dt><dd><?= htmlspecialchars($ticketRecord['assignee']) ?></dd></div>
-        <div><dt>Resolved date</dt><dd><?= htmlspecialchars($ticketRecord['resolvedDate']) ?></dd></div>
-        <div class="long-fact"><dt>Response</dt><dd><?= htmlspecialchars($ticketRecord['response']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="extraFacts"></dl>
     </section>
 
-    <?php if (!empty($ticketRecord['notes'])): ?>
-      <section class="record-section" style="margin-top:18px;">
-        <h2>Notes / Reason</h2>
-        <p class="record-notes"><?= htmlspecialchars($ticketRecord['notes']) ?></p>
-      </section>
-    <?php endif; ?>
+    <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
+    </section>
   </div>
 
+  <!-- Tab 2: Documents and photos -->
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
     <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <div class="doc-list" id="attachmentList">
+      <p class="muted">No attachments</p>
+    </div>
   </div>
 
+  <!-- Tab 3: Approval workflow -->
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading">
         <h2 tabindex="-1">Record progress</h2>
-        <div class="decision-actions">
-          <?php if ($ticketRecord['status'] === 'open'): ?>
-            <button type="button" class="light-action decision-primary" data-action="assigned">Assign ticket</button>
-          <?php endif; ?>
-          <?php if ($ticketRecord['status'] !== 'complete'): ?>
-            <button type="button" class="light-action decision-primary" data-action="complete">Close / Resolve</button>
-          <?php endif; ?>
-        </div>
+        <div class="decision-actions" id="decisionActions"></div>
       </div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $ticketRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
       <p id="transitionMessage" role="alert"></p>
     </section>
   </div>
 
+  <!-- Tab 4: Audit history -->
   <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
     <div class="tablebox">
       <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($ticketRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Before</th>
+            <th>After</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="auditBody">
+          <tr>
+            <td colspan="6" class="muted">Loading...</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -137,26 +95,334 @@ include '../../includes/workspace-start.php';
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
-$(function () {
-  const ticketId = <?= (int) $ticketRecord['id'] ?>;
-  $('[role="tab"]').on('click', function () {
-    const tab = this.dataset.tab;
-    $('[role="tab"]').removeClass('current');
-    $(this).addClass('current');
-    $('[data-tab-panel]').attr('hidden', true);
-    $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
-  });
+  $(function () {
+    const ticketId = <?= (int) $ticketId ?>;
+    const token = KV.getToken();
+    const apiBase = KV.apiBase;
+    const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+    const esc = KV.escapeHtml;
+    const $msg = $('#transitionMessage');
+    const labels = { open: 'Open', assigned: 'Assigned', complete: 'Completed' };
+    const isDriver = ((KV.getUser() || {}).roleSlug || '') === 'driver';
+    let currentTicket = null;
+    let assigneeOptions = [];
 
-  $('[data-action]').on('click', function () {
-    const nextState = this.dataset.action;
-    console.log('POST /api/v1/agency/driver-support-requests/' + ticketId + '/close', { status: nextState });
-    $('#recordStatusBadge')
-      .attr('class', 'badge ' + (nextState === 'assigned' ? 'warn' : ''))
-      .text(nextState === 'complete' ? 'Completed' : 'Assigned');
-    $('#transitionMessage').attr('class', 'notice success').text('Ticket status updated (static demo mode).');
+    function fact(label, val, isLong) {
+      return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+    }
+
+    function downloadProtected(url, filename) {
+      fetch(url, { headers: { Authorization: 'Bearer ' + token } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Download failed');
+          return r.blob();
+        })
+        .then(function (blob) {
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = filename || 'file';
+          a.click();
+          URL.revokeObjectURL(objUrl);
+        })
+        .catch(function () { KV.notify('Could not download attachment.', 'warning'); });
+    }
+
+    function renderRecord(t) {
+      currentTicket = t;
+      const status = t.status || 'open';
+
+      $('.ops-heading h1').text(t.name || t.code);
+      document.title = (t.name || t.code) + ' · KasiEV';
+      $('#recordCode').text(t.code || '—');
+      $('#recordStatusBadge')
+        .attr('class', 'badge ' + (status === 'complete' ? '' : 'warn'))
+        .text(labels[status] || status);
+      $('#editBtn').toggle(!isDriver && status !== 'complete');
+
+      $('#coreFacts').html([
+        fact('Agency', t.agency || (t.agency_id ? '#' + t.agency_id : '')),
+        fact('Category', KV.cleanLabel(t.category)),
+        fact('Contact', t.contact),
+        fact('Due date', t.due ? KV.formatDate(String(t.due).slice(0, 10)) : '')
+      ].join(''));
+
+      $('#extraFacts').html([
+        fact('Priority', t.priority),
+        fact('Source', t.source),
+        fact('Assigned to', t.assignee),
+        fact('Resolved date', t.resolvedDate ? KV.formatDate(String(t.resolvedDate).slice(0, 10)) : ''),
+        fact('Response', t.response, true)
+      ].join(''));
+
+      if (t.notes) {
+        $('#notesSection').removeAttr('hidden');
+        $('#notesText').text(t.notes);
+      } else {
+        $('#notesSection').attr('hidden', true);
+      }
+
+      if (t.attachment && t.attachment.available) {
+        $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(t.attachment.name || 'Attachment') + ' <span>⇩</span></a>');
+        $('#downloadAttachmentBtn').on('click', function (e) {
+          e.preventDefault();
+          downloadProtected(t.attachment.download_url, t.attachment.name);
+        });
+      } else {
+        $('#attachmentList').html('<p class="muted">No attachments</p>');
+      }
+
+      const flow = ['open', 'assigned', 'complete'];
+      const idx = flow.indexOf(status);
+      $('#recordProgress').html(flow.map(function (s, i) {
+        const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+        return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+      }).join(''));
+
+      let btns = '';
+      if (!isDriver) {
+        if (status === 'open') {
+          btns += '<button type="button" class="light-action decision-primary" data-action="assigned">Assign ticket</button>';
+        }
+        if (status !== 'complete') {
+          btns += '<button type="button" class="light-action decision-primary" data-action="complete">Close / Resolve</button>';
+        }
+      }
+      $('#decisionActions').html(btns);
+
+      const audit = t.audit || [];
+      $('#auditBody').html(audit.length
+        ? audit.map(function (ev) {
+          return '<tr>'
+            + '<td class="audit-cell">' + esc(ev.date ? String(ev.date).slice(0, 16) : '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.actor || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.action || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.cleanLabel(ev.before) || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.cleanLabel(ev.after) || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.notes || '—') + '</td>'
+            + '</tr>';
+        }).join('')
+        : '<tr><td colspan="6" class="muted">No audit events.</td></tr>');
+    }
+
+    function renderDriverRecord(r) {
+      const code = 'SR-' + String(r.id).padStart(4, '0');
+      const status = r.status || 'open';
+      $('.ops-heading h1').text((r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : 'Support request') + ' · ' + code);
+      document.title = code + ' · KasiEV';
+      $('#recordCode').text(code);
+      $('#recordStatusBadge')
+        .attr('class', 'badge ' + (status === 'complete' || status === 'resolved' ? '' : 'warn'))
+        .text(status.charAt(0).toUpperCase() + status.slice(1));
+      $('#editBtn').hide();
+
+      $('#coreFacts').html([
+        fact('Type', r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : ''),
+        fact('Topic', r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : ''),
+        fact('Created', r.created_at ? KV.formatDate(String(r.created_at).slice(0, 10)) : '')
+      ].join(''));
+
+      $('#extraFacts').html([
+        fact('Location', r.location),
+        fact('Incident date & time', r.incident_at ? KV.formatDate(String(r.incident_at).slice(0, 10)) : ''),
+        fact('Message', r.message, true)
+      ].join(''));
+
+      if (r.has_photo && r.photo_url) {
+        $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; Photo evidence <span>⇩</span></a>');
+        $('#downloadAttachmentBtn').on('click', function (e) {
+          e.preventDefault();
+          downloadProtected(r.photo_url, code + '-photo');
+        });
+      } else {
+        $('#attachmentList').html('<p class="muted">No attachments</p>');
+      }
+      $('#decisionActions').html('');
+      $('#recordProgress').html('<li class="current">' + esc(status.charAt(0).toUpperCase() + status.slice(1)) + '</li>');
+      $('#auditBody').html('<tr><td colspan="6" class="muted">No audit events.</td></tr>');
+    }
+
+    function loadRecord() {
+      if (!ticketId) {
+        $('#recordStatusBadge').text('Not found');
+        return;
+      }
+      if (isDriver) {
+        $.ajax({
+          url: apiBase + '/driver/support-requests',
+          method: 'GET',
+          dataType: 'json',
+          headers: authHeaders
+        }).done(function (res) {
+          const list = (res && res.data) || [];
+          const rec = list.find(function (item) { return Number(item.id) === ticketId; });
+          if (rec) renderDriverRecord(rec);
+          else $('#recordStatusBadge').text('Not found');
+        }).fail(function (xhr) {
+          $('#recordStatusBadge').text('Error');
+          KV.notify(KV.errorMessage(xhr, 'Failed to load support request.'), 'warning');
+        });
+        return;
+      }
+      $.ajax({
+        url: apiBase + '/workspace/support/' + ticketId,
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        if (res && res.data) renderRecord(res.data);
+      }).fail(function (xhr) {
+        $('#recordStatusBadge').text('Error');
+        KV.notify(KV.errorMessage(xhr, 'Failed to load support ticket.'), 'warning');
+      });
+    }
+
+    function loadAssignees() {
+      if (isDriver) return;
+      $.ajax({
+        url: apiBase + '/workspace/options',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        const d = (res && res.data) || {};
+        if (Array.isArray(d.assignees) && d.assignees.length) {
+          assigneeOptions = d.assignees;
+          return;
+        }
+        $.ajax({
+          url: apiBase + '/workspace/users',
+          method: 'GET',
+          dataType: 'json',
+          headers: authHeaders,
+          data: { status: 'active', per_page: 100 }
+        }).done(function (uRes) {
+          assigneeOptions = ((uRes && uRes.data) || []).map(function (u) {
+            return { name: u.name, role: (u.roles && u.roles[0] && u.roles[0].name) || '' };
+          });
+        });
+      });
+    }
+
+    function updateTicketFields(overrides) {
+      if (!currentTicket) return $.Deferred().resolve().promise();
+      const payload = {
+        name: currentTicket.name,
+        category_id: Number(currentTicket.category_id),
+        contact: currentTicket.contact,
+        due: String(currentTicket.due || '').slice(0, 10),
+        priority: currentTicket.priority || 'Medium',
+        source: currentTicket.source || null,
+        assignee: overrides.assignee !== undefined ? overrides.assignee : (currentTicket.assignee || null),
+        response: overrides.response !== undefined ? overrides.response : (currentTicket.response || null),
+        resolvedDate: currentTicket.resolvedDate ? String(currentTicket.resolvedDate).slice(0, 10) : null,
+        notes: currentTicket.notes || null
+      };
+      return $.ajax({
+        url: apiBase + '/workspace/support/' + ticketId,
+        method: 'PATCH',
+        contentType: 'application/json',
+        dataType: 'json',
+        headers: authHeaders,
+        data: JSON.stringify(payload)
+      });
+    }
+
+    function postStatus(action, extra) {
+      $msg.attr('class', '').text('');
+      const patchReq = (extra && (extra.assignee !== undefined || extra.response !== undefined))
+        ? updateTicketFields(extra)
+        : $.Deferred().resolve().promise();
+
+      patchReq.then(function () {
+        return $.ajax({
+          url: apiBase + '/workspace/support/' + ticketId + '/status',
+          method: 'POST',
+          contentType: 'application/json',
+          dataType: 'json',
+          headers: authHeaders,
+          data: JSON.stringify($.extend({ action: action, note: (extra && extra.note) || null }, extra || {}))
+        });
+      }).done(function (res) {
+        KV.notify(res?.message || 'Support ticket status updated.', 'success');
+        loadRecord();
+      }).fail(function (xhr) {
+        $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update status.'));
+      });
+    }
+
+    $('[role="tab"]').on('click', function () {
+      const tab = this.dataset.tab;
+      $('[role="tab"]').removeClass('current');
+      $(this).addClass('current');
+      $('[data-tab-panel]').attr('hidden', true);
+      $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
+    });
+
+    $(document).on('click', '[data-action]', function () {
+      const action = this.dataset.action;
+      if (!window.Swal) { postStatus(action, {}); return; }
+
+      if (action === 'assigned') {
+        const curAssignee = (currentTicket && currentTicket.assignee) || '';
+        const opts = ['<option value="">Select assignee</option>'].concat(assigneeOptions.map(function (u) {
+          const lbl = u.role ? (u.name + ' · ' + u.role) : u.name;
+          const sel = u.name === curAssignee ? ' selected' : '';
+          return '<option value="' + esc(u.name) + '"' + sel + '>' + esc(lbl) + '</option>';
+        }));
+        if (curAssignee && !assigneeOptions.some(function (u) { return u.name === curAssignee; })) {
+          opts.push('<option value="' + esc(curAssignee) + '" selected>' + esc(curAssignee) + '</option>');
+        }
+        Swal.fire({
+          title: 'Assign this ticket',
+          html: '<div style="text-align:left;display:grid;gap:10px;">'
+            + '<label style="font-size:.85rem;font-weight:600;">Assigned to <span style="color:#dc2626">*</span>'
+            + '<select id="swalAssignee" class="swal2-select" style="width:100%;margin:4px 0 0;">' + opts.join('') + '</select></label>'
+            + '<label style="font-size:.85rem;font-weight:600;">Note (optional)'
+            + '<input id="swalNote" class="swal2-input" style="width:100%;margin:4px 0 0;" maxlength="2000" placeholder="Assignment note..."></label>'
+            + '</div>',
+          showCancelButton: true,
+          confirmButtonColor: '#244e77',
+          preConfirm: function () {
+            const assignee = ($('#swalAssignee').val() || '').trim();
+            if (!assignee) {
+              Swal.showValidationMessage('Please select an assignee.');
+              return false;
+            }
+            return { assignee: assignee, note: ($('#swalNote').val() || '').trim() };
+          }
+        }).then(function (r) {
+          if (r.isConfirmed && r.value) postStatus(action, r.value);
+        });
+        return;
+      }
+
+      const curResponse = (currentTicket && currentTicket.response) || '';
+      Swal.fire({
+        title: 'Close and resolve this ticket',
+        html: '<div style="text-align:left;display:grid;gap:10px;">'
+          + '<label style="font-size:.85rem;font-weight:600;">Response (optional)'
+          + '<textarea id="swalResponse" class="swal2-textarea" style="width:100%;margin:4px 0 0;" maxlength="700" placeholder="Resolution response...">' + esc(curResponse) + '</textarea></label>'
+          + '<label style="font-size:.85rem;font-weight:600;">Note (optional)'
+          + '<input id="swalNote" class="swal2-input" style="width:100%;margin:4px 0 0;" maxlength="2000" placeholder="Audit note..."></label>'
+          + '</div>',
+        showCancelButton: true,
+        confirmButtonColor: '#244e77',
+        preConfirm: function () {
+          return {
+            response: ($('#swalResponse').val() || '').trim(),
+            note: ($('#swalNote').val() || '').trim()
+          };
+        }
+      }).then(function (r) {
+        if (r.isConfirmed && r.value) postStatus(action, r.value);
+      });
+    });
+
+    loadAssignees();
+    loadRecord();
   });
-});
 </script>
 </body>
-</html>
 
+</html>

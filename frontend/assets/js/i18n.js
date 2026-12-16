@@ -16,7 +16,9 @@
   }
 
   function apply() {
-    const walker = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_ALL);
+    const root = document.getElementById('app');
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ALL);
     let node;
     while ((node = walker.nextNode())) {
       if (!originals.has(node)) {

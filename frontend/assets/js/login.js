@@ -1,28 +1,17 @@
-/* Sign-in validation, AJAX call and demo role picker. */
+/* Sign-in validation and live API authentication. */
 $(function () {
   const form = document.getElementById('loginForm');
   const $message = $('#formMessage');
-  let users = [];
-  $.getJSON('mock/users.json').done(function (data) { users = data; });
+  const $submitBtn = $(form).find('button.primary');
 
   function showError(text, field) {
     $message.attr('class', 'notice danger').text(text);
     if (field) field.focus();
   }
 
-  $('#demo-role').on('change', function () {
-    $('#open-demo').prop('disabled', !this.value);
+  $(form).on('input', function () {
+    $message.attr('class', '').text('');
   });
-
-  $('#open-demo').on('click', function () {
-    const user = users.find(function (u) { return u.role === $('#demo-role').val(); });
-    if (!user) return;
-    form.elements.email.value = user.email;
-    form.elements.password.value = user.password;
-    $(form).trigger('submit');
-  });
-
-  $(form).on('input', function () { $message.attr('class', '').text(''); });
 
   $(form).on('submit', function (e) {
     e.preventDefault();
@@ -36,15 +25,32 @@ $(function () {
       return showError(KV.tr('Weka nenosiri.', 'Enter your password.', 'Saisissez votre mot de passe.'), form.elements.password);
     }
 
+    $submitBtn.prop('disabled', true);
+
     KV.login(email, password)
-      .done(function (data) {
-        KV.setAuth(data.token, data.user);
+      .done(function (res) {
+        const payload = res && res.data ? res.data : res;
+        if (!payload || !payload.token || !payload.user) {
+          showError(KV.tr('Majibu ya seva si sahihi.', 'Unexpected server response.', 'Réponse serveur inattendue.'));
+          return;
+        }
+        KV.setAuth(payload.token, payload.user);
         location.href = 'frontend/modules/dashboard/index.php';
       })
       .fail(function (xhr) {
-        showError(xhr.status === 401
-          ? KV.tr('Kitambulisho si sahihi.', 'These demo credentials are invalid.', 'Ces identifiants de démonstration sont incorrects.')
-          : KV.tr('Imeshindikana kuingia. Jaribu tena.', 'Could not sign in. Try again.', 'Connexion impossible. Réessayez.'));
+        const err = xhr.responseJSON;
+        const apiMsg = err?.errors?.email?.[0] || err?.errors?.password?.[0] || err?.message;
+
+        if (xhr.status === 429) {
+          showError(KV.tr('Majaribio mengi sana. Subiri kidogo kabla ya kujaribu tena.', 'Too many login attempts. Please wait a minute and try again.', 'Trop de tentatives. Veuillez réessayer dans une minute.'));
+        } else if (xhr.status === 401 || xhr.status === 422) {
+          showError(apiMsg || KV.tr('Kitambulisho si sahihi.', 'The provided credentials are incorrect.', 'Identifiants incorrects.'));
+        } else {
+          showError(apiMsg || KV.tr('Imeshindikana kuingia. Jaribu tena.', 'Could not sign in. Try again.', 'Connexion impossible. Réessayez.'));
+        }
+      })
+      .always(function () {
+        $submitBtn.prop('disabled', false);
       });
   });
 });

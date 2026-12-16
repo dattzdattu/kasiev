@@ -6,56 +6,6 @@ $crumb       = 'Leasing';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person2.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.drivers / applications) */
-$drivers = [
-    [
-        'id'           => 1,
-        'code'         => 'DRV-WN6AEGEKCS',
-        'recordType'   => 'driver',
-        'name'         => 'Dattaraj',
-        'agentName'    => 'Example Agency',
-        'region'       => 'Dar es Salaam',
-        'contact'      => '+255700123456',
-        'email'        => 'driver@gmail.com',
-        'license'      => 'DL-123456',
-        'verification' => 'Verified',
-        'risk'         => 'Low',
-        'date'         => '2026-12-10',
-        'status'       => 'approved',
-    ],
-    [
-        'id'           => 102,
-        'code'         => 'DRV-APP-102',
-        'recordType'   => 'application',
-        'name'         => 'Hassan Mwinyi',
-        'agentName'    => 'Example Agency',
-        'region'       => 'Arusha',
-        'contact'      => '+255713456789',
-        'email'        => 'hassan@example.tz',
-        'license'      => 'DL-882109',
-        'verification' => 'Pending',
-        'risk'         => 'Low',
-        'date'         => '2026-12-13',
-        'status'       => 'review',
-    ],
-    [
-        'id'           => 103,
-        'code'         => 'DRV-APP-103',
-        'recordType'   => 'application',
-        'name'         => 'Neema Juma',
-        'agentName'    => 'Kilimanjaro EV Partners',
-        'region'       => 'Kilimanjaro',
-        'contact'      => '+255754321987',
-        'email'        => 'neema@example.tz',
-        'license'      => 'DL-554321',
-        'verification' => 'Pending',
-        'risk'         => 'Medium',
-        'date'         => '2026-12-14',
-        'status'       => 'draft',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -63,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="drivers-count"><?= count($drivers) ?></small></h3>
+    <h3>Records <small class="muted" id="drivers-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="driverFilterForm" onsubmit="return false;">
@@ -90,29 +40,21 @@ include '../../includes/workspace-start.php';
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Risk
           <select id="filterRisk">
-            <option value="">All types</option>
+            <option value="">All risk levels</option>
             <option value="Low">Low</option>
             <option value="Medium">Medium</option>
             <option value="High">High</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -129,53 +71,103 @@ include '../../includes/workspace-start.php';
         <tr>
           <th>Code</th>
           <th>Name</th>
-          <th>Agent</th>
+          <th>Sponsor Agent</th>
           <th>Region</th>
           <th>Contact</th>
           <th>Licence / ID</th>
           <th>Verification</th>
+          <th>Date</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($drivers as $driver):
-          $badgeClass = in_array($driver['status'], ['review', 'draft'], true) ? 'warn' : ($driver['status'] === 'rejected' ? 'fail' : '');
-          $statusLabel = $driver['status'] === 'review' ? 'In review' : ucfirst($driver['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($driver['status']) ?>"
-            data-region="<?= htmlspecialchars($driver['region']) ?>"
-            data-risk="<?= htmlspecialchars($driver['risk']) ?>"
-            data-date="<?= htmlspecialchars($driver['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($driver['code'] . ' ' . $driver['name'] . ' ' . $driver['agentName'] . ' ' . $driver['license'] . ' ' . $driver['contact'] . ' ' . $driver['region'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($driver['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($driver['name']) ?></strong></td>
-            <td><?= htmlspecialchars($driver['agentName']) ?></td>
-            <td><?= htmlspecialchars($driver['region']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($driver['contact']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($driver['license']) ?></td>
-            <td><?= htmlspecialchars($driver['verification']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $driver['id'] ?>&recordType=<?= urlencode($driver['recordType']) ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $driver['id'] ?>&recordType=<?= urlencode($driver['recordType']) ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $driver['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $driver['id'] ?>&recordType=<?= urlencode($driver['recordType']) ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="driversBody">
+        <tr><td colspan="10" class="muted">Loading records...</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  let currentPage = 1;
+
+  function badgeClassFor(status) {
+    if (status === 'review' || status === 'draft') return 'warn';
+    if (status === 'rejected' || status === 'suspended') return 'fail';
+    return '';
+  }
+
+  function statusLabelFor(status) {
+    if (status === 'review') return 'In review';
+    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  }
+
+  function loadRegions() {
+    $.ajax({
+      url: apiBase + '/workspace/options',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
+  }
+
+  function renderRows(rows, meta) {
+    if (!rows.length) {
+      $('#driversBody').html('<tr><td colspan="10" class="muted">No records found.</td></tr>');
+      $('#drivers-count').text('0');
+      KV.renderPagination('#pagination', meta || { total: 0 });
+      return;
+    }
+
+    const html = rows.map(function (d) {
+      const recType = d.record_type || 'driver';
+      const code = d.driver_number || ('DRV-APP-' + d.id);
+      const dateStr = d.date ? KV.formatDate(d.date) : '—';
+      const ver = d.verification ? (d.verification.charAt(0).toUpperCase() + d.verification.slice(1)) : '—';
+      const viewUrl = 'view.php?id=' + encodeURIComponent(d.id) + '&recordType=' + encodeURIComponent(recType);
+      const editUrl = 'new.php?id=' + encodeURIComponent(d.id) + '&recordType=' + encodeURIComponent(recType);
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(code) + '</td>'
+        + '<td><strong class="record-name">' + esc(d.name || '—') + '</strong></td>'
+        + '<td>' + esc(d.agency || '—') + '</td>'
+        + '<td>' + esc(d.region || '—') + '</td>'
+        + '<td class="ref-cell">' + esc(d.contact || '—') + '</td>'
+        + '<td class="ref-cell">' + esc(d.license_number || '—') + '</td>'
+        + '<td>' + esc(ver) + '</td>'
+        + '<td class="date-cell">' + esc(dateStr) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(d.status) + '">' + esc(statusLabelFor(d.status)) + '</span></td>'
+        + '<td class="actions">'
+        +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
+        +   (recType === 'driver' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(d.id) + '" data-type="' + esc(recType) + '">PDF</button>'
+        + '</td>'
+        + '</tr>';
+    }).join('');
+
+    $('#driversBody').html(html);
+    $('#drivers-count').text(meta && meta.total != null ? meta.total : rows.length);
+    KV.renderPagination('#pagination', meta, function (p) {
+      currentPage = p;
+      loadDrivers();
+    });
+  }
+
+  function loadDrivers() {
+    const q = $('#filterSearch').val().trim();
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
     const rk = $('#filterRisk').val();
@@ -188,42 +180,74 @@ $(function () {
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#driversTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!rk || $tr.data('risk') === rk)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
     const activeCount = [st, rg, rk, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#drivers-count').text(visible);
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (rk) params.risk = rk;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $('#driversBody').html('<tr><td colspan="10" class="muted">Loading records...</td></tr>');
+
+    $.ajax({
+      url: apiBase + '/workspace/drivers',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+    }).fail(function (xhr) {
+      $('#driversBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load drivers.')) + '</td></tr>');
+      $('#drivers-count').text('0');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterRisk, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#driverFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterRisk, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#driverFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadDrivers(); });
+  $('#filterSearch').on('input', function () {
+    clearTimeout(loadDrivers._t);
+    loadDrivers._t = setTimeout(function () { currentPage = 1; loadDrivers(); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterRisk, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadDrivers(); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterRisk, #filterFrom, #filterTo').val('').trigger('change.select2');
+    if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+    if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+    currentPage = 1;
+    loadDrivers();
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    const type = this.dataset.type || 'driver';
+    fetch(apiBase + '/workspace/drivers/' + id + '/pdf?record_type=' + encodeURIComponent(type), {
+      headers: { Authorization: 'Bearer ' + token }
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Could not download PDF');
+        return resp.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'driver-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () {
+        KV.notify('Could not generate PDF.', 'warning');
+      });
+  });
+
+  loadRegions();
+  loadDrivers();
 });
 </script>
 </body>
 </html>
-

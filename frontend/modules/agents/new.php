@@ -1,6 +1,7 @@
 <?php
 $base        = '../../';
 $editId      = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$recordType  = $_GET['recordType'] ?? 'agency';
 $isEdit      = $editId > 0;
 $title       = ($isEdit ? 'Edit record' : 'New record') . ' · Agent applications';
 $activePage  = 'agents';
@@ -8,68 +9,11 @@ $crumb       = 'Commercial';
 $isEditor    = true;
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
 
-/* Static regions from kasiev.regions table (replace with GET /api/v1/regions on integration) */
-$regions = [
-    ['id' => 1, 'name' => 'Dar es Salaam'],
-    ['id' => 2, 'name' => 'Dodoma'],
-    ['id' => 3, 'name' => 'Arusha'],
-    ['id' => 4, 'name' => 'Mwanza'],
-    ['id' => 5, 'name' => 'Morogoro'],
-    ['id' => 6, 'name' => 'Tanga'],
-    ['id' => 7, 'name' => 'Mbeya'],
-    ['id' => 8, 'name' => 'Kilimanjaro'],
-];
-
-/* Static record for edit mode (aligned with reference fields + kasiev.agencies) */
-$record = $isEdit ? [
-    'id'                    => $editId,
-    'name'                  => 'Example Agency',
-    'businessType'          => 'Company',
-    'registrationAuthority' => 'BRELA',
-    'businessId'            => 'BUS-001',
-    'taxId'                 => 'TIN-001',
-    'permitRef'             => 'PRM-2026-01',
-    'permitExpiry'          => '2027-12-31',
-    'contactName'           => 'Agency Owner',
-    'license'               => 'LIC-001',
-    'region_id'             => 1,
-    'district'              => 'Ilala',
-    'ward'                  => 'Kivukoni',
-    'address'               => 'Dar es Salaam, Tanzania',
-    'contact'               => '+255700000000',
-    'email'                 => 'agent@gmail.com',
-    'onboardingDate'        => '2026-12-10',
-    'risk'                  => 'Low',
-    'rating'                => '4',
-    'notes'                 => 'Postman test',
-] : [
-    'id'                    => 0,
-    'name'                  => '',
-    'businessType'          => '',
-    'registrationAuthority' => '',
-    'businessId'            => '',
-    'taxId'                 => '',
-    'permitRef'             => '',
-    'permitExpiry'          => '',
-    'contactName'           => '',
-    'license'               => '',
-    'region_id'             => '',
-    'district'              => '',
-    'ward'                  => '',
-    'address'               => '',
-    'contact'               => '',
-    'email'                 => '',
-    'onboardingDate'        => date('Y-m-d'),
-    'risk'                  => '',
-    'rating'                => '',
-    'notes'                 => '',
-];
-
 include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel">
-  <form id="editor" data-k="agents" data-id="<?= (int) $record['id'] ?>" data-step="0" novalidate enctype="multipart/form-data">
+  <form id="editor" data-k="agents" data-id="<?= (int) $editId ?>" data-type="<?= htmlspecialchars($recordType) ?>" data-step="0" novalidate enctype="multipart/form-data">
     <div class="editor-guidance">
       <span>Use sample business details. Review registration and permit references when required.</span>
       <a target="_blank" rel="noopener noreferrer" href="https://www.brela.go.tz/services/registration-of-companies">BRELA</a>
@@ -81,103 +25,101 @@ include '../../includes/workspace-start.php';
       <span><b>3</b>Evidence and review</span>
     </div>
 
-    <!-- Step 1: Core details (matches reference recordSections.agents[0] + name/license) -->
+    <!-- Step 1: Core details -->
     <section class="wizard-page" data-page="0">
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
         <label>Name *
-          <input type="text" name="name" maxlength="180" required value="<?= htmlspecialchars($record['name']) ?>">
+          <input type="text" name="name" maxlength="180" required>
         </label>
 
         <label>Business structure
           <select name="businessType">
-            <option value="">—</option>
-            <?php foreach (['Sole proprietor', 'Partnership', 'Company', 'Other'] as $opt): ?>
-              <option value="<?= $opt ?>" <?= $record['businessType'] === $opt ? 'selected' : '' ?>><?= $opt ?></option>
-            <?php endforeach; ?>
+            <option value="">Select business structure</option>
+            <option value="Sole proprietor">Sole proprietor</option>
+            <option value="Partnership">Partnership</option>
+            <option value="Company">Company</option>
+            <option value="Other">Other</option>
           </select>
         </label>
 
         <label>Business registry
-          <input type="text" name="registrationAuthority" maxlength="100" value="<?= htmlspecialchars($record['registrationAuthority']) ?>">
+          <input type="text" name="registrationAuthority" maxlength="120">
         </label>
 
         <label>Business registration
-          <input type="text" name="businessId" maxlength="120" value="<?= htmlspecialchars($record['businessId']) ?>">
+          <input type="text" name="businessId" maxlength="120">
         </label>
 
         <label>Tax ID
-          <input type="text" name="taxId" maxlength="120" value="<?= htmlspecialchars($record['taxId']) ?>">
+          <input type="text" name="taxId" maxlength="120">
         </label>
 
         <label>Business permit reference
-          <input type="text" name="permitRef" maxlength="100" value="<?= htmlspecialchars($record['permitRef']) ?>">
+          <input type="text" name="permitRef" maxlength="120">
         </label>
 
         <label>Permit expiry
-          <input type="date" name="permitExpiry" value="<?= htmlspecialchars($record['permitExpiry']) ?>">
+          <input type="date" name="permitExpiry">
         </label>
 
         <label>Contact person
-          <input type="text" name="contactName" maxlength="180" value="<?= htmlspecialchars($record['contactName']) ?>">
+          <input type="text" name="contactName" maxlength="180">
         </label>
 
         <label>Licence / ID <?= $isEdit ? '' : '*' ?>
-          <input type="text" name="license" maxlength="120" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['license']) ?>">
+          <input type="text" name="license" maxlength="120" <?= $isEdit ? '' : 'required' ?>>
         </label>
       </div>
     </section>
 
-    <!-- Step 2: Terms and additional details (matches reference recordSections.agents[1] + kasiev_be password) -->
+    <!-- Step 2: Terms and additional details -->
     <section class="wizard-page" data-page="1" hidden>
       <h2 tabindex="-1">Terms and additional details</h2>
       <div class="fields">
         <label>Region *
-          <select name="region_id" required>
-            <option value="">—</option>
-            <?php foreach ($regions as $r): ?>
-              <option value="<?= (int) $r['id'] ?>" <?= (string) $record['region_id'] === (string) $r['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($r['name']) ?>
-              </option>
-            <?php endforeach; ?>
+          <select name="region_id" id="regionSelect" required>
+            <option value="">Loading regions...</option>
           </select>
         </label>
 
         <label>District
-          <input type="text" name="district" maxlength="100" value="<?= htmlspecialchars($record['district']) ?>">
+          <select name="district" id="districtSelect">
+            <option value="">Select district</option>
+          </select>
         </label>
 
         <label>Ward
-          <input type="text" name="ward" maxlength="100" value="<?= htmlspecialchars($record['ward']) ?>">
+          <input type="text" name="ward" maxlength="120">
         </label>
 
         <label>Address <?= $isEdit ? '' : '*' ?>
-          <input type="text" name="address" maxlength="1000" <?= $isEdit ? '' : 'required' ?> value="<?= htmlspecialchars($record['address']) ?>">
+          <input type="text" name="address" maxlength="1000" <?= $isEdit ? '' : 'required' ?>>
         </label>
 
         <label>Contact <?= $isEdit ? '' : '*' ?>
-          <input type="tel" name="contact" maxlength="30" <?= $isEdit ? '' : 'required' ?> placeholder="+255700000000" value="<?= htmlspecialchars($record['contact']) ?>">
+          <input type="tel" name="contact" maxlength="30" <?= $isEdit ? '' : 'required' ?> placeholder="+255700000000">
         </label>
 
         <label>Email *
-          <input type="email" name="email" maxlength="255" required value="<?= htmlspecialchars($record['email']) ?>">
+          <input type="email" name="email" maxlength="255" required>
         </label>
 
         <label>Onboarding date
-          <input type="date" name="onboardingDate" value="<?= htmlspecialchars($record['onboardingDate']) ?>">
+          <input type="date" name="onboardingDate" value="<?= date('Y-m-d') ?>">
         </label>
 
         <label>Risk
           <select name="risk">
-            <option value="">—</option>
-            <?php foreach (['Low', 'Medium', 'High'] as $risk): ?>
-              <option value="<?= $risk ?>" <?= $record['risk'] === $risk ? 'selected' : '' ?>><?= $risk ?></option>
-            <?php endforeach; ?>
+            <option value="">Select risk level</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
           </select>
         </label>
 
         <label>Rating (1–5)
-          <input type="number" name="rating" min="1" max="5" step="0.1" value="<?= htmlspecialchars($record['rating']) ?>">
+          <input type="number" name="rating" min="1" max="5" step="0.1">
         </label>
 
         <?php if (!$isEdit): ?>
@@ -196,11 +138,11 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Evidence and review</h2>
       <div class="fields">
         <label class="span">Notes / Reason
-          <textarea name="notes" rows="3" maxlength="700"><?= htmlspecialchars($record['notes']) ?></textarea>
+          <textarea name="notes" rows="3" maxlength="<?= $isEdit ? '2000' : '700' ?>"></textarea>
         </label>
 
         <label class="span">Attachment
-          <input type="file" name="attachment" accept="image/*,.pdf">
+          <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf">
           <small>PDF / JPEG / PNG · 2 MB</small>
         </label>
 
@@ -209,7 +151,7 @@ include '../../includes/workspace-start.php';
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $record['id'] : 'list.php' ?>">Cancel</a>
+      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $editId . '&recordType=' . urlencode($recordType) : 'list.php' ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
@@ -227,21 +169,129 @@ include '../../includes/workspace-start.php';
 <script>
 $(function () {
   const form = document.getElementById('editor');
-  const isEdit = <?= $isEdit ? 'true' : 'false' ?>;
+  const editId = Number(form.dataset.id || 0);
+  const isEdit = editId > 0;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const $msg = $('#formMessage');
   let step = 0;
 
+  function markInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.addClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.addClass('is-invalid');
+  }
+
+  function clearFieldInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.removeClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.removeClass('is-invalid');
+  }
+
   function showError(text, field) {
     $msg.attr('class', 'notice danger').text(text);
-    if (field) field.focus();
+    if (field) {
+      if ($(field).hasClass('select2-hidden-accessible')) {
+        $(field).next('.select2-container').find('.select2-selection').trigger('focus');
+      } else {
+        field.focus();
+      }
+    }
   }
 
   function clearError() {
     $msg.attr('class', '').text('');
+    $(form).find('.is-invalid').removeClass('is-invalid');
   }
+
+  function setDateVal(el, iso) {
+    if (!el) return;
+    if (el._flatpickr) el._flatpickr.setDate(iso || '', false);
+    else el.value = iso || '';
+  }
+
+  function populateForm(a) {
+    form.elements.name.value = a.name || '';
+    $(form.elements.businessType).val(a.business_type || '').trigger('change.select2');
+    form.elements.registrationAuthority.value = a.registration_authority || '';
+    form.elements.businessId.value = a.business_id || '';
+    form.elements.taxId.value = a.tax_id || '';
+    form.elements.permitRef.value = a.permit_reference || '';
+    setDateVal(form.elements.permitExpiry, a.permit_expiry || '');
+    form.elements.contactName.value = a.contact_name || '';
+    form.elements.license.value = a.license_number || '';
+    if (a.region && a.region.id) {
+      $(form.elements.region_id).val(String(a.region.id)).trigger('change.select2');
+    }
+    if (a.district) {
+      const $dist = $(form.elements.district);
+      if ($dist.find('option').filter(function () { return this.value === a.district; }).length === 0) {
+        $dist.append('<option value="' + KV.escapeHtml(a.district) + '">' + KV.escapeHtml(a.district) + '</option>');
+      }
+      $dist.val(a.district).trigger('change.select2');
+    } else {
+      $(form.elements.district).val('').trigger('change.select2');
+    }
+    form.elements.ward.value = a.ward || '';
+    form.elements.address.value = a.address || '';
+    form.elements.contact.value = a.phone || '';
+    form.elements.email.value = a.email || '';
+    setDateVal(form.elements.onboardingDate, a.onboarding_date || '');
+    $(form.elements.risk).val(a.risk_level || '').trigger('change.select2');
+    form.elements.rating.value = a.rating != null ? a.rating : '';
+    form.elements.notes.value = a.notes || '';
+  }
+
+  const reqRegions = $.ajax({
+    url: apiBase + '/regions',
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    const regions = (res && res.data) || [];
+    const opts = ['<option value="">Select region</option>'].concat(regions.map(function (r) {
+      return '<option value="' + KV.escapeHtml(r.id) + '">' + KV.escapeHtml(r.name) + '</option>';
+    }));
+    $('#regionSelect').html(opts.join('')).trigger('change.select2');
+  });
+
+  const reqDistricts = $.ajax({
+    url: apiBase + '/admin/masters/districts',
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    const districts = ((res && res.data) || []).filter(function (d) { return d.active; });
+    const opts = ['<option value="">Select district</option>'].concat(districts.map(function (d) {
+      return '<option value="' + KV.escapeHtml(d.name) + '">' + KV.escapeHtml(d.name) + '</option>';
+    }));
+    $('#districtSelect').html(opts.join('')).trigger('change.select2');
+  });
+
+  $.when(reqRegions, reqDistricts).always(function () {
+    if (isEdit) {
+      $.ajax({
+        url: apiBase + '/agencies/' + editId,
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (agRes) {
+        if (agRes && agRes.data) populateForm(agRes.data);
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Failed to load agency details.'));
+      });
+    }
+  });
 
   function validateStep(currentStep) {
     clearError();
+    const errors = [];
+
     if (currentStep === 0) {
       const name = form.elements.name.value.trim();
       const license = form.elements.license.value.trim();
@@ -249,16 +299,13 @@ $(function () {
       const permitRef = form.elements.permitRef.value.trim();
 
       if (!name || name.length > 180) {
-        showError('Name is required (max 180 characters).', form.elements.name);
-        return false;
+        errors.push({ field: form.elements.name, msg: 'Name is required (max 180 characters).' });
       }
       if (!isEdit && !license) {
-        showError('Licence / ID is required.', form.elements.license);
-        return false;
+        errors.push({ field: form.elements.license, msg: 'Licence / ID is required.' });
       }
       if (permitExpiry && !permitRef) {
-        showError('Permit expiry requires a business permit reference.', form.elements.permitRef);
-        return false;
+        errors.push({ field: form.elements.permitRef, msg: 'Permit expiry requires a business permit reference.' });
       }
     }
 
@@ -270,35 +317,28 @@ $(function () {
       const rating = form.elements.rating.value;
 
       if (!regionId) {
-        showError('Region is required.', form.elements.region_id);
-        return false;
+        errors.push({ field: form.elements.region_id, msg: 'Region is required.' });
       }
       if (!isEdit && !address) {
-        showError('Address is required.', form.elements.address);
-        return false;
+        errors.push({ field: form.elements.address, msg: 'Address is required.' });
       }
       if (!isEdit && (!contact || contact.replace(/\D/g, '').length < 7)) {
-        showError('Contact phone is required (min 7 digits).', form.elements.contact);
-        return false;
+        errors.push({ field: form.elements.contact, msg: 'Contact phone is required (min 7 digits).' });
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showError('Enter a valid email address.', form.elements.email);
-        return false;
+        errors.push({ field: form.elements.email, msg: 'Enter a valid email address.' });
       }
       if (rating !== '' && (Number(rating) < 1 || Number(rating) > 5)) {
-        showError('Rating must be between 1 and 5.', form.elements.rating);
-        return false;
+        errors.push({ field: form.elements.rating, msg: 'Rating must be between 1 and 5.' });
       }
       if (!isEdit) {
         const pw = form.elements.password.value;
         const pwc = form.elements.password_confirmation.value;
         if (pw.length < 12) {
-          showError('Password must be at least 12 characters.', form.elements.password);
-          return false;
+          errors.push({ field: form.elements.password, msg: 'Password must be at least 12 characters.' });
         }
         if (pw !== pwc) {
-          showError('Passwords do not match.', form.elements.password_confirmation);
-          return false;
+          errors.push({ field: form.elements.password_confirmation, msg: 'Passwords do not match.' });
         }
       }
     }
@@ -306,19 +346,28 @@ $(function () {
     if (currentStep === 2) {
       const file = form.elements.attachment.files[0];
       if (file) {
-        const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        const okTypes = ['image/jpeg', 'image/png', 'application/pdf'];
         if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
-          showError('Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.', form.elements.attachment);
-          return false;
+          errors.push({ field: form.elements.attachment, msg: 'Attachment must be JPG, PNG, or PDF up to 2 MB.' });
         }
       }
     }
 
+    if (errors.length) {
+      errors.forEach(function (err) { markInvalid(err.field); });
+      const summary = errors.length > 1
+        ? errors[0].msg + ' (' + errors.length + ' fields need attention.)'
+        : errors[0].msg;
+      showError(summary, errors[0].field);
+      return false;
+    }
     return true;
   }
 
   function renderReview() {
-    const regionText = form.elements.region_id.selectedOptions[0]?.text || '—';
+    const regionText = form.elements.region_id.value
+      ? (form.elements.region_id.selectedOptions[0]?.text || '—')
+      : '—';
     const items = [
       ['Name', form.elements.name.value.trim() || '—'],
       ['Business structure', form.elements.businessType.value || '—'],
@@ -329,7 +378,7 @@ $(function () {
       ['Risk', form.elements.risk.value || '—'],
     ];
     $('#wizardReview').html(items.map(function (pair) {
-      return '<div><small>' + $('<div>').text(pair[0]).html() + '</small><b>' + $('<div>').text(pair[1]).html() + '</b></div>';
+      return '<div><small>' + KV.escapeHtml(pair[0]) + '</small><b>' + KV.escapeHtml(pair[1]) + '</b></div>';
     }).join(''));
   }
 
@@ -339,33 +388,27 @@ $(function () {
     $('.wizard-page').attr('hidden', true).eq(step).removeAttr('hidden');
     $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
       .eq(step).addClass('selected').attr('aria-current', 'step');
-
     $('#wizardPrev').prop('hidden', step === 0);
     $('#wizardNext').prop('hidden', step === 2);
     $('#wizardSave').prop('hidden', step !== 2);
-
     if (step === 2) renderReview();
   }
 
-  $('#wizardNext').on('click', function () {
-    if (validateStep(step)) setStep(step + 1);
+  $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
+  $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+  $(form).on('input change', 'input, select, textarea', function () {
+    clearFieldInvalid(this);
+    if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');
   });
-
-  $('#wizardPrev').on('click', function () {
-    clearError();
-    setStep(Math.max(0, step - 1));
-  });
-
-  $(form).on('input change', clearError);
 
   $(form).on('submit', function (e) {
     e.preventDefault();
     if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
 
+    const $btn = $('#wizardSave').prop('disabled', true);
     const email = form.elements.email.value.trim().toLowerCase();
 
     if (!isEdit) {
-      /* Payload mapped to POST /api/v1/agent-applications */
       const fd = new FormData();
       fd.append('name', form.elements.name.value.trim());
       fd.append('region_id', form.elements.region_id.value);
@@ -375,22 +418,52 @@ $(function () {
       fd.append('password_confirmation', form.elements.password_confirmation.value);
       fd.append('address', form.elements.address.value.trim());
       fd.append('license', form.elements.license.value.trim());
+      if (form.elements.businessType.value) fd.append('business_type', form.elements.businessType.value);
+      if (form.elements.registrationAuthority.value.trim()) fd.append('registration_authority', form.elements.registrationAuthority.value.trim());
       if (form.elements.businessId.value.trim()) fd.append('business_id', form.elements.businessId.value.trim());
       if (form.elements.taxId.value.trim()) fd.append('tax_id', form.elements.taxId.value.trim());
+      if (form.elements.permitRef.value.trim()) fd.append('permit_reference', form.elements.permitRef.value.trim());
+      if (form.elements.permitExpiry.value) fd.append('permit_expiry', form.elements.permitExpiry.value);
       if (form.elements.contactName.value.trim()) fd.append('contact_name', form.elements.contactName.value.trim());
+      if (form.elements.district.value.trim()) fd.append('district', form.elements.district.value.trim());
+      if (form.elements.ward.value.trim()) fd.append('ward', form.elements.ward.value.trim());
+      if (form.elements.onboardingDate.value) fd.append('onboarding_date', form.elements.onboardingDate.value);
+      if (form.elements.risk.value) fd.append('risk_level', form.elements.risk.value);
+      if (form.elements.rating.value !== '') fd.append('rating', form.elements.rating.value);
       if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
       if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
 
-      console.log('POST /api/v1/agent-applications payload:', Object.fromEntries(fd.entries()));
+      $.ajax({
+        url: apiBase + '/agent-applications',
+        method: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
+        dataType: 'json',
+        headers: authHeaders
+      })
+        .done(function (res) {
+          KV.notify(res?.message || 'Agent application submitted.', 'success');
+          setTimeout(function () { location.href = 'list.php'; }, 1000);
+        })
+        .fail(function (xhr) {
+          showError(KV.errorMessage(xhr, 'Could not submit application.'));
+        })
+        .always(function () { $btn.prop('disabled', false); });
     } else {
-      /* Payload mapped to PATCH /api/v1/agencies/{id} */
       const payload = {
         name: form.elements.name.value.trim(),
         region_id: Number(form.elements.region_id.value),
+        business_type: form.elements.businessType.value || null,
+        registration_authority: form.elements.registrationAuthority.value.trim() || null,
         business_id: form.elements.businessId.value.trim() || null,
         tax_id: form.elements.taxId.value.trim() || null,
         license_number: form.elements.license.value.trim() || null,
+        permit_reference: form.elements.permitRef.value.trim() || null,
+        permit_expiry: form.elements.permitExpiry.value || null,
         contact_name: form.elements.contactName.value.trim() || null,
+        district: form.elements.district.value.trim() || null,
+        ward: form.elements.ward.value.trim() || null,
         email: email,
         phone: form.elements.contact.value.trim() || null,
         address: form.elements.address.value.trim() || null,
@@ -399,11 +472,24 @@ $(function () {
         rating: form.elements.rating.value !== '' ? Number(form.elements.rating.value) : null,
         notes: form.elements.notes.value.trim() || null
       };
-      console.log('PATCH /api/v1/agencies/' + form.dataset.id + ' payload:', payload);
-    }
 
-    $msg.attr('class', 'notice success').text('Validated & payload ready (static demo mode).');
-    $('#toast').text('Agent record validated.');
+      $.ajax({
+        url: apiBase + '/agencies/' + editId,
+        method: 'PATCH',
+        contentType: 'application/json',
+        dataType: 'json',
+        headers: authHeaders,
+        data: JSON.stringify(payload)
+      })
+        .done(function () {
+          KV.notify('Agency updated successfully.', 'success');
+          setTimeout(function () { location.href = 'view.php?id=' + editId + '&recordType=agency'; }, 1000);
+        })
+        .fail(function (xhr) {
+          showError(KV.errorMessage(xhr, 'Could not update agency.'));
+        })
+        .always(function () { $btn.prop('disabled', false); });
+    }
   });
 
   setStep(0);

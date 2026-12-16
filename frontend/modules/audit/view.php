@@ -1,28 +1,9 @@
 <?php
-$base       = '../../';
-$auditId    = isset($_GET['id']) ? (int) $_GET['id'] : 21;
+$base = '../../';
+$auditId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activePage = 'audit';
-$crumb      = 'Administration';
-
-$auditEvents = [
-    21 => [
-        'id'        => 21,
-        'code'      => 'AUD-021',
-        'name'      => 'driver.payment_collected',
-        'role'      => 'Collection Agent',
-        'reference' => 'PAY-002',
-        'date'      => '2026-12-10 09:16:25',
-        'action'    => 'driver.payment_collected',
-        'actor'     => 'Test Collection Agent',
-        'entity'    => 'Payment',
-        'before'    => 'Received',
-        'after'     => 'Paid',
-        'notes'     => 'Collected TZS 2,000 via M-Pesa',
-    ],
-];
-
-$auditRecord = $auditEvents[$auditId] ?? $auditEvents[21];
-$title       = $auditRecord['name'];
+$crumb = 'Administration';
+$title = 'Audit event';
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
 
 include '../../includes/workspace-start.php';
@@ -31,35 +12,83 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($auditRecord['code']) ?></strong> ·
-      <span class="badge">Completed</span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
   <section class="record-section">
     <h2>Core details</h2>
-    <dl class="record-facts">
-      <div><dt>Name</dt><dd><?= htmlspecialchars($auditRecord['name']) ?></dd></div>
-      <div><dt>Role</dt><dd><?= htmlspecialchars($auditRecord['role']) ?></dd></div>
-      <div><dt>External reference</dt><dd><?= htmlspecialchars($auditRecord['reference']) ?></dd></div>
-      <div><dt>Date</dt><dd><?= htmlspecialchars($auditRecord['date']) ?></dd></div>
-      <div><dt>Action</dt><dd><?= htmlspecialchars($auditRecord['action']) ?></dd></div>
-      <div><dt>Actor</dt><dd><?= htmlspecialchars($auditRecord['actor']) ?></dd></div>
-      <div><dt>Record type</dt><dd><?= htmlspecialchars($auditRecord['entity']) ?></dd></div>
-      <div><dt>Before</dt><dd><?= htmlspecialchars($auditRecord['before']) ?></dd></div>
-      <div><dt>After</dt><dd><?= htmlspecialchars($auditRecord['after']) ?></dd></div>
-    </dl>
+    <dl class="record-facts" id="coreFacts"></dl>
   </section>
 
-  <?php if (!empty($auditRecord['notes'])): ?>
-    <section class="record-section" style="margin-top:18px;">
-      <h2>Notes / Reason</h2>
-      <p class="record-notes"><?= htmlspecialchars($auditRecord['notes']) ?></p>
-    </section>
-  <?php endif; ?>
+  <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+    <h2>Notes / Reason</h2>
+    <p class="record-notes" id="notesText"></p>
+  </section>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
-</body>
-</html>
+<script>
+  $(function () {
+    const auditId = <?= (int) $auditId ?>;
+    const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + KV.getToken() };
+    const esc = KV.escapeHtml;
 
+    function fact(label, val) {
+      return '<div><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+    }
+
+    function renderRecord(ev) {
+      const status = ev.status || 'completed';
+
+      $('.ops-heading h1').text(ev.name || ev.code);
+      document.title = (ev.name || ev.code) + ' · KasiEV';
+      $('#recordCode').text(ev.code || '—');
+      $('#recordStatusBadge')
+        .attr('class', 'badge ' + (status === 'rejected' ? 'fail' : ''))
+        .text(status.charAt(0).toUpperCase() + status.slice(1));
+
+      $('#coreFacts').html([
+        fact('Name', ev.name),
+        fact('Role', KV.cleanLabel(ev.role)),
+        fact('External reference', ev.reference),
+        fact('Date', ev.date ? String(ev.date).replace('T', ' ').slice(0, 19) : ''),
+        fact('Action', ev.action),
+        fact('Actor', ev.actor),
+        fact('Actor email', ev.actor_email),
+        fact('Agency', ev.agency),
+        fact('Record type', ev.entity),
+        fact('Record ID', ev.subject_id != null ? String(ev.subject_id) : ''),
+        fact('Before', ev.before),
+        fact('After', ev.after),
+        fact('IP address', ev.ip_address)
+      ].join(''));
+
+      if (ev.notes) {
+        $('#notesSection').removeAttr('hidden');
+        $('#notesText').text(ev.notes);
+      }
+    }
+
+    if (!auditId) {
+      $('#recordStatusBadge').text('Not found');
+      return;
+    }
+
+    $.ajax({
+      url: KV.apiBase + '/admin/audit-events/' + auditId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load audit event.'), 'warning');
+    });
+  });
+</script>
+</body>
+
+</html>

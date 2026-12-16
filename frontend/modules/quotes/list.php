@@ -6,47 +6,6 @@ $crumb       = 'Commercial';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/bike.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.vehicle_quotations) */
-$quotations = [
-    [
-        'id'            => 1,
-        'code'          => 'QTE-534534234',
-        'name'          => 'Fleet Supply Quote Q1',
-        'agentName'     => 'Example Agency',
-        'region'        => 'Dar es Salaam',
-        'vehicleCount'  => 2,
-        'amount'        => 13700000,
-        'date'          => '2026-12-11',
-        'due'           => '2026-12-20',
-        'status'        => 'approved',
-    ],
-    [
-        'id'            => 2,
-        'code'          => 'QTE-TEST-001',
-        'name'          => 'Four Vehicle Supply Quote',
-        'agentName'     => 'Example Agency',
-        'region'        => 'Dar es Salaam',
-        'vehicleCount'  => 1,
-        'amount'        => 6200000,
-        'date'          => '2026-12-15',
-        'due'           => '2026-12-20',
-        'status'        => 'sent',
-    ],
-    [
-        'id'            => 3,
-        'code'          => 'QTE-2026-003',
-        'name'          => 'Kilimanjaro Fleet Batch',
-        'agentName'     => 'Kilimanjaro EV Partners',
-        'region'        => 'Kilimanjaro',
-        'vehicleCount'  => 3,
-        'amount'        => 18600000,
-        'date'          => '2026-12-14',
-        'due'           => '2026-12-28',
-        'status'        => 'draft',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -54,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="quotes-count"><?= count($quotations) ?></small></h3>
+    <h3>Records <small class="muted" id="quotes-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="quoteFilterForm" onsubmit="return false;">
@@ -75,33 +34,25 @@ include '../../includes/workspace-start.php';
             <option value="draft" <?= $initialStatus === 'draft' ? 'selected' : '' ?>>Draft</option>
             <option value="sent" <?= $initialStatus === 'sent' ? 'selected' : '' ?>>Sent</option>
             <option value="approved" <?= $initialStatus === 'approved' ? 'selected' : '' ?>>Approved</option>
+            <option value="rejected" <?= $initialStatus === 'rejected' ? 'selected' : '' ?>>Rejected</option>
+            <option value="cancelled" <?= $initialStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
           </select>
         </label>
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Agent
           <select id="filterAgent">
-            <option value="">All types</option>
-            <option value="Example Agency">Example Agency</option>
-            <option value="Kilimanjaro EV Partners">Kilimanjaro EV Partners</option>
+            <option value="">All agents</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -122,49 +73,118 @@ include '../../includes/workspace-start.php';
           <th class="number-cell">Vehicles</th>
           <th class="number-cell">Amount (TZS)</th>
           <th>Date</th>
-          <th>Due date</th>
+          <th>Valid until</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($quotations as $quote):
-          $badgeClass = $quote['status'] === 'draft' ? 'warn' : '';
-          $statusLabel = ucfirst($quote['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($quote['status']) ?>"
-            data-region="<?= htmlspecialchars($quote['region']) ?>"
-            data-agent="<?= htmlspecialchars($quote['agentName']) ?>"
-            data-date="<?= htmlspecialchars($quote['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($quote['code'] . ' ' . $quote['name'] . ' ' . $quote['agentName'] . ' ' . $quote['region'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($quote['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($quote['name']) ?></strong></td>
-            <td><?= htmlspecialchars($quote['agentName']) ?></td>
-            <td class="number-cell"><?= (int) $quote['vehicleCount'] ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $quote['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($quote['date']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($quote['due']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $quote['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $quote['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $quote['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $quote['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="quotesBody">
+        <tr><td colspan="9" class="muted">Loading records...</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const roleSlug = ((KV.getUser() || {}).roleSlug || '');
+  const isAgencyRole = roleSlug.startsWith('agent-') || roleSlug === 'collection-agent';
+  const baseEndpoint = isAgencyRole ? '/agency/vehicle-quotations' : '/admin/vehicle-quotations';
+  let currentPage = 1;
+
+  if (isAgencyRole) {
+    $('.ops-bar .light-action[href="new.php"]').hide();
+  }
+
+  function badgeClassFor(status) {
+    if (status === 'draft' || status === 'sent') return 'warn';
+    if (status === 'rejected' || status === 'cancelled') return 'fail';
+    return '';
+  }
+
+  function statusLabelFor(status) {
+    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  }
+
+  function loadFilters() {
+    $.ajax({
+      url: apiBase + '/regions',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', (res && res.data) || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
+
+    if (!isAgencyRole) {
+      $.ajax({
+        url: apiBase + '/agencies',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: { per_page: 100 }
+      }).done(function (res) {
+        KV.fillSelect('#filterAgent', (res && res.data) || [], {
+          placeholder: 'All agents',
+          value: function (a) { return a.id; },
+          label: function (a) { return a.name; }
+        });
+      });
+    }
+  }
+
+  function renderRows(rows, meta) {
+    if (!rows.length) {
+      $('#quotesBody').html('<tr><td colspan="9" class="muted">No records found.</td></tr>');
+      $('#quotes-count').text('0');
+      KV.renderPagination('#pagination', meta || { total: 0 });
+      return;
+    }
+
+    const html = rows.map(function (q) {
+      const viewUrl = 'view.php?id=' + encodeURIComponent(q.id);
+      const editUrl = 'new.php?id=' + encodeURIComponent(q.id);
+      const vehCount = (q.items || []).reduce(function (sum, it) { return sum + (Number(it.quantity) || 0); }, 0);
+      const startStr = q.contract?.start_date ? KV.formatDate(q.contract.start_date) : '—';
+      const validStr = q.valid_until ? KV.formatDate(q.valid_until) : '—';
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(q.quote_number || ('QTE-' + q.id)) + '</td>'
+        + '<td><strong class="record-name">' + esc(q.name || '—') + '</strong></td>'
+        + '<td>' + esc(q.agency ? q.agency.name : '—') + '</td>'
+        + '<td class="number-cell">' + esc(String(vehCount)) + '</td>'
+        + '<td class="number-cell">TZS ' + esc(Number(q.total_amount || 0).toLocaleString()) + '</td>'
+        + '<td class="date-cell">' + esc(startStr) + '</td>'
+        + '<td class="date-cell">' + esc(validStr) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(q.status) + '">' + esc(statusLabelFor(q.status)) + '</span></td>'
+        + '<td class="actions">'
+        +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
+        +   (!isAgencyRole && q.status === 'draft' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (!isAgencyRole ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(q.id) + '" title="Download PDF">PDF</button>' : '')
+        + '</td>'
+        + '</tr>';
+    }).join('');
+
+    $('#quotesBody').html(html);
+    $('#quotes-count').text(meta && meta.total != null ? meta.total : rows.length);
+    KV.renderPagination('#pagination', meta, function (p) {
+      currentPage = p;
+      loadQuotes();
+    });
+  }
+
+  function loadQuotes() {
+    const q = $('#filterSearch').val().trim();
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
     const ag = $('#filterAgent').val();
@@ -177,45 +197,71 @@ $(function () {
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#quotesTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!ag || $tr.data('agent') === ag)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
     const activeCount = [st, rg, ag, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#quotes-count').text(visible);
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (ag) params.agency_id = ag;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $('#quotesBody').html('<tr><td colspan="9" class="muted">Loading records...</td></tr>');
+
+    $.ajax({
+      url: apiBase + baseEndpoint,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+    }).fail(function (xhr) {
+      $('#quotesBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load quotations.')) + '</td></tr>');
+      $('#quotes-count').text('0');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#quoteFilterForm').on('submit', function (e) {
-    e.preventDefault();
-    applyFilters();
+  $('#quoteFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadQuotes(); });
+  $('#filterSearch').on('input', function () {
+    clearTimeout(loadQuotes._t);
+    loadQuotes._t = setTimeout(function () { currentPage = 1; loadQuotes(); }, 300);
   });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadQuotes(); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').val('').trigger('change.select2');
+    if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+    if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+    currentPage = 1;
+    loadQuotes();
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/admin/vehicle-quotations/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Could not download PDF');
+        return resp.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quotation-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () {
+        KV.notify('Could not generate PDF.', 'warning');
+      });
+  });
+
+  loadFilters();
+  loadQuotes();
 });
 </script>
 </body>
 </html>
-

@@ -50,13 +50,11 @@ $mainClass = 'content ops-content'
     <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">
       <img class="brand" src="<?= $base ?>assets/images/brand.webp" alt="KasiEV">
     </a>
-    <div class="sideRole" id="side-role">ENERSCI Super Admin</div>
 
-    <button
-      type="button"
-      class="<?= $activePage === 'dashboard' ? 'active' : '' ?>"
-      onclick="location.href='<?= $base ?>modules/dashboard/index.php'"
-    >◫ &nbsp; Dashboard</button>
+    <a
+      class="side-link <?= $activePage === 'dashboard' ? 'active' : '' ?>"
+      href="<?= $base ?>modules/dashboard/index.php"
+    >◫ &nbsp; Dashboard</a>
 
     <?php foreach ($navGroups as $groupName => $items):
       $groupOpen = false;
@@ -67,25 +65,22 @@ $mainClass = 'content ops-content'
       <details <?= $groupOpen ? 'open' : '' ?>>
         <summary><?= htmlspecialchars($groupName) ?></summary>
         <?php foreach ($items as $item): ?>
-          <button
-            type="button"
-            class="<?= $activePage === $item['key'] ? 'active' : '' ?>"
-            onclick="location.href='<?= htmlspecialchars($item['href']) ?>'"
-          ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></button>
+          <a
+            class="side-link <?= $activePage === $item['key'] ? 'active' : '' ?>"
+            href="<?= htmlspecialchars($item['href']) ?>"
+          ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></a>
         <?php endforeach; ?>
       </details>
     <?php endforeach; ?>
 
-    <button
-      type="button"
-      class="<?= $activePage === 'reports' ? 'active' : '' ?>"
-      onclick="location.href='<?= $base ?>modules/reports/list.php'"
-    >↗ &nbsp; Reports</button>
-    <button
-      type="button"
-      class="<?= $activePage === 'access-control' ? 'active' : '' ?>"
-      onclick="location.href='<?= $base ?>modules/access-control/list.php'"
-    >⚿ &nbsp; Access controls</button>
+    <a
+      class="side-link <?= $activePage === 'reports' ? 'active' : '' ?>"
+      href="<?= $base ?>modules/reports/list.php"
+    >↗ &nbsp; Reports</a>
+    <a
+      class="side-link <?= $activePage === 'access-control' ? 'active' : '' ?>"
+      href="<?= $base ?>modules/access-control/list.php"
+    >⚿ &nbsp; Access controls</a>
   </aside>
 
   <div class="workspace">

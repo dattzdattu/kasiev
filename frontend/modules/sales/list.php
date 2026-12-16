@@ -6,37 +6,6 @@ $crumb       = 'Commercial';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/bike-detail.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with kasiev.vehicle_sales_orders) */
-$salesOrders = [
-    [
-        'id'           => 1,
-        'code'         => 'SO-00000001',
-        'name'         => 'Fleet Supply Order Q1',
-        'quoteCode'    => 'QTE-534534234',
-        'agentName'    => 'Example Agency',
-        'region'       => 'Dar es Salaam',
-        'vehicleCount' => 2,
-        'amount'       => 13700000,
-        'deliveryDate' => '2026-12-18',
-        'date'         => '2026-12-10',
-        'status'       => 'completed',
-    ],
-    [
-        'id'           => 2,
-        'code'         => 'SO-00000002',
-        'name'         => 'Four Vehicle Supply Order',
-        'quoteCode'    => 'QTE-TEST-001',
-        'agentName'    => 'Example Agency',
-        'region'       => 'Dar es Salaam',
-        'vehicleCount' => 1,
-        'amount'       => 6200000,
-        'deliveryDate' => '2026-12-22',
-        'date'         => '2026-12-10',
-        'status'       => 'confirmed',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -44,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="sales-count"><?= count($salesOrders) ?></small></h3>
+    <h3>Records <small class="muted" id="sales-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="salesFilterForm" onsubmit="return false;">
@@ -65,32 +34,24 @@ include '../../includes/workspace-start.php';
             <option value="draft" <?= $initialStatus === 'draft' ? 'selected' : '' ?>>Draft</option>
             <option value="confirmed" <?= $initialStatus === 'confirmed' ? 'selected' : '' ?>>Confirmed</option>
             <option value="completed" <?= $initialStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
+            <option value="cancelled" <?= $initialStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
           </select>
         </label>
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Agent
           <select id="filterAgent">
-            <option value="">All types</option>
-            <option value="Example Agency">Example Agency</option>
+            <option value="">All agents</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -116,43 +77,103 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($salesOrders as $order):
-          $badgeClass = $order['status'] === 'draft' ? 'warn' : '';
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($order['status']) ?>"
-            data-region="<?= htmlspecialchars($order['region']) ?>"
-            data-agent="<?= htmlspecialchars($order['agentName']) ?>"
-            data-date="<?= htmlspecialchars($order['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($order['code'] . ' ' . $order['name'] . ' ' . $order['quoteCode'] . ' ' . $order['agentName'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($order['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($order['name']) ?></strong></td>
-            <td class="ref-cell"><?= htmlspecialchars($order['quoteCode']) ?></td>
-            <td><?= htmlspecialchars($order['agentName']) ?></td>
-            <td class="number-cell"><?= (int) $order['vehicleCount'] ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $order['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($order['deliveryDate']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars(ucfirst($order['status'])) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $order['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $order['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $order['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $order['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="salesBody">
+        <tr><td colspan="9" class="muted">Loading records...</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  let currentPage = 1;
+
+  function badgeClassFor(status) {
+    if (status === 'draft' || status === 'pending') return 'warn';
+    if (status === 'cancelled') return 'fail';
+    return '';
+  }
+
+  function statusLabelFor(status) {
+    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  }
+
+  function loadFilters() {
+    $.ajax({
+      url: apiBase + '/regions',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', (res && res.data) || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
+
+    $.ajax({
+      url: apiBase + '/agencies',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { per_page: 100 }
+    }).done(function (res) {
+      KV.fillSelect('#filterAgent', (res && res.data) || [], {
+        placeholder: 'All agents',
+        value: function (a) { return a.id; },
+        label: function (a) { return a.name; }
+      });
+    });
+  }
+
+  function renderRows(rows, meta) {
+    if (!rows.length) {
+      $('#salesBody').html('<tr><td colspan="9" class="muted">No records found.</td></tr>');
+      $('#sales-count').text('0');
+      KV.renderPagination('#pagination', meta || { total: 0 });
+      return;
+    }
+
+    const html = rows.map(function (o) {
+      const viewUrl = 'view.php?id=' + encodeURIComponent(o.id);
+      const editUrl = 'new.php?id=' + encodeURIComponent(o.id);
+      const vehCount = (o.items || []).reduce(function (sum, it) { return sum + (Number(it.quantity) || 0); }, 0);
+      const delivStr = o.delivery_date ? KV.formatDate(o.delivery_date) : '—';
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(o.order_number || ('SO-' + o.id)) + '</td>'
+        + '<td><strong class="record-name">' + esc(o.name || '—') + '</strong></td>'
+        + '<td class="ref-cell">' + esc(o.quotation ? o.quotation.quote_number : '—') + '</td>'
+        + '<td>' + esc(o.agency ? o.agency.name : '—') + '</td>'
+        + '<td class="number-cell">' + esc(String(vehCount)) + '</td>'
+        + '<td class="number-cell">TZS ' + esc(Number(o.total_amount || 0).toLocaleString()) + '</td>'
+        + '<td class="date-cell">' + esc(delivStr) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(o.status) + '">' + esc(statusLabelFor(o.status)) + '</span></td>'
+        + '<td class="actions">'
+        +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
+        +   '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+        +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(o.id) + '" title="Download PDF">PDF</button>'
+        + '</td>'
+        + '</tr>';
+    }).join('');
+
+    $('#salesBody').html(html);
+    $('#sales-count').text(meta && meta.total != null ? meta.total : rows.length);
+    KV.renderPagination('#pagination', meta, function (p) {
+      currentPage = p;
+      loadOrders();
+    });
+  }
+
+  function loadOrders() {
+    const q = $('#filterSearch').val().trim();
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
     const ag = $('#filterAgent').val();
@@ -165,42 +186,71 @@ $(function () {
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#salesTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!ag || $tr.data('agent') === ag)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
     const activeCount = [st, rg, ag, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#sales-count').text(visible);
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (ag) params.agency_id = ag;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $('#salesBody').html('<tr><td colspan="9" class="muted">Loading records...</td></tr>');
+
+    $.ajax({
+      url: apiBase + '/admin/vehicle-sales-orders',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+    }).fail(function (xhr) {
+      $('#salesBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load sales orders.')) + '</td></tr>');
+      $('#sales-count').text('0');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#salesFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#salesFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadOrders(); });
+  $('#filterSearch').on('input', function () {
+    clearTimeout(loadOrders._t);
+    loadOrders._t = setTimeout(function () { currentPage = 1; loadOrders(); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadOrders(); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterAgent, #filterFrom, #filterTo').val('').trigger('change.select2');
+    if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+    if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+    currentPage = 1;
+    loadOrders();
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/admin/vehicle-sales-orders/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Could not download PDF');
+        return resp.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sales-order-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () {
+        KV.notify('Could not generate PDF.', 'warning');
+      });
+  });
+
+  loadFilters();
+  loadOrders();
 });
 </script>
 </body>
 </html>
-

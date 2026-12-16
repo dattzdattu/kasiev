@@ -8,64 +8,12 @@ $crumb       = 'Commercial';
 $isEditor    = true;
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
 
-/* Static agents & vehicle models (aligned with kasiev DB) */
-$agencies = [
-    ['id' => 2, 'name' => 'Example Agency (AGT-002)'],
-    ['id' => 1, 'name' => 'Example Agency (Old) (AGT-001)'],
-];
-
-$vehicleCatalog = [
-    ['name' => 'MM City E2 · T123ABC',   'model' => 'MM City E2',  'price' => 6200000],
-    ['name' => 'MM Cargo E3 · T3233ABC', 'model' => 'MM Cargo E3', 'price' => 7500000],
-    ['name' => 'Toyota Vitz · T123ABC',  'model' => 'Vitz',        'price' => 6200000],
-    ['name' => 'Toyota Corolla · T3233ABC', 'model' => 'Corolla',  'price' => 6200000],
-];
-
 $termsOptions = [
     'delivery_14_days'  => 'Vehicle delivery within 14 days of cleared payment',
     'warranty_12_month' => '12-month manufacturer warranty on battery and drivetrain',
     'reg_insurance'     => 'Registration and third-party insurance included in price',
     'pdi_signoff'       => 'Pre-delivery inspection sign-off required before handover',
     'deposit_50'        => '50% advance deposit required to reserve stock',
-];
-
-$quotationRecord = $isEdit ? [
-    'id'                  => $quotationId,
-    'name'                => 'Fleet Supply Quote Q1',
-    'quote_number'        => 'QTE-534534234',
-    'agency_id'           => 2,
-    'contract_reference'  => 'CONTRACT-543434',
-    'currency'            => 'TZS',
-    'contract_start_date' => '2026-12-11',
-    'contract_end_date'   => '2027-12-10',
-    'validity'            => 14,
-    'valid_until'         => '2026-12-20',
-    'discount_amount'     => 0,
-    'tax_rate'            => 0,
-    'notes'               => 'Vehicle supply contract',
-    'items'               => [
-        ['name' => 'MM City E2 · T123ABC',   'model' => 'MM City E2',  'quantity' => 1, 'unit_price' => 6200000],
-        ['name' => 'MM Cargo E3 · T3233ABC', 'model' => 'MM Cargo E3', 'quantity' => 1, 'unit_price' => 7500000],
-    ],
-    'selectedTerms'       => ['delivery_14_days', 'warranty_12_month'],
-] : [
-    'id'                  => 0,
-    'name'                => '',
-    'quote_number'        => 'QTE-' . date('Y') . '-' . rand(100, 999),
-    'agency_id'           => '',
-    'contract_reference'  => '',
-    'currency'            => 'TZS',
-    'contract_start_date' => date('Y-m-d'),
-    'contract_end_date'   => '',
-    'validity'            => 14,
-    'valid_until'         => date('Y-m-d', strtotime('+14 days')),
-    'discount_amount'     => 0,
-    'tax_rate'            => 0,
-    'notes'               => '',
-    'items'               => [
-        ['name' => 'MM City E2 · T123ABC', 'model' => 'MM City E2', 'quantity' => 1, 'unit_price' => 6200000],
-    ],
-    'selectedTerms'       => ['delivery_14_days', 'warranty_12_month'],
 ];
 
 include '../../includes/workspace-start.php';
@@ -88,7 +36,7 @@ include '../../includes/workspace-start.php';
 </style>
 
 <section class="panel">
-  <form id="editor" data-k="quotes" data-id="<?= (int) $quotationRecord['id'] ?>" data-step="0" novalidate enctype="multipart/form-data">
+  <form id="editor" data-k="quotes" data-id="<?= (int) $quotationId ?>" data-step="0" novalidate enctype="multipart/form-data">
     <div class="editor-guidance">
       <span>Select an approved Agent, add one or more vehicles with quantity and unit price, and choose applicable terms.</span>
     </div>
@@ -104,42 +52,37 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
         <label>Name *
-          <input type="text" name="name" maxlength="150" required value="<?= htmlspecialchars($quotationRecord['name']) ?>">
+          <input type="text" name="name" maxlength="150" required>
         </label>
 
         <label>Quote number *
-          <input type="text" name="quote_number" maxlength="80" required value="<?= htmlspecialchars($quotationRecord['quote_number']) ?>">
+          <input type="text" name="quote_number" maxlength="80" required placeholder="Enter quotation number">
         </label>
 
         <label>Agent application *
-          <select name="agency_id" required>
-            <option value="">—</option>
-            <?php foreach ($agencies as $ag): ?>
-              <option value="<?= (int) $ag['id'] ?>" <?= (string) $quotationRecord['agency_id'] === (string) $ag['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($ag['name']) ?>
-              </option>
-            <?php endforeach; ?>
+          <select name="agency_id" id="agencySelect" required>
+            <option value="">Select agent application</option>
           </select>
         </label>
 
         <label>Contract reference *
-          <input type="text" name="contract_reference" maxlength="120" required value="<?= htmlspecialchars($quotationRecord['contract_reference']) ?>">
+          <input type="text" name="contract_reference" maxlength="120" required>
         </label>
 
         <label>Date / Start date *
-          <input type="date" name="contract_start_date" required value="<?= htmlspecialchars($quotationRecord['contract_start_date']) ?>">
+          <input type="date" name="contract_start_date" required placeholder="DD-MMM-YYYY" value="<?= $isEdit ? '' : date('Y-m-d') ?>">
         </label>
 
         <label>Due / End date
-          <input type="date" name="contract_end_date" value="<?= htmlspecialchars($quotationRecord['contract_end_date']) ?>">
+          <input type="date" name="contract_end_date" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Validity (days)
-          <input type="number" name="validity" min="1" max="365" value="<?= (int) $quotationRecord['validity'] ?>">
+          <input type="number" name="validity" min="1" max="365" placeholder="Enter days">
         </label>
 
         <label>Valid until
-          <input type="date" name="valid_until" value="<?= htmlspecialchars($quotationRecord['valid_until']) ?>">
+          <input type="date" name="valid_until" placeholder="DD-MMM-YYYY">
         </label>
       </div>
 
@@ -153,57 +96,30 @@ include '../../includes/workspace-start.php';
           <thead>
             <tr>
               <th>Vehicle name *</th>
-              <th style="width:150px;">Model</th>
+              <th style="width:150px;">Model *</th>
               <th style="width:95px;">Quantity *</th>
               <th style="width:165px;">Unit price (TZS) *</th>
               <th class="number-cell" style="width:150px;">Amount (TZS)</th>
               <th style="width:54px;"></th>
             </tr>
           </thead>
-          <tbody id="quoteLinesBody">
-            <?php foreach ($quotationRecord['items'] as $idx => $item):
-              $lineTotal = (float) $item['quantity'] * (float) $item['unit_price'];
-            ?>
-              <tr class="quote-line-row">
-                <td>
-                  <select class="line-vehicle" required>
-                    <option value="">Select vehicle</option>
-                    <?php foreach ($vehicleCatalog as $cat): ?>
-                      <option
-                        value="<?= htmlspecialchars($cat['name']) ?>"
-                        data-model="<?= htmlspecialchars($cat['model']) ?>"
-                        data-price="<?= (float) $cat['price'] ?>"
-                        <?= ($item['name'] ?? '') === $cat['name'] ? 'selected' : '' ?>
-                      ><?= htmlspecialchars($cat['name']) ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                </td>
-                <td>
-                  <input type="text" class="line-model" maxlength="120" value="<?= htmlspecialchars($item['model']) ?>">
-                </td>
-                <td>
-                  <input type="number" class="line-qty" min="1" max="1000" required value="<?= (int) $item['quantity'] ?>">
-                </td>
-                <td>
-                  <input type="number" class="line-price" min="1" max="999999999999" required value="<?= (float) $item['unit_price'] ?>">
-                </td>
-                <td class="number-cell line-amount">TZS <?= number_format($lineTotal) ?></td>
-                <td>
-                  <button type="button" class="light-action remove-line-btn" title="Remove">×</button>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
+          <tbody id="quoteLinesBody"></tbody>
         </table>
       </div>
 
       <div class="quote-totals-wrap">
         <div class="fields">
-          <label>Discount (TZS)
-            <input type="number" name="discount_amount" id="discountAmount" min="0" max="999999999" value="<?= (float) $quotationRecord['discount_amount'] ?>">
+          <label>Discount type
+            <select id="discountType">
+              <option value="amount">Direct price (TZS)</option>
+              <option value="percent">Percentage (%)</option>
+            </select>
+          </label>
+          <label><span id="discountLabel">Discount (TZS)</span>
+            <input type="number" name="discount_amount" id="discountAmount" min="0" max="999999999" step="0.01" value="0">
           </label>
           <label>Tax (%)
-            <input type="number" name="tax_rate" id="taxRate" min="0" max="100" step="0.1" value="<?= (float) $quotationRecord['tax_rate'] ?>">
+            <input type="number" name="tax_rate" id="taxRate" min="0" max="100" step="0.1" value="0">
           </label>
         </div>
 
@@ -217,13 +133,13 @@ include '../../includes/workspace-start.php';
       </div>
     </section>
 
-    <!-- Step 2: Terms and conditions (Multi-select checkboxes only) -->
+    <!-- Step 2: Terms and conditions -->
     <section class="wizard-page" data-page="1" hidden>
       <h2 tabindex="-1">Terms and conditions</h2>
       <div class="terms-checklist">
         <?php foreach ($termsOptions as $termKey => $termLabel): ?>
           <label class="terms-item">
-            <input type="checkbox" name="terms[]" value="<?= htmlspecialchars($termKey) ?>" <?= in_array($termKey, $quotationRecord['selectedTerms'], true) ? 'checked' : '' ?>>
+            <input type="checkbox" name="terms[]" value="<?= htmlspecialchars($termKey) ?>" <?= !$isEdit && in_array($termKey, ['delivery_14_days', 'warranty_12_month'], true) ? 'checked' : '' ?>>
             <span><?= htmlspecialchars($termLabel) ?></span>
           </label>
         <?php endforeach; ?>
@@ -235,12 +151,12 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Evidence and review</h2>
       <div class="fields">
         <label class="span">Notes / Reason
-          <textarea name="notes" rows="3" maxlength="5000"><?= htmlspecialchars($quotationRecord['notes']) ?></textarea>
+          <textarea name="notes" rows="3" maxlength="5000"></textarea>
         </label>
 
         <label class="span">Attachment
-          <input type="file" name="attachment" accept="image/*,.pdf">
-          <small>PDF / JPEG / PNG · 2 MB</small>
+          <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf">
+          <small>PDF / JPEG / PNG / WebP · 2 MB</small>
         </label>
 
         <div class="span wizard-review" id="wizardReview"></div>
@@ -248,7 +164,7 @@ include '../../includes/workspace-start.php';
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $quotationRecord['id'] : 'list.php' ?>">Cancel</a>
+      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $quotationId : 'list.php' ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
@@ -264,13 +180,64 @@ include '../../includes/workspace-start.php';
 <script>
 $(function () {
   const form = document.getElementById('editor');
-  const isEdit = <?= $isEdit ? 'true' : 'false' ?>;
+  const editId = Number(form.dataset.id || 0);
+  const isEdit = editId > 0;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#formMessage');
-  const catalog = <?= json_encode($vehicleCatalog) ?>;
   let step = 0;
+  let vehicleCatalog = [];
+
+  function markInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.addClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.addClass('is-invalid');
+  }
+
+  function clearFieldInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.removeClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.removeClass('is-invalid');
+  }
+
+  function showError(text, field) {
+    $msg.attr('class', 'notice danger').text(text);
+    if (field) {
+      if ($(field).hasClass('select2-hidden-accessible')) {
+        $(field).next('.select2-container').find('.select2-selection').trigger('focus');
+      } else {
+        field.focus();
+      }
+    }
+  }
+
+  function clearError() {
+    $msg.attr('class', '').text('');
+    $(form).find('.is-invalid').removeClass('is-invalid');
+  }
+
+  function setDateVal(el, iso) {
+    if (!el) return;
+    if (el._flatpickr) el._flatpickr.setDate(iso || '', false);
+    else el.value = iso || '';
+  }
 
   function fmtTzs(val) {
     return 'TZS ' + new Intl.NumberFormat('en-TZ').format(Math.round(Number(val) || 0));
+  }
+
+  function getDiscountTzs(subtotal) {
+    const raw = Math.max(0, Number($('#discountAmount').val()) || 0);
+    if ($('#discountType').val() === 'percent') {
+      return Math.round(subtotal * (Math.min(100, raw) / 100));
+    }
+    return raw;
   }
 
   function recalcTotals() {
@@ -283,7 +250,7 @@ $(function () {
       $(this).find('.line-amount').text(fmtTzs(lineTotal));
     });
 
-    const discount = Math.max(0, Number($('#discountAmount').val()) || 0);
+    const discount = getDiscountTzs(subtotal);
     const taxable = Math.max(0, subtotal - discount);
     const taxRate = Math.min(100, Math.max(0, Number($('#taxRate').val()) || 0));
     const taxAmount = taxable * (taxRate / 100);
@@ -297,31 +264,75 @@ $(function () {
     $('#sumTotal').text(fmtTzs(grandTotal));
   }
 
-  function addLineRow() {
-    const opts = catalog.map(function (c) {
-      return '<option value="' + c.name + '" data-model="' + c.model + '" data-price="' + c.price + '">' + c.name + '</option>';
-    }).join('');
+  $('#discountType').on('change', function () {
+    const isPct = this.value === 'percent';
+    $('#discountLabel').text(isPct ? 'Discount (%)' : 'Discount (TZS)');
+    $('#discountAmount').attr('max', isPct ? '100' : '999999999');
+    if (isPct && Number($('#discountAmount').val()) > 100) {
+      $('#discountAmount').val('100');
+    }
+    recalcTotals();
+  });
 
-    const rowHtml = '<tr class="quote-line-row">'
-      + '<td><select class="line-vehicle" required><option value="">Select vehicle</option>' + opts + '</select></td>'
-      + '<td><input type="text" class="line-model" maxlength="120"></td>'
-      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="1"></td>'
-      + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="0"></td>'
+  $('#discountAmount').on('input', function () {
+    if ($('#discountType').val() === 'percent' && Number(this.value) > 100) {
+      this.value = '100';
+      showError('Discount percentage cannot exceed 100%.', this);
+    }
+    recalcTotals();
+  });
+
+  function buildVehicleOptions(selectedName) {
+    const seen = new Set();
+    let html = '<option value="">Select vehicle</option>';
+    vehicleCatalog.forEach(function (v) {
+      const label = v.name + (v.registration_number ? ' · ' + v.registration_number : '');
+      const val = label;
+      seen.add(val);
+      const sel = selectedName === val ? ' selected' : '';
+      html += '<option value="' + esc(val) + '"'
+        + ' data-model="' + esc(v.model || '') + '"'
+        + ' data-manufacturer="' + esc(v.manufacturer || '') + '"'
+        + ' data-price="' + esc(v.amount != null ? v.amount : 0) + '"'
+        + sel + '>' + esc(label) + '</option>';
+    });
+    if (selectedName && !seen.has(selectedName)) {
+      html += '<option value="' + esc(selectedName) + '" selected>' + esc(selectedName) + '</option>';
+    }
+    return html;
+  }
+
+  function addLineRow(preset) {
+    const p = preset || {};
+    const rowHtml = '<tr class="quote-line-row" data-manufacturer="' + esc(p.manufacturer || '') + '">'
+      + '<td><select class="line-vehicle" required>' + buildVehicleOptions(p.name || '') + '</select></td>'
+      + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Auto-filled model"></td>'
+      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="' + esc(p.quantity != null ? p.quantity : 1) + '"></td>'
+      + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
       + '<td class="number-cell line-amount">TZS 0</td>'
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
       + '</tr>';
-    $('#quoteLinesBody').append(rowHtml);
-    if (window.KV && KV.initSelect2) KV.initSelect2($('#quoteLinesBody'));
+    const $row = $(rowHtml);
+    $('#quoteLinesBody').append($row);
+    if (window.KV && KV.initSelect2) KV.initSelect2($row);
     recalcTotals();
   }
 
-  $('#addVehicleLineBtn').on('click', addLineRow);
+  $('#addVehicleLineBtn').on('click', function () { addLineRow(); });
 
   $(document).on('change', '.line-vehicle', function () {
     const $opt = $(this).find('option:selected');
     const $row = $(this).closest('.quote-line-row');
-    if ($opt.data('model')) $row.find('.line-model').val($opt.data('model'));
-    if ($opt.data('price')) $row.find('.line-price').val($opt.data('price'));
+    const model = $opt.attr('data-model') || '';
+    const mfr = $opt.attr('data-manufacturer') || '';
+    const price = $opt.attr('data-price');
+    $row.find('.line-model').val(model);
+    $row.attr('data-manufacturer', mfr);
+    if (price !== undefined && price !== '') {
+      $row.find('.line-price').val(price);
+    }
+    clearFieldInvalid($row.find('.line-model')[0]);
+    clearFieldInvalid($row.find('.line-price')[0]);
     recalcTotals();
   });
 
@@ -336,30 +347,119 @@ $(function () {
     recalcTotals();
   });
 
-  function showError(text, field) {
-    $msg.attr('class', 'notice danger').text(text);
-    if (field) field.focus();
+  function loadAgencies() {
+    return $.ajax({
+      url: apiBase + '/agencies',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { status: 'active', per_page: 100 }
+    }).done(function (res) {
+      const list = (res && res.data) || [];
+      KV.fillSelect('#agencySelect', list, {
+        placeholder: 'Select agent application',
+        value: function (a) { return a.id; },
+        label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(3, '0') + ')'; }
+      });
+    });
   }
 
-  function clearError() {
-    $msg.attr('class', '').text('');
+  function loadVehicles() {
+    return $.ajax({
+      url: apiBase + '/admin/vehicles',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { status: 'ready', per_page: 100 }
+    }).done(function (res) {
+      vehicleCatalog = (res && res.data) || [];
+    });
   }
+
+  function populateForm(q) {
+    if (q.status !== 'draft') {
+      showError('Only draft quotations can be edited.');
+      $('#wizardNext, #wizardSave').prop('disabled', true);
+    }
+    form.elements.name.value = q.name || '';
+    form.elements.quote_number.value = q.quote_number || '';
+    form.elements.contract_reference.value = q.contract?.reference || '';
+    setDateVal(form.elements.contract_start_date, q.contract?.start_date || '');
+    setDateVal(form.elements.contract_end_date, q.contract?.end_date || '');
+    setDateVal(form.elements.valid_until, q.valid_until || '');
+    form.elements.validity.value = q.validity != null ? q.validity : '';
+    $('#discountAmount').val(q.discount_amount != null ? q.discount_amount : 0);
+    $('#taxRate').val(q.tax_rate != null ? q.tax_rate : 0);
+    form.elements.notes.value = q.notes || '';
+
+    if (q.agency && q.agency.id) {
+      const $ag = $(form.elements.agency_id);
+      if (!$ag.find('option[value="' + q.agency.id + '"]').length) {
+        $ag.append('<option value="' + esc(q.agency.id) + '">' + esc(q.agency.name) + '</option>');
+      }
+      $ag.val(String(q.agency.id)).trigger('change.select2');
+    }
+
+    const terms = q.terms || [];
+    $('input[name="terms[]"]').each(function () {
+      this.checked = terms.includes(this.value);
+    });
+
+    $('#quoteLinesBody').empty();
+    const items = q.items || [];
+    if (items.length) {
+      items.forEach(function (item) {
+        addLineRow({
+          name: item.name || item.model,
+          manufacturer: item.manufacturer || '',
+          model: item.model || '',
+          quantity: item.quantity || 1,
+          unit_price: item.unit_price || 0
+        });
+      });
+    } else {
+      addLineRow();
+    }
+    recalcTotals();
+  }
+
+  $.when(loadAgencies(), loadVehicles()).always(function () {
+    if (isEdit) {
+      $.ajax({
+        url: apiBase + '/admin/vehicle-quotations/' + editId,
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        if (res && res.data) populateForm(res.data);
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Failed to load quotation.'));
+      });
+    } else {
+      addLineRow();
+    }
+  });
 
   function collectItems() {
     const items = [];
     $('#quoteLinesBody .quote-line-row').each(function () {
-      items.push({
-        name: $(this).find('.line-vehicle').val(),
+      const mfr = $(this).attr('data-manufacturer') || '';
+      const item = {
+        name: $(this).find('.line-vehicle').val() || '',
         model: $(this).find('.line-model').val().trim(),
         quantity: Number($(this).find('.line-qty').val()) || 0,
         unit_price: Number($(this).find('.line-price').val()) || 0
-      });
+      };
+      if (mfr) item.manufacturer = mfr;
+      items.push(item);
     });
     return items;
   }
 
   function validateStep(currentStep) {
     clearError();
+    const errors = [];
+
     if (currentStep === 0) {
       const name = form.elements.name.value.trim();
       const quoteNo = form.elements.quote_number.value.trim();
@@ -368,22 +468,30 @@ $(function () {
       const startDate = form.elements.contract_start_date.value;
       const endDate = form.elements.contract_end_date.value;
 
-      if (!name) { showError('Name is required.', form.elements.name); return false; }
-      if (!quoteNo) { showError('Quote number is required.', form.elements.quote_number); return false; }
-      if (!agencyId) { showError('Agent application is required.', form.elements.agency_id); return false; }
-      if (!contractRef) { showError('Contract reference is required.', form.elements.contract_reference); return false; }
-      if (!startDate) { showError('Start date is required.', form.elements.contract_start_date); return false; }
-      if (endDate && endDate < startDate) {
-        showError('Due / End date must be on or after Start date.', form.elements.contract_end_date);
-        return false;
+      if (!name) errors.push({ field: form.elements.name, msg: 'Name is required.' });
+      if (!quoteNo) errors.push({ field: form.elements.quote_number, msg: 'Quote number is required.' });
+      if (!agencyId) errors.push({ field: form.elements.agency_id, msg: 'Agent application is required.' });
+      if (!contractRef) errors.push({ field: form.elements.contract_reference, msg: 'Contract reference is required.' });
+      if (!startDate) errors.push({ field: form.elements.contract_start_date, msg: 'Start date is required.' });
+      if (endDate && startDate && endDate < startDate) {
+        errors.push({ field: form.elements.contract_end_date, msg: 'Due / End date must be on or after Start date.' });
       }
 
-      const items = collectItems();
-      if (!items.length) { showError('Add at least one vehicle line.'); return false; }
-      for (let i = 0; i < items.length; i++) {
-        if (!items[i].model) { showError('Select a vehicle model on line ' + (i + 1) + '.'); return false; }
-        if (items[i].quantity < 1 || items[i].quantity > 1000) { showError('Quantity must be 1–1000 on line ' + (i + 1) + '.'); return false; }
-        if (items[i].unit_price <= 0) { showError('Unit price must be positive on line ' + (i + 1) + '.'); return false; }
+      $('#quoteLinesBody .quote-line-row').each(function (i) {
+        const $veh = $(this).find('.line-vehicle');
+        const $mod = $(this).find('.line-model');
+        const $qty = $(this).find('.line-qty');
+        const $prc = $(this).find('.line-price');
+        const qty = Number($qty.val()) || 0;
+        const prc = Number($prc.val()) || 0;
+
+        if (!$veh.val()) errors.push({ field: $veh[0], msg: 'Select a vehicle on line ' + (i + 1) + '.' });
+        if (!$mod.val().trim()) errors.push({ field: $mod[0], msg: 'Vehicle model is required on line ' + (i + 1) + '.' });
+        if (qty < 1 || qty > 1000) errors.push({ field: $qty[0], msg: 'Quantity must be 1–1000 on line ' + (i + 1) + '.' });
+        if (prc <= 0) errors.push({ field: $prc[0], msg: 'Unit price must be positive on line ' + (i + 1) + '.' });
+      });
+      if ($('#discountType').val() === 'percent' && Number($('#discountAmount').val()) > 100) {
+        errors.push({ field: form.elements.discount_amount, msg: 'Discount percentage cannot exceed 100%.' });
       }
     }
 
@@ -392,16 +500,26 @@ $(function () {
       if (file) {
         const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
         if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
-          showError('Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.', form.elements.attachment);
-          return false;
+          errors.push({ field: form.elements.attachment, msg: 'Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.' });
         }
       }
+    }
+
+    if (errors.length) {
+      errors.forEach(function (err) { markInvalid(err.field); });
+      const summary = errors.length > 1
+        ? errors[0].msg + ' (' + errors.length + ' fields need attention.)'
+        : errors[0].msg;
+      showError(summary, errors[0].field);
+      return false;
     }
     return true;
   }
 
   function renderReview() {
-    const agentText = form.elements.agency_id.selectedOptions[0]?.text || '—';
+    const agentText = form.elements.agency_id.value
+      ? (form.elements.agency_id.selectedOptions[0]?.text || '—')
+      : '—';
     const checkedTerms = $('input[name="terms[]"]:checked').length;
     const items = collectItems();
     const reviewItems = [
@@ -410,10 +528,10 @@ $(function () {
       ['Contract reference', form.elements.contract_reference.value.trim() || '—'],
       ['Vehicle lines', String(items.length)],
       ['Selected terms', checkedTerms + ' selected'],
-      ['Total amount', $('#sumTotal').text()],
+      ['Total amount', $('#sumTotal').text()]
     ];
     $('#wizardReview').html(reviewItems.map(function (pair) {
-      return '<div><small>' + $('<div>').text(pair[0]).html() + '</small><b>' + $('<div>').text(pair[1]).html() + '</b></div>';
+      return '<div><small>' + esc(pair[0]) + '</small><b>' + esc(pair[1]) + '</b></div>';
     }).join(''));
   }
 
@@ -423,53 +541,70 @@ $(function () {
     $('.wizard-page').attr('hidden', true).eq(step).removeAttr('hidden');
     $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
       .eq(step).addClass('selected').attr('aria-current', 'step');
-
     $('#wizardPrev').prop('hidden', step === 0);
     $('#wizardNext').prop('hidden', step === 2);
     $('#wizardSave').prop('hidden', step !== 2);
-
     if (step === 2) renderReview();
   }
 
-  $('#wizardNext').on('click', function () {
-    if (validateStep(step)) setStep(step + 1);
+  $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
+  $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+  $(form).on('input change', 'input, select, textarea', function () {
+    clearFieldInvalid(this);
+    if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');
   });
-
-  $('#wizardPrev').on('click', function () {
-    clearError();
-    setStep(Math.max(0, step - 1));
-  });
-
-  $(form).on('input change', clearError);
 
   $(form).on('submit', function (e) {
     e.preventDefault();
     if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
 
+    const $btn = $('#wizardSave').prop('disabled', true);
     const selectedTerms = $('input[name="terms[]"]:checked').map(function () { return this.value; }).get();
+    const items = collectItems();
 
-    /* Payload aligned to POST /api/v1/admin/vehicle-quotations */
-    const payload = {
-      name: form.elements.name.value.trim(),
-      agency_id: Number(form.elements.agency_id.value),
-      quote_number: form.elements.quote_number.value.trim(),
-      contract_reference: form.elements.contract_reference.value.trim(),
-      currency: 'TZS',
-      contract_start_date: form.elements.contract_start_date.value,
-      contract_end_date: form.elements.contract_end_date.value || null,
-      valid_until: form.elements.valid_until.value || null,
-      discount_amount: Number($('#discountAmount').val()) || 0,
-      tax_rate: Number($('#taxRate').val()) || 0,
-      notes: form.elements.notes.value.trim() || null,
-      terms: selectedTerms,
-      items: collectItems()
-    };
+    const fd = new FormData();
+    if (isEdit) fd.append('_method', 'PATCH');
+    fd.append('name', form.elements.name.value.trim());
+    fd.append('agency_id', form.elements.agency_id.value);
+    fd.append('quote_number', form.elements.quote_number.value.trim());
+    fd.append('contract_reference', form.elements.contract_reference.value.trim());
+    fd.append('currency', 'TZS');
+    fd.append('contract_start_date', form.elements.contract_start_date.value);
+    if (form.elements.contract_end_date.value) fd.append('contract_end_date', form.elements.contract_end_date.value);
+    if (form.elements.valid_until.value) fd.append('valid_until', form.elements.valid_until.value);
+    if (form.elements.validity.value !== '') fd.append('validity', form.elements.validity.value);
+    const subtotal = items.reduce(function (s, it) { return s + (it.quantity * it.unit_price); }, 0);
+    fd.append('discount_amount', String(getDiscountTzs(subtotal)));
+    fd.append('tax_rate', $('#taxRate').val() || '0');
+    if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
+    selectedTerms.forEach(function (t, i) { fd.append('terms[' + i + ']', t); });
+    items.forEach(function (it, i) {
+      fd.append('items[' + i + '][name]', it.name);
+      if (it.manufacturer) fd.append('items[' + i + '][manufacturer]', it.manufacturer);
+      fd.append('items[' + i + '][model]', it.model);
+      fd.append('items[' + i + '][quantity]', String(it.quantity));
+      fd.append('items[' + i + '][unit_price]', String(it.unit_price));
+    });
+    if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
 
-    const endpoint = isEdit ? '/api/v1/admin/vehicle-quotations/' + form.dataset.id : '/api/v1/admin/vehicle-quotations';
-    console.log((isEdit ? 'PATCH ' : 'POST ') + endpoint + ' payload:', payload);
-
-    $msg.attr('class', 'notice success').text('Validated & payload ready (static demo mode).');
-    $('#toast').text('Quotation validated.');
+    $.ajax({
+      url: apiBase + '/admin/vehicle-quotations' + (isEdit ? '/' + editId : ''),
+      method: 'POST',
+      data: fd,
+      processData: false,
+      contentType: false,
+      dataType: 'json',
+      headers: authHeaders
+    })
+      .done(function (res) {
+        KV.notify(res?.message || (isEdit ? 'Quotation updated.' : 'Quotation created.'), 'success');
+        const newId = (res && res.data && res.data.id) || editId;
+        setTimeout(function () { location.href = newId ? 'view.php?id=' + newId : 'list.php'; }, 900);
+      })
+      .fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not save quotation.'));
+      })
+      .always(function () { $btn.prop('disabled', false); });
   });
 
   recalcTotals();
@@ -478,4 +613,3 @@ $(function () {
 </script>
 </body>
 </html>
-

@@ -365,6 +365,7 @@ textarea {
 }
 
 .side button,
+.side a.side-link,
 .side summary {
     width: 100%;
     text-align: left;
@@ -382,12 +383,14 @@ textarea {
     color: #b7c5a9
 }
 
-.side button.active {
+.side button.active,
+.side a.side-link.active {
     background: #2d4218;
     color: #c5f394
 }
 
-.side details button {
+.side details button,
+.side details a.side-link {
     padding-left: 27px
 }
 

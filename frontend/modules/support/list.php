@@ -1,52 +1,11 @@
 <?php
-$base        = '../../';
-$title       = 'Support tickets';
-$activePage  = 'support';
-$crumb       = 'Administration';
-$isListing   = true;
+$base = '../../';
+$title = 'Support tickets';
+$activePage = 'support';
+$crumb = 'Administration';
+$isListing = true;
 $bannerImage = $base . 'assets/images/person2.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.driver_support_requests) */
-$tickets = [
-    [
-        'id'       => 1,
-        'code'     => 'SUP-001',
-        'name'     => 'Dattaraj · Payment balance inquiry',
-        'category' => 'Payments',
-        'contact'  => '+255700123456',
-        'priority' => 'Medium',
-        'source'   => 'Driver app',
-        'assignee' => 'Support Officer',
-        'due'      => '2026-12-10',
-        'status'   => 'complete',
-    ],
-    [
-        'id'       => 2,
-        'code'     => 'SUP-002',
-        'name'     => 'Dattaraj · Vehicle breakdown incident',
-        'category' => 'Breakdown',
-        'contact'  => '+255700123456',
-        'priority' => 'Critical',
-        'source'   => 'Driver app',
-        'assignee' => 'Fleet Supervisor',
-        'due'      => '2026-12-15',
-        'status'   => 'open',
-    ],
-    [
-        'id'       => 3,
-        'code'     => 'SUP-003',
-        'name'     => 'Example Agency · Staff access request',
-        'category' => 'Account access',
-        'contact'  => '+255700000000',
-        'priority' => 'Low',
-        'source'   => 'Web portal',
-        'assignee' => 'Enersci',
-        'due'      => '2026-12-16',
-        'status'   => 'assigned',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -54,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="support-count"><?= count($tickets) ?></small></h3>
+    <h3>Records <small class="muted" id="support-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="supportFilterForm" onsubmit="return false;">
@@ -79,12 +38,7 @@ include '../../includes/workspace-start.php';
         </label>
         <label>Category
           <select id="filterCategory">
-            <option value="">All types</option>
-            <option value="Payments">Payments</option>
-            <option value="Breakdown">Breakdown</option>
-            <option value="Account access">Account access</option>
-            <option value="Lease">Lease</option>
-            <option value="Other">Other</option>
+            <option value="">All categories</option>
           </select>
         </label>
         <label>Priority
@@ -117,6 +71,7 @@ include '../../includes/workspace-start.php';
         <tr>
           <th>Code</th>
           <th>Name</th>
+          <th>Agency</th>
           <th>Category</th>
           <th>Contact</th>
           <th>Priority</th>
@@ -126,92 +81,223 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($tickets as $t):
-          $badgeClass = in_array($t['status'], ['open', 'assigned'], true) ? 'warn' : '';
-          $statusLabel = $t['status'] === 'complete' ? 'Completed' : ucfirst($t['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($t['status']) ?>"
-            data-category="<?= htmlspecialchars($t['category']) ?>"
-            data-priority="<?= htmlspecialchars($t['priority']) ?>"
-            data-date="<?= htmlspecialchars($t['due']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($t['code'] . ' ' . $t['name'] . ' ' . $t['category'] . ' ' . $t['contact'] . ' ' . $t['assignee'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($t['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($t['name']) ?></strong></td>
-            <td><?= htmlspecialchars($t['category']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($t['contact']) ?></td>
-            <td><?= htmlspecialchars($t['priority']) ?></td>
-            <td><?= htmlspecialchars($t['assignee']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($t['due']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $t['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $t['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $t['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $t['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="supportBody">
+        <tr>
+          <td colspan="10" class="muted">Loading records...</td>
+        </tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
-$(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
-    const st = $('#filterStatus').val();
-    const ct = $('#filterCategory').val();
-    const pr = $('#filterPriority').val();
-    const from = $('#filterFrom').val();
-    const to = $('#filterTo').val();
+  $(function () {
+    const token = KV.getToken();
+    const apiBase = KV.apiBase;
+    const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+    const esc = KV.escapeHtml;
+    const isDriver = ((KV.getUser() || {}).roleSlug || '') === 'driver';
+    let currentPage = 1;
 
-    if (from && to && from > to) {
-      $('#filterError').text('From date must be before To date.');
-      return;
+    if (isDriver) {
+      $('#supportTable thead').html('<tr><th>ID</th><th>Type</th><th>Topic</th><th>Message</th><th>Location</th><th>Date</th><th>Status</th><th>Actions</th></tr>');
     }
-    $('#filterError').text('');
 
-    let visible = 0;
-    $('#supportTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!ct || $tr.data('category') === ct)
-        && (!pr || $tr.data('priority') === pr)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
+    function badgeClassFor(status) {
+      return status === 'open' || status === 'assigned' ? 'warn' : '';
+    }
+
+    function statusLabelFor(status) {
+      if (status === 'complete') return 'Completed';
+      return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+    }
+
+    // Load category filter from support categories
+    function loadFilters() {
+      if (isDriver) return;
+      $.ajax({
+        url: apiBase + '/workspace/options',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        KV.fillSelect('#filterCategory', (res && res.data && res.data.support_categories) || [], {
+          placeholder: 'All categories',
+          value: function (c) { return c.id; },
+          label: function (c) { return c.name; }
+        });
+      });
+    }
+
+    function renderRows(rows, meta) {
+      if (!rows.length) {
+        $('#supportBody').html('<tr><td colspan="10" class="muted">No records found.</td></tr>');
+        $('#support-count').text('0');
+        KV.renderPagination('#pagination', meta || { total: 0 });
+        return;
+      }
+
+      const html = rows.map(function (t) {
+        const viewUrl = 'view.php?id=' + encodeURIComponent(t.id);
+        const editUrl = 'new.php?id=' + encodeURIComponent(t.id);
+        const dueStr = t.due ? KV.formatDate(String(t.due).slice(0, 10)) : '—';
+
+        return '<tr>'
+          + '<td class="ref-cell">' + esc(t.code || '—') + '</td>'
+          + '<td><strong class="record-name">' + esc(t.name || '—') + '</strong></td>'
+          + '<td>' + esc(t.agency || (t.agency_id ? '#' + t.agency_id : '—')) + '</td>'
+          + '<td>' + esc(KV.cleanLabel(t.category) || '—') + '</td>'
+          + '<td class="ref-cell">' + esc(t.contact || '—') + '</td>'
+          + '<td>' + esc(t.priority || '—') + '</td>'
+          + '<td>' + esc(t.assignee || '—') + '</td>'
+          + '<td class="date-cell">' + esc(dueStr) + '</td>'
+          + '<td class="row-status"><span class="badge ' + badgeClassFor(t.status) + '">' + esc(statusLabelFor(t.status)) + '</span></td>'
+          + '<td class="actions">'
+          + '<a class="row-open" href="' + viewUrl + '">Open</a>'
+          + (t.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+          + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(t.id) + '" title="Download PDF">PDF</button>'
+          + '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
+          + '</td>'
+          + '</tr>';
+      }).join('');
+
+      $('#supportBody').html(html);
+      $('#support-count').text(meta && meta.total != null ? meta.total : rows.length);
+      KV.renderPagination('#pagination', meta, function (p) {
+        currentPage = p;
+        loadTickets();
+      });
+    }
+
+    function loadTickets() {
+      const q = $('#filterSearch').val().trim();
+      const st = $('#filterStatus').val();
+      const ct = $('#filterCategory').val();
+      const pr = $('#filterPriority').val();
+      const from = $('#filterFrom').val();
+      const to = $('#filterTo').val();
+
+      if (from && to && from > to) {
+        $('#filterError').text('From date must be before To date.');
+        return;
+      }
+      $('#filterError').text('');
+
+      const activeCount = [st, ct, pr, from, to].filter(Boolean).length;
+      $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
+      $('#filterClearTop').prop('hidden', !q && activeCount === 0);
+
+      const params = { per_page: 10, page: currentPage };
+      if (q) params.search = q;
+      if (st) params.status = st;
+      if (ct) params.category_id = ct;
+      if (pr) params.priority = pr;
+      if (from) params.date_from = from;
+      if (to) params.date_to = to;
+
+      $('#supportBody').html('<tr><td colspan="' + (isDriver ? 8 : 10) + '" class="muted">Loading records...</td></tr>');
+
+      if (isDriver) {
+        $.ajax({
+          url: apiBase + '/driver/support-requests',
+          method: 'GET',
+          dataType: 'json',
+          headers: authHeaders
+        }).done(function (res) {
+          const all = (res && res.data) || [];
+          const rows = all.filter(function (r) {
+            const text = (r.type + ' ' + r.topic + ' ' + r.message + ' ' + (r.location || '')).toLowerCase();
+            return (!q || text.indexOf(q) !== -1) && (!st || r.status === st);
+          });
+          if (!rows.length) {
+            $('#supportBody').html('<tr><td colspan="8" class="muted">No records found.</td></tr>');
+            $('#support-count').text('0');
+            KV.renderPagination('#pagination', { total: 0 });
+            return;
+          }
+          const paged = KV.paginateArray(rows, currentPage, 10);
+          currentPage = paged.meta.current_page;
+          const html = paged.items.map(function (r) {
+            const dt = r.created_at ? KV.formatDate(String(r.created_at).slice(0, 10)) : '—';
+            const viewUrl = 'view.php?id=' + encodeURIComponent(r.id);
+            return '<tr>'
+              + '<td class="ref-cell">SR-' + esc(String(r.id).padStart(4, '0')) + '</td>'
+              + '<td>' + esc(r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : '—') + '</td>'
+              + '<td>' + esc(r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : '—') + '</td>'
+              + '<td>' + esc(r.message || '—') + '</td>'
+              + '<td>' + esc(r.location || '—') + '</td>'
+              + '<td class="date-cell">' + esc(dt) + '</td>'
+              + '<td class="row-status"><span class="badge ' + badgeClassFor(r.status) + '">' + esc(statusLabelFor(r.status)) + '</span></td>'
+              + '<td class="actions"><a class="row-open" href="' + viewUrl + '">Open</a></td>'
+              + '</tr>';
+          }).join('');
+          $('#supportBody').html(html);
+          $('#support-count').text(rows.length);
+          KV.renderPagination('#pagination', paged.meta, function (p) {
+            currentPage = p;
+            loadTickets();
+          });
+        }).fail(function (xhr) {
+          $('#supportBody').html('<tr><td colspan="8" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load support requests.')) + '</td></tr>');
+          $('#support-count').text('0');
+        });
+        return;
+      }
+
+      $.ajax({
+        url: apiBase + '/workspace/support',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: params
+      }).done(function (res) {
+        renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+      }).fail(function (xhr) {
+        $('#supportBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load support tickets.')) + '</td></tr>');
+        $('#support-count').text('0');
+      });
+    }
+
+    $('#supportFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadTickets(); });
+    $('#filterSearch').on('input', function () {
+      clearTimeout(loadTickets._t);
+      loadTickets._t = setTimeout(function () { currentPage = 1; loadTickets(); }, 300);
+    });
+    $('#filterStatus, #filterCategory, #filterPriority, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadTickets(); });
+    $('#filterClear, #filterClearTop').on('click', function () {
+      $('#filterSearch, #filterStatus, #filterCategory, #filterPriority, #filterFrom, #filterTo').val('').trigger('change.select2');
+      if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+      if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+      currentPage = 1;
+      loadTickets();
     });
 
-    const activeCount = [st, ct, pr, from, to].filter(Boolean).length;
-    $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
-    $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#support-count').text(visible);
-  }
+    $(document).on('click', '[data-act="pdf"]', function () {
+      const id = this.dataset.id;
+      fetch(apiBase + '/workspace/support/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+        .then(function (resp) {
+          if (!resp.ok) throw new Error('Could not download PDF');
+          return resp.blob();
+        })
+        .then(function (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'support-' + id + '.pdf';
+          a.click();
+          URL.revokeObjectURL(url);
+        })
+        .catch(function () {
+          KV.notify('Could not generate PDF.', 'warning');
+        });
+    });
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterCategory, #filterPriority, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#supportFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterCategory, #filterPriority, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+    loadFilters();
+    loadTickets();
   });
-
-  applyFilters();
-});
 </script>
 </body>
-</html>
 
+</html>

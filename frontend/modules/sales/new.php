@@ -9,75 +9,12 @@ $crumb        = 'Commercial';
 $isEditor     = true;
 $actionsHtml  = '<a class="light-action" href="list.php">← Back</a>';
 
-$quotations = [
-    [
-        'id'                 => 1,
-        'code'               => 'QTE-534534234',
-        'name'               => 'Fleet Supply Quote Q1',
-        'agency_id'          => 2,
-        'agency_name'        => 'Example Agency (AGT-002)',
-        'contract_reference' => 'CONTRACT-543434',
-        'discount_amount'    => 0,
-        'tax_rate'           => 0,
-        'terms'              => ['delivery_14_days', 'warranty_12_month'],
-        'items'              => [
-            ['name' => 'MM City E2 · T123ABC',   'model' => 'MM City E2',  'quantity' => 1, 'unit_price' => 6200000],
-            ['name' => 'MM Cargo E3 · T3233ABC', 'model' => 'MM Cargo E3', 'quantity' => 1, 'unit_price' => 7500000],
-        ],
-    ],
-    [
-        'id'                 => 2,
-        'code'               => 'QTE-TEST-001',
-        'name'               => 'Four Vehicle Supply Quote',
-        'agency_id'          => 2,
-        'agency_name'        => 'Example Agency (AGT-002)',
-        'contract_reference' => 'CONTRACT-TEST-001',
-        'discount_amount'    => 0,
-        'tax_rate'           => 0,
-        'terms'              => ['delivery_14_days'],
-        'items'              => [
-            ['name' => 'Toyota Corolla · T3233ABC', 'model' => 'Corolla', 'quantity' => 1, 'unit_price' => 6200000],
-        ],
-    ],
-];
-
-$vehicleCatalog = [
-    ['name' => 'MM City E2 · T123ABC',      'model' => 'MM City E2',  'price' => 6200000],
-    ['name' => 'MM Cargo E3 · T3233ABC',    'model' => 'MM Cargo E3', 'price' => 7500000],
-    ['name' => 'Toyota Vitz · T123ABC',     'model' => 'Vitz',        'price' => 6200000],
-    ['name' => 'Toyota Corolla · T3233ABC', 'model' => 'Corolla',     'price' => 6200000],
-];
-
 $termsOptions = [
     'delivery_14_days'  => 'Vehicle delivery within 14 days of cleared payment',
     'warranty_12_month' => '12-month manufacturer warranty on battery and drivetrain',
     'reg_insurance'     => 'Registration and third-party insurance included in price',
     'pdi_signoff'       => 'Pre-delivery inspection sign-off required before handover',
     'deposit_50'        => '50% advance deposit required to reserve stock',
-];
-
-$selectedQuoteId = $isEdit ? 1 : ($presetQuote ?: 0);
-$matchedQuote = null;
-foreach ($quotations as $q) {
-    if ($q['id'] === $selectedQuoteId) { $matchedQuote = $q; break; }
-}
-
-$orderRecord = [
-    'id'                 => $salesOrderId,
-    'quote_id'           => $selectedQuoteId,
-    'order_number'       => $isEdit ? 'SO-00000001' : 'SO-' . str_pad((string) rand(3, 999), 8, '0', STR_PAD_LEFT),
-    'name'               => $matchedQuote ? str_replace('Quote', 'Order', $matchedQuote['name']) : '',
-    'agency_name'        => $matchedQuote['agency_name'] ?? '',
-    'contract_reference' => $matchedQuote['contract_reference'] ?? '',
-    'order_date'         => date('Y-m-d'),
-    'delivery_date'      => date('Y-m-d', strtotime('+7 days')),
-    'discount_amount'    => $matchedQuote['discount_amount'] ?? 0,
-    'tax_rate'           => $matchedQuote['tax_rate'] ?? 0,
-    'notes'              => $isEdit ? 'Confirmed sales order for vehicle supply.' : '',
-    'items'              => $matchedQuote['items'] ?? [
-        ['name' => '', 'model' => '', 'quantity' => 1, 'unit_price' => 0],
-    ],
-    'selectedTerms'      => $matchedQuote['terms'] ?? ['delivery_14_days'],
 ];
 
 include '../../includes/workspace-start.php';
@@ -100,7 +37,7 @@ include '../../includes/workspace-start.php';
 </style>
 
 <section class="panel">
-  <form id="editor" data-k="sales" data-id="<?= (int) $orderRecord['id'] ?>" data-step="0" novalidate enctype="multipart/form-data">
+  <form id="editor" data-k="sales" data-id="<?= (int) $salesOrderId ?>" data-preset-quote="<?= (int) $presetQuote ?>" data-step="0" novalidate enctype="multipart/form-data">
     <div class="editor-guidance">
       <span>Select an approved Quotation to auto-fill vehicle lines and totals, then confirm the Sales Order details.</span>
     </div>
@@ -116,38 +53,33 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
         <label>Quotation *
-          <select name="vehicle_quotation_id" id="quotationSelect" required>
+          <select name="vehicle_quotation_id" id="quotationSelect" required <?= $isEdit ? 'disabled' : '' ?>>
             <option value="">Select quotation</option>
-            <?php foreach ($quotations as $q): ?>
-              <option value="<?= (int) $q['id'] ?>" <?= (int) $orderRecord['quote_id'] === (int) $q['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($q['code'] . ' · ' . $q['name']) ?>
-              </option>
-            <?php endforeach; ?>
           </select>
         </label>
 
-        <label>Order number *
-          <input type="text" name="order_number" maxlength="80" required value="<?= htmlspecialchars($orderRecord['order_number']) ?>">
+        <label>Sales order number *
+          <input type="text" name="order_number" maxlength="80" required placeholder="Enter sales order number">
         </label>
 
         <label>Name *
-          <input type="text" name="name" maxlength="150" required value="<?= htmlspecialchars($orderRecord['name']) ?>">
+          <input type="text" name="name" maxlength="150" required>
         </label>
 
         <label>Agent application
-          <input type="text" name="agency_name" id="agencyNameField" readonly value="<?= htmlspecialchars($orderRecord['agency_name']) ?>">
+          <input type="text" name="agency_name" id="agencyNameField" readonly>
         </label>
 
-        <label>Contract reference
-          <input type="text" name="contract_reference" id="contractRefField" maxlength="120" value="<?= htmlspecialchars($orderRecord['contract_reference']) ?>">
+        <label>Contract reference *
+          <input type="text" name="contract_reference" id="contractRefField" maxlength="120" required>
         </label>
 
-        <label>Order date *
-          <input type="date" name="order_date" required value="<?= htmlspecialchars($orderRecord['order_date']) ?>">
+        <label>Sales order date *
+          <input type="date" name="order_date" required placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Delivery date *
-          <input type="date" name="delivery_date" required value="<?= htmlspecialchars($orderRecord['delivery_date']) ?>">
+          <input type="date" name="delivery_date" required placeholder="DD-MMM-YYYY">
         </label>
       </div>
 
@@ -161,49 +93,30 @@ include '../../includes/workspace-start.php';
           <thead>
             <tr>
               <th>Vehicle name *</th>
-              <th style="width:150px;">Model</th>
+              <th style="width:150px;">Model *</th>
               <th style="width:95px;">Quantity *</th>
               <th style="width:165px;">Unit price (TZS) *</th>
               <th class="number-cell" style="width:150px;">Amount (TZS)</th>
               <th style="width:54px;"></th>
             </tr>
           </thead>
-          <tbody id="orderLinesBody">
-            <?php foreach ($orderRecord['items'] as $item):
-              $lineTotal = (float) $item['quantity'] * (float) $item['unit_price'];
-            ?>
-              <tr class="quote-line-row">
-                <td>
-                  <select class="line-vehicle" required>
-                    <option value="">Select vehicle</option>
-                    <?php foreach ($vehicleCatalog as $cat): ?>
-                      <option
-                        value="<?= htmlspecialchars($cat['name']) ?>"
-                        data-model="<?= htmlspecialchars($cat['model']) ?>"
-                        data-price="<?= (float) $cat['price'] ?>"
-                        <?= ($item['name'] ?? '') === $cat['name'] ? 'selected' : '' ?>
-                      ><?= htmlspecialchars($cat['name']) ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                </td>
-                <td><input type="text" class="line-model" maxlength="120" value="<?= htmlspecialchars($item['model']) ?>"></td>
-                <td><input type="number" class="line-qty" min="1" max="1000" required value="<?= (int) $item['quantity'] ?>"></td>
-                <td><input type="number" class="line-price" min="1" max="999999999999" required value="<?= (float) $item['unit_price'] ?>"></td>
-                <td class="number-cell line-amount">TZS <?= number_format($lineTotal) ?></td>
-                <td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
+          <tbody id="orderLinesBody"></tbody>
         </table>
       </div>
 
       <div class="quote-totals-wrap">
         <div class="fields">
-          <label>Discount (TZS)
-            <input type="number" name="discount_amount" id="discountAmount" min="0" value="<?= (float) $orderRecord['discount_amount'] ?>">
+          <label>Discount type
+            <select id="discountType">
+              <option value="amount">Direct price (TZS)</option>
+              <option value="percent">Percentage (%)</option>
+            </select>
+          </label>
+          <label><span id="discountLabel">Discount (TZS)</span>
+            <input type="number" name="discount_amount" id="discountAmount" min="0" max="999999999" step="0.01" value="0">
           </label>
           <label>Tax (%)
-            <input type="number" name="tax_rate" id="taxRate" min="0" max="100" step="0.1" value="<?= (float) $orderRecord['tax_rate'] ?>">
+            <input type="number" name="tax_rate" id="taxRate" min="0" max="100" step="0.1" value="0">
           </label>
         </div>
         <div class="quote-summary-box">
@@ -222,7 +135,7 @@ include '../../includes/workspace-start.php';
       <div class="terms-checklist">
         <?php foreach ($termsOptions as $termKey => $termLabel): ?>
           <label class="terms-item">
-            <input type="checkbox" name="terms[]" value="<?= htmlspecialchars($termKey) ?>" <?= in_array($termKey, $orderRecord['selectedTerms'], true) ? 'checked' : '' ?>>
+            <input type="checkbox" name="terms[]" value="<?= htmlspecialchars($termKey) ?>" <?= !$isEdit && $termKey === 'delivery_14_days' ? 'checked' : '' ?>>
             <span><?= htmlspecialchars($termLabel) ?></span>
           </label>
         <?php endforeach; ?>
@@ -234,18 +147,18 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Evidence and review</h2>
       <div class="fields">
         <label class="span">Notes / Reason
-          <textarea name="notes" rows="3" maxlength="2000"><?= htmlspecialchars($orderRecord['notes']) ?></textarea>
+          <textarea name="notes" rows="3" maxlength="2000"></textarea>
         </label>
         <label class="span">Attachment
-          <input type="file" name="attachment" accept="image/*,.pdf">
-          <small>PDF / JPEG / PNG · 2 MB</small>
+          <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf">
+          <small>PDF / JPEG / PNG / WebP · 2 MB</small>
         </label>
         <div class="span wizard-review" id="wizardReview"></div>
       </div>
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $orderRecord['id'] : 'list.php' ?>">Cancel</a>
+      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $salesOrderId : 'list.php' ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
@@ -261,13 +174,66 @@ include '../../includes/workspace-start.php';
 <script>
 $(function () {
   const form = document.getElementById('editor');
-  const quotations = <?= json_encode($quotations) ?>;
-  const catalog = <?= json_encode($vehicleCatalog) ?>;
+  const editId = Number(form.dataset.id || 0);
+  const presetQuoteId = Number(form.dataset.presetQuote || 0);
+  const isEdit = editId > 0;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#formMessage');
   let step = 0;
+  let quotationsMap = {};
+  let vehicleCatalog = [];
+
+  function markInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.addClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.addClass('is-invalid');
+  }
+
+  function clearFieldInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.removeClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.removeClass('is-invalid');
+  }
+
+  function showError(text, field) {
+    $msg.attr('class', 'notice danger').text(text);
+    if (field) {
+      if ($(field).hasClass('select2-hidden-accessible')) {
+        $(field).next('.select2-container').find('.select2-selection').trigger('focus');
+      } else {
+        field.focus();
+      }
+    }
+  }
+
+  function clearError() {
+    $msg.attr('class', '').text('');
+    $(form).find('.is-invalid').removeClass('is-invalid');
+  }
+
+  function setDateVal(el, iso) {
+    if (!el) return;
+    if (el._flatpickr) el._flatpickr.setDate(iso || '', false);
+    else el.value = iso || '';
+  }
 
   function fmtTzs(val) {
     return 'TZS ' + new Intl.NumberFormat('en-TZ').format(Math.round(Number(val) || 0));
+  }
+
+  function getDiscountTzs(subtotal) {
+    const raw = Math.max(0, Number($('#discountAmount').val()) || 0);
+    if ($('#discountType').val() === 'percent') {
+      return Math.round(subtotal * (Math.min(100, raw) / 100));
+    }
+    return raw;
   }
 
   function recalcTotals() {
@@ -279,7 +245,7 @@ $(function () {
       subtotal += lineTotal;
       $(this).find('.line-amount').text(fmtTzs(lineTotal));
     });
-    const discount = Math.max(0, Number($('#discountAmount').val()) || 0);
+    const discount = getDiscountTzs(subtotal);
     const taxable = Math.max(0, subtotal - discount);
     const taxRate = Math.min(100, Math.max(0, Number($('#taxRate').val()) || 0));
     const taxAmount = taxable * (taxRate / 100);
@@ -291,74 +257,290 @@ $(function () {
     $('#sumTotal').text(fmtTzs(taxable + taxAmount));
   }
 
-  function buildLineRow(item) {
-    const opts = catalog.map(function (c) {
-      const sel = item && item.name === c.name ? 'selected' : '';
-      return '<option value="' + c.name + '" data-model="' + c.model + '" data-price="' + c.price + '" ' + sel + '>' + c.name + '</option>';
-    }).join('');
-    return '<tr class="quote-line-row">'
-      + '<td><select class="line-vehicle" required><option value="">Select vehicle</option>' + opts + '</select></td>'
-      + '<td><input type="text" class="line-model" maxlength="120" value="' + (item?.model || '') + '"></td>'
-      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="' + (item?.quantity || 1) + '"></td>'
-      + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + (item?.unit_price || 0) + '"></td>'
+  $('#discountType').on('change', function () {
+    const isPct = this.value === 'percent';
+    $('#discountLabel').text(isPct ? 'Discount (%)' : 'Discount (TZS)');
+    $('#discountAmount').attr('max', isPct ? '100' : '999999999');
+    if (isPct && Number($('#discountAmount').val()) > 100) {
+      $('#discountAmount').val('100');
+    }
+    recalcTotals();
+  });
+
+  $('#discountAmount').on('input', function () {
+    if ($('#discountType').val() === 'percent' && Number(this.value) > 100) {
+      this.value = '100';
+      showError('Discount percentage cannot exceed 100%.', this);
+    }
+    recalcTotals();
+  });
+
+  function buildVehicleOptions(selectedName) {
+    const seen = new Set();
+    let html = '<option value="">Select vehicle</option>';
+    vehicleCatalog.forEach(function (v) {
+      const label = v.name + (v.registration_number ? ' · ' + v.registration_number : '');
+      seen.add(label);
+      const sel = selectedName === label ? ' selected' : '';
+      html += '<option value="' + esc(label) + '"'
+        + ' data-model="' + esc(v.model || '') + '"'
+        + ' data-price="' + esc(v.amount != null ? v.amount : 0) + '"'
+        + sel + '>' + esc(label) + '</option>';
+    });
+    if (selectedName && !seen.has(selectedName)) {
+      html += '<option value="' + esc(selectedName) + '" selected>' + esc(selectedName) + '</option>';
+    }
+    return html;
+  }
+
+  function addLineRow(preset) {
+    const p = preset || {};
+    const rowHtml = '<tr class="quote-line-row">'
+      + '<td><select class="line-vehicle" required>' + buildVehicleOptions(p.name || '') + '</select></td>'
+      + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Auto-filled model"></td>'
+      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="' + esc(p.quantity != null ? p.quantity : 1) + '"></td>'
+      + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
       + '<td class="number-cell line-amount">TZS 0</td>'
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
       + '</tr>';
+    const $row = $(rowHtml);
+    $('#orderLinesBody').append($row);
+    if (window.KV && KV.initSelect2) KV.initSelect2($row);
+    recalcTotals();
+  }
+
+  function applyQuotation(q) {
+    if (!q) return;
+    $('#agencyNameField').val(q.agency ? q.agency.name : '');
+    $('#contractRefField').val(q.contract ? q.contract.reference : '');
+    $('#discountAmount').val(q.discount_amount != null ? q.discount_amount : 0);
+    $('#taxRate').val(q.tax_rate != null ? q.tax_rate : 0);
+    const terms = q.terms || [];
+    $('input[name="terms[]"]').each(function () {
+      this.checked = terms.includes(this.value);
+    });
+    $('#orderLinesBody').empty();
+    const items = q.items || [];
+    if (items.length) {
+      items.forEach(function (it) {
+        addLineRow({
+          name: it.name || it.model,
+          model: it.model || '',
+          quantity: it.quantity || 1,
+          unit_price: it.unit_price || 0
+        });
+      });
+    } else {
+      addLineRow();
+    }
+    recalcTotals();
   }
 
   $('#quotationSelect').on('change', function () {
-    const qId = Number(this.value);
-    const quote = quotations.find(function (q) { return q.id === qId; });
-    if (!quote) return;
-    form.elements.name.value = quote.name.replace('Quote', 'Order');
-    $('#agencyNameField').val(quote.agency_name);
-    $('#contractRefField').val(quote.contract_reference);
-    $('#discountAmount').val(quote.discount_amount || 0);
-    $('#taxRate').val(quote.tax_rate || 0);
-    $('#orderLinesBody').html(quote.items.map(buildLineRow).join(''));
-    if (window.KV && KV.initSelect2) KV.initSelect2($('#orderLinesBody'));
-    $('input[name="terms[]"]').each(function () {
-      this.checked = quote.terms.includes(this.value);
-    });
-    recalcTotals();
+    const q = quotationsMap[this.value];
+    if (q) applyQuotation(q);
   });
 
-  $('#addVehicleLineBtn').on('click', function () {
-    $('#orderLinesBody').append(buildLineRow(null));
-    if (window.KV && KV.initSelect2) KV.initSelect2($('#orderLinesBody'));
-    recalcTotals();
-  });
+  $('#addVehicleLineBtn').on('click', function () { addLineRow(); });
 
   $(document).on('change', '.line-vehicle', function () {
     const $opt = $(this).find('option:selected');
     const $row = $(this).closest('.quote-line-row');
-    if ($opt.data('model')) $row.find('.line-model').val($opt.data('model'));
-    if ($opt.data('price')) $row.find('.line-price').val($opt.data('price'));
+    const model = $opt.attr('data-model') || '';
+    const price = $opt.attr('data-price');
+    $row.find('.line-model').val(model);
+    if (price !== undefined && price !== '') {
+      $row.find('.line-price').val(price);
+    }
+    clearFieldInvalid($row.find('.line-model')[0]);
+    clearFieldInvalid($row.find('.line-price')[0]);
     recalcTotals();
   });
 
   $(document).on('input', '.line-qty, .line-price, #discountAmount, #taxRate', recalcTotals);
 
   $(document).on('click', '.remove-line-btn', function () {
-    if ($('#orderLinesBody .quote-line-row').length <= 1) return;
+    if ($('#orderLinesBody .quote-line-row').length <= 1) {
+      showError('At least one vehicle line is required.');
+      return;
+    }
     $(this).closest('.quote-line-row').remove();
     recalcTotals();
   });
 
-  function showError(text, field) {
-    $msg.attr('class', 'notice danger').text(text);
-    if (field) field.focus();
+  function loadQuotations() {
+    return $.ajax({
+      url: apiBase + '/admin/vehicle-quotations',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { status: 'approved', per_page: 100 }
+    }).done(function (res) {
+      const list = ((res && res.data) || []).filter(function (q) {
+        return isEdit || !q.sales_order || (presetQuoteId && Number(q.id) === presetQuoteId);
+      });
+      quotationsMap = {};
+      list.forEach(function (q) { quotationsMap[String(q.id)] = q; });
+      KV.fillSelect('#quotationSelect', list, {
+        placeholder: 'Select quotation',
+        value: function (q) { return q.id; },
+        label: function (q) { return q.quote_number + ' · ' + q.name; },
+        selected: presetQuoteId ? String(presetQuoteId) : ''
+      });
+    });
+  }
+
+  function loadVehicles() {
+    return $.ajax({
+      url: apiBase + '/admin/vehicles',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { per_page: 100 }
+    }).done(function (res) {
+      vehicleCatalog = (res && res.data) || [];
+    });
+  }
+
+  function populateForm(o) {
+    form.elements.order_number.value = o.order_number || '';
+    form.elements.name.value = o.name || '';
+    $('#agencyNameField').val(o.agency ? o.agency.name : '');
+    $('#contractRefField').val(o.contract_reference || '');
+    setDateVal(form.elements.order_date, o.order_date || '');
+    setDateVal(form.elements.delivery_date, o.delivery_date || '');
+    $('#discountAmount').val(o.discount_amount != null ? o.discount_amount : 0);
+    $('#taxRate').val(o.tax_rate != null ? o.tax_rate : 0);
+    form.elements.notes.value = o.notes || '';
+
+    if (o.quotation && o.quotation.id) {
+      const $q = $('#quotationSelect');
+      if (!$q.find('option[value="' + o.quotation.id + '"]').length) {
+        $q.append('<option value="' + esc(o.quotation.id) + '">' + esc(o.quotation.quote_number) + '</option>');
+      }
+      $q.val(String(o.quotation.id)).trigger('change.select2');
+    }
+
+    const terms = o.terms || [];
+    $('input[name="terms[]"]').each(function () {
+      this.checked = terms.includes(this.value);
+    });
+
+    $('#orderLinesBody').empty();
+    const items = o.items || [];
+    if (items.length) {
+      items.forEach(function (it) { addLineRow(it); });
+    } else {
+      addLineRow();
+    }
+    recalcTotals();
+  }
+
+  $.when(loadQuotations(), loadVehicles()).always(function () {
+    if (isEdit) {
+      $.ajax({
+        url: apiBase + '/admin/vehicle-sales-orders/' + editId,
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        if (res && res.data) populateForm(res.data);
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Failed to load sales order.'));
+      });
+    } else if (presetQuoteId && quotationsMap[String(presetQuoteId)]) {
+      applyQuotation(quotationsMap[String(presetQuoteId)]);
+    } else {
+      addLineRow();
+    }
+  });
+
+  function collectItems() {
+    const items = [];
+    $('#orderLinesBody .quote-line-row').each(function () {
+      items.push({
+        name: $(this).find('.line-vehicle').val() || '',
+        model: $(this).find('.line-model').val().trim(),
+        quantity: Number($(this).find('.line-qty').val()) || 0,
+        unit_price: Number($(this).find('.line-price').val()) || 0
+      });
+    });
+    return items;
   }
 
   function validateStep(currentStep) {
-    $msg.attr('class', '').text('');
+    clearError();
+    const errors = [];
+
     if (currentStep === 0) {
-      if (!form.elements.vehicle_quotation_id.value) { showError('Select a Quotation.', form.elements.vehicle_quotation_id); return false; }
-      if (!form.elements.order_number.value.trim()) { showError('Order number is required.', form.elements.order_number); return false; }
-      if (!form.elements.name.value.trim()) { showError('Name is required.', form.elements.name); return false; }
-      if (!form.elements.delivery_date.value) { showError('Delivery date is required.', form.elements.delivery_date); return false; }
+      const quoteId = form.elements.vehicle_quotation_id.value;
+      const orderNo = form.elements.order_number.value.trim();
+      const name = form.elements.name.value.trim();
+      const contractRef = form.elements.contract_reference.value.trim();
+      const orderDate = form.elements.order_date.value;
+      const deliveryDate = form.elements.delivery_date.value;
+
+      if (!quoteId) errors.push({ field: form.elements.vehicle_quotation_id, msg: 'Quotation is required.' });
+      if (!orderNo) errors.push({ field: form.elements.order_number, msg: 'Sales order number is required.' });
+      if (!name) errors.push({ field: form.elements.name, msg: 'Name is required.' });
+      if (!contractRef) errors.push({ field: form.elements.contract_reference, msg: 'Contract reference is required.' });
+      if (!orderDate) errors.push({ field: form.elements.order_date, msg: 'Sales order date is required.' });
+      if (!deliveryDate) errors.push({ field: form.elements.delivery_date, msg: 'Delivery date is required.' });
+      if (orderDate && deliveryDate && deliveryDate < orderDate) {
+        errors.push({ field: form.elements.delivery_date, msg: 'Delivery date must be on or after Sales order date.' });
+      }
+
+      $('#orderLinesBody .quote-line-row').each(function (i) {
+        const $veh = $(this).find('.line-vehicle');
+        const $mod = $(this).find('.line-model');
+        const $qty = $(this).find('.line-qty');
+        const $prc = $(this).find('.line-price');
+        if (!$veh.val()) errors.push({ field: $veh[0], msg: 'Select a vehicle on line ' + (i + 1) + '.' });
+        if (!$mod.val().trim()) errors.push({ field: $mod[0], msg: 'Vehicle model is required on line ' + (i + 1) + '.' });
+        if ((Number($qty.val()) || 0) < 1) errors.push({ field: $qty[0], msg: 'Quantity must be at least 1 on line ' + (i + 1) + '.' });
+        if ((Number($prc.val()) || 0) <= 0) errors.push({ field: $prc[0], msg: 'Unit price must be positive on line ' + (i + 1) + '.' });
+      });
+      if ($('#discountType').val() === 'percent' && Number($('#discountAmount').val()) > 100) {
+        errors.push({ field: form.elements.discount_amount, msg: 'Discount percentage cannot exceed 100%.' });
+      }
+    }
+
+    if (currentStep === 2) {
+      const file = form.elements.attachment.files[0];
+      if (file) {
+        const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
+          errors.push({ field: form.elements.attachment, msg: 'Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.' });
+        }
+      }
+    }
+
+    if (errors.length) {
+      errors.forEach(function (err) { markInvalid(err.field); });
+      const summary = errors.length > 1
+        ? errors[0].msg + ' (' + errors.length + ' fields need attention.)'
+        : errors[0].msg;
+      showError(summary, errors[0].field);
+      return false;
     }
     return true;
+  }
+
+  function renderReview() {
+    const quoteText = form.elements.vehicle_quotation_id.value
+      ? (form.elements.vehicle_quotation_id.selectedOptions[0]?.text || '—')
+      : '—';
+    const items = collectItems();
+    const reviewItems = [
+      ['Order number', form.elements.order_number.value.trim() || '—'],
+      ['Quotation', quoteText],
+      ['Agent application', $('#agencyNameField').val() || '—'],
+      ['Vehicle lines', String(items.length)],
+      ['Total amount', $('#sumTotal').text()]
+    ];
+    $('#wizardReview').html(reviewItems.map(function (pair) {
+      return '<div><small>' + esc(pair[0]) + '</small><b>' + esc(pair[1]) + '</b></div>';
+    }).join(''));
   }
 
   function setStep(nextStep) {
@@ -370,33 +552,63 @@ $(function () {
     $('#wizardPrev').prop('hidden', step === 0);
     $('#wizardNext').prop('hidden', step === 2);
     $('#wizardSave').prop('hidden', step !== 2);
-    if (step === 2) {
-      const items = [
-        ['Quotation', form.elements.vehicle_quotation_id.selectedOptions[0]?.text || '—'],
-        ['Order number', form.elements.order_number.value.trim()],
-        ['Delivery date', form.elements.delivery_date.value],
-        ['Total amount', $('#sumTotal').text()],
-      ];
-      $('#wizardReview').html(items.map(function (p) {
-        return '<div><small>' + p[0] + '</small><b>' + p[1] + '</b></div>';
-      }).join(''));
-    }
+    if (step === 2) renderReview();
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { setStep(Math.max(0, step - 1)); });
+  $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+  $(form).on('input change', 'input, select, textarea', function () {
+    clearFieldInvalid(this);
+    if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');
+  });
+
   $(form).on('submit', function (e) {
     e.preventDefault();
-    if (!validateStep(0)) return;
-    console.log('Sales Order payload:', {
-      vehicle_quotation_id: Number(form.elements.vehicle_quotation_id.value),
-      order_number: form.elements.order_number.value.trim(),
-      name: form.elements.name.value.trim(),
-      delivery_date: form.elements.delivery_date.value,
-      notes: form.elements.notes.value.trim() || null
+    if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
+
+    const $btn = $('#wizardSave').prop('disabled', true);
+    const selectedTerms = $('input[name="terms[]"]:checked').map(function () { return this.value; }).get();
+    const items = collectItems();
+
+    const fd = new FormData();
+    if (isEdit) fd.append('_method', 'PATCH');
+    fd.append('vehicle_quotation_id', form.elements.vehicle_quotation_id.value);
+    fd.append('order_number', form.elements.order_number.value.trim());
+    fd.append('name', form.elements.name.value.trim());
+    fd.append('contract_reference', form.elements.contract_reference.value.trim());
+    fd.append('order_date', form.elements.order_date.value);
+    fd.append('delivery_date', form.elements.delivery_date.value);
+    const subtotal = items.reduce(function (s, it) { return s + (it.quantity * it.unit_price); }, 0);
+    fd.append('discount_amount', String(getDiscountTzs(subtotal)));
+    fd.append('tax_rate', $('#taxRate').val() || '0');
+    if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
+    selectedTerms.forEach(function (t, i) { fd.append('terms[' + i + ']', t); });
+    items.forEach(function (it, i) {
+      fd.append('items[' + i + '][name]', it.name);
+      fd.append('items[' + i + '][model]', it.model);
+      fd.append('items[' + i + '][quantity]', String(it.quantity));
+      fd.append('items[' + i + '][unit_price]', String(it.unit_price));
     });
-    $msg.attr('class', 'notice success').text('Sales Order validated & payload ready (static demo mode).');
-    $('#toast').text('Sales Order validated.');
+    if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
+
+    $.ajax({
+      url: apiBase + '/admin/vehicle-sales-orders' + (isEdit ? '/' + editId : ''),
+      method: 'POST',
+      data: fd,
+      processData: false,
+      contentType: false,
+      dataType: 'json',
+      headers: authHeaders
+    })
+      .done(function (res) {
+        KV.notify(res?.message || (isEdit ? 'Sales order updated.' : 'Sales order created.'), 'success');
+        const newId = (res && res.data && res.data.id) || editId;
+        setTimeout(function () { location.href = newId ? 'view.php?id=' + newId : 'list.php'; }, 900);
+      })
+      .fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not save sales order.'));
+      })
+      .always(function () { $btn.prop('disabled', false); });
   });
 
   recalcTotals();
@@ -405,4 +617,3 @@ $(function () {
 </script>
 </body>
 </html>
-

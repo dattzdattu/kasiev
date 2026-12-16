@@ -1,120 +1,14 @@
 <?php
 $base       = '../../';
-$id         = isset($_GET['id']) ? (int) $_GET['id'] : 2;
+$id         = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $recordType = $_GET['recordType'] ?? 'agency';
 $activeTab  = $_GET['tab'] ?? 'overview';
 $activePage = 'agents';
 $crumb      = 'Commercial';
-
-/* Static record lookup (aligned with reference fields + kasiev.agencies / applications) */
-$records = [
-    2 => [
-        'id'                    => 2,
-        'code'                  => 'AGT-002',
-        'recordType'            => 'agency',
-        'name'                  => 'Example Agency',
-        'businessType'          => 'Company',
-        'registrationAuthority' => 'BRELA',
-        'businessId'            => 'BUS-001',
-        'taxId'                 => 'TIN-001',
-        'permitRef'             => 'PRM-2026-01',
-        'permitExpiry'          => '2027-12-31',
-        'contactName'           => 'Agency Owner',
-        'license'               => 'LIC-001',
-        'region'                => 'Dar es Salaam',
-        'district'              => 'Ilala',
-        'ward'                  => 'Kivukoni',
-        'address'               => 'Dar es Salaam, Tanzania',
-        'contact'               => '+255700000000',
-        'email'                 => 'agent@gmail.com',
-        'onboardingDate'        => '2026-12-10',
-        'risk'                  => 'Low',
-        'rating'                => '4.5',
-        'status'                => 'approved',
-        'notes'                 => 'Postman test',
-        'photo'                 => 'person1.webp',
-        'attachments'           => [
-            ['name' => 'BRELA Certificate.pdf', 'file' => '#'],
-            ['name' => 'Business Permit.pdf', 'file' => '#'],
-        ],
-        'audit'                 => [
-            ['date' => '2026-12-10 02:12', 'actor' => 'Enersci', 'action' => 'agent_application.approved', 'before' => 'In review', 'after' => 'Approved', 'notes' => 'KYC verified'],
-            ['date' => '2026-12-10 02:11', 'actor' => 'Agency Owner', 'action' => 'agent_application.submitted', 'before' => 'Draft', 'after' => 'In review', 'notes' => 'Initial submission'],
-        ],
-    ],
-    1 => [
-        'id'                    => 1,
-        'code'                  => 'AGT-001',
-        'recordType'            => 'agency',
-        'name'                  => 'Example Agency (Old)',
-        'businessType'          => 'Company',
-        'registrationAuthority' => 'BRELA',
-        'businessId'            => 'BUS-001',
-        'taxId'                 => 'TIN-001',
-        'permitRef'             => 'PRM-2026-00',
-        'permitExpiry'          => '2027-06-30',
-        'contactName'           => 'Agency Owner',
-        'license'               => 'LIC-001',
-        'region'                => 'Dar es Salaam',
-        'district'              => 'Kinondoni',
-        'ward'                  => 'Msasani',
-        'address'               => 'Dar es Salaam, Tanzania',
-        'contact'               => '+255700000000',
-        'email'                 => 'agent@agent.com',
-        'onboardingDate'        => '2026-12-10',
-        'risk'                  => 'Medium',
-        'rating'                => '3.8',
-        'status'                => 'suspended',
-        'notes'                 => 'Postman test',
-        'photo'                 => 'person0.webp',
-        'attachments'           => [],
-        'audit'                 => [
-            ['date' => '2026-12-10 05:41', 'actor' => 'Enersci', 'action' => 'agency.status_changed', 'before' => 'Approved', 'after' => 'Suspended', 'notes' => 'Account suspended'],
-        ],
-    ],
-    101 => [
-        'id'                    => 101,
-        'code'                  => 'AGT-101',
-        'recordType'            => 'application',
-        'name'                  => 'Kilimanjaro EV Partners',
-        'businessType'          => 'Partnership',
-        'registrationAuthority' => 'BRELA',
-        'businessId'            => 'BUS-204',
-        'taxId'                 => 'TIN-889',
-        'permitRef'             => 'PRM-2026-88',
-        'permitExpiry'          => '2027-11-30',
-        'contactName'           => 'Amina Joseph',
-        'license'               => 'LIC-442',
-        'region'                => 'Kilimanjaro',
-        'district'              => 'Moshi Urban',
-        'ward'                  => 'Mawenzi',
-        'address'               => 'Moshi Urban, Kilimanjaro',
-        'contact'               => '+255712345678',
-        'email'                 => 'amina@kilev.co.tz',
-        'onboardingDate'        => '2026-12-14',
-        'risk'                  => 'Low',
-        'rating'                => '—',
-        'status'                => 'review',
-        'notes'                 => 'Submitted online for verification.',
-        'photo'                 => 'person2.webp',
-        'attachments'           => [
-            ['name' => 'Application Form.pdf', 'file' => '#'],
-        ],
-        'audit'                 => [
-            ['date' => '2026-12-14 09:00', 'actor' => 'Amina Joseph', 'action' => 'agent_application.submitted', 'before' => 'Draft', 'after' => 'In review', 'notes' => 'Pending reviewer check'],
-        ],
-    ],
-];
-
-$record = $records[$id] ?? $records[2];
-$title  = $record['name'];
+$title      = 'Agent details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $record['id'] . '&recordType=' . urlencode($record['recordType']) . '">Edit</a>';
-
-$flow = ['draft', 'review', 'approved'];
-$flowLabels = ['draft' => 'Draft', 'review' => 'In review', 'approved' => 'Approved'];
-$currentIdx = array_search($record['status'], $flow, true);
+    . ($recordType === 'agency' && $id > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $id . '&recordType=agency">Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -122,10 +16,8 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($record['code']) ?></strong> ·
-      <span class="badge <?= $record['status'] === 'review' ? 'warn' : (in_array($record['status'], ['suspended', 'rejected'], true) ? 'fail' : '') ?>" id="recordStatusBadge">
-        <?= htmlspecialchars($record['status'] === 'review' ? 'In review' : ucfirst($record['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
@@ -140,61 +32,25 @@ include '../../includes/workspace-start.php';
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Name</dt><dd><?= htmlspecialchars($record['name']) ?></dd></div>
-        <div><dt>Business structure</dt><dd><?= htmlspecialchars($record['businessType']) ?></dd></div>
-        <div><dt>Business registry</dt><dd><?= htmlspecialchars($record['registrationAuthority']) ?></dd></div>
-        <div><dt>Business registration</dt><dd><?= htmlspecialchars($record['businessId']) ?></dd></div>
-        <div><dt>Tax ID</dt><dd><?= htmlspecialchars($record['taxId']) ?></dd></div>
-        <div><dt>Business permit reference</dt><dd><?= htmlspecialchars($record['permitRef']) ?></dd></div>
-        <div><dt>Permit expiry</dt><dd><?= htmlspecialchars($record['permitExpiry']) ?></dd></div>
-        <div><dt>Contact person</dt><dd><?= htmlspecialchars($record['contactName']) ?></dd></div>
-        <div><dt>Licence / ID</dt><dd><?= htmlspecialchars($record['license']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:18px;">
       <h2>Terms and additional details</h2>
-      <dl class="record-facts">
-        <div><dt>Region</dt><dd><?= htmlspecialchars($record['region']) ?></dd></div>
-        <div><dt>District</dt><dd><?= htmlspecialchars($record['district']) ?></dd></div>
-        <div><dt>Ward</dt><dd><?= htmlspecialchars($record['ward']) ?></dd></div>
-        <div class="long-fact"><dt>Address</dt><dd><?= htmlspecialchars($record['address']) ?></dd></div>
-        <div><dt>Contact</dt><dd><?= htmlspecialchars($record['contact']) ?></dd></div>
-        <div><dt>Email</dt><dd><?= htmlspecialchars($record['email']) ?></dd></div>
-        <div><dt>Onboarding date</dt><dd><?= htmlspecialchars($record['onboardingDate']) ?></dd></div>
-        <div><dt>Risk</dt><dd><?= htmlspecialchars($record['risk']) ?></dd></div>
-        <div><dt>Rating</dt><dd><?= htmlspecialchars($record['rating']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="extraFacts"></dl>
     </section>
 
-    <?php if (!empty($record['notes'])): ?>
-      <section class="record-section" style="margin-top:18px;">
-        <h2>Notes / Reason</h2>
-        <p class="record-notes"><?= htmlspecialchars($record['notes']) ?></p>
-      </section>
-    <?php endif; ?>
+    <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
+    </section>
   </div>
 
   <!-- Tab 2: Documents and photos -->
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
-    <div class="evidence-grid">
-      <figure>
-        <a href="<?= $base ?>assets/images/<?= htmlspecialchars($record['photo']) ?>" download="<?= htmlspecialchars($record['photo']) ?>">
-          <img src="<?= $base ?>assets/images/<?= htmlspecialchars($record['photo']) ?>" alt="Primary image">
-        </a>
-        <figcaption>Primary image</figcaption>
-      </figure>
-    </div>
     <h3>Attachment</h3>
-    <div class="doc-list">
-      <?php if (!empty($record['attachments'])): ?>
-        <?php foreach ($record['attachments'] as $doc): ?>
-          <a href="<?= htmlspecialchars($doc['file']) ?>" onclick="return false;">⌑ &nbsp; <?= htmlspecialchars($doc['name']) ?> <span>⇩</span></a>
-        <?php endforeach; ?>
-      <?php else: ?>
-        <p class="muted">No attachments</p>
-      <?php endif; ?>
+    <div class="doc-list" id="attachmentList">
+      <p class="muted">No attachments</p>
     </div>
   </div>
 
@@ -203,32 +59,10 @@ include '../../includes/workspace-start.php';
     <section class="decision-panel">
       <div class="decision-heading">
         <h2 tabindex="-1">Record progress</h2>
-        <div class="decision-actions">
-          <?php if ($record['status'] === 'review'): ?>
-            <button type="button" class="light-action decision-primary" data-action="approve">Approve</button>
-            <button type="button" class="light-action" data-action="reject">Reject</button>
-          <?php elseif ($record['status'] === 'approved'): ?>
-            <button type="button" class="light-action" data-action="suspend">Suspend</button>
-          <?php else: ?>
-            <button type="button" class="light-action decision-primary" data-action="activate">Activate</button>
-          <?php endif; ?>
-        </div>
+        <div class="decision-actions" id="decisionActions"></div>
       </div>
 
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = '';
-          if ($record['status'] === $stepKey) {
-            $cls = 'current';
-          } elseif ($currentIdx !== false && $idx < $currentIdx) {
-            $cls = 'passed';
-          }
-        ?>
-          <li class="<?= $cls ?>" <?= $cls === 'current' ? 'aria-current="step"' : '' ?>>
-            <?= htmlspecialchars($flowLabels[$stepKey]) ?>
-          </li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
 
       <div id="decision-inline">
         <div class="fields" style="margin-top:12px;">
@@ -255,17 +89,8 @@ include '../../includes/workspace-start.php';
             <th>Notes</th>
           </tr>
         </thead>
-        <tbody>
-          <?php foreach ($record['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before'] ?: '—') ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after'] ?: '—') ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes'] ?: '—') ?></td>
-            </tr>
-          <?php endforeach; ?>
+        <tbody id="auditBody">
+          <tr><td colspan="6" class="muted">Audit events are recorded on transitions.</td></tr>
         </tbody>
       </table>
     </div>
@@ -275,9 +100,119 @@ include '../../includes/workspace-start.php';
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  const recordId = <?= (int) $record['id'] ?>;
-  const recordType = <?= json_encode($record['recordType']) ?>;
+  const recordId = <?= (int) $id ?>;
+  const recordType = <?= json_encode($recordType) ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#transitionMessage');
+
+  function fact(label, val, isLong) {
+    return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function renderRecord(raw) {
+    const isApp = recordType === 'application';
+    const d = isApp ? (raw.details || {}) : raw;
+
+    const code = (isApp ? 'APP-' : 'AGT-') + String(raw.id).padStart(3, '0');
+    const name = d.name || 'Agent #' + raw.id;
+    const status = raw.status || 'active';
+
+    $('.ops-heading h1').text(name);
+    document.title = name + ' · KasiEV';
+    $('#recordCode').text(code);
+
+    const badgeCls = (status === 'review' || status === 'draft') ? 'warn' : ((status === 'suspended' || status === 'rejected') ? 'fail' : '');
+    const statusTxt = status === 'review' ? 'In review' : (status.charAt(0).toUpperCase() + status.slice(1));
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
+
+    $('#coreFacts').html([
+      fact('Name', d.name),
+      fact('Business structure', isApp ? d.businessType : d.business_type),
+      fact('Business registry', isApp ? d.registrationAuthority : d.registration_authority),
+      fact('Business registration', isApp ? d.businessId : d.business_id),
+      fact('Tax ID', isApp ? d.taxId : d.tax_id),
+      fact('Business permit reference', isApp ? d.permitRef : d.permit_reference),
+      fact('Permit expiry', KV.formatDate(isApp ? d.permitExpiry : d.permit_expiry)),
+      fact('Contact person', isApp ? d.contactName : d.contact_name),
+      fact('Licence / ID', isApp ? d.license : d.license_number)
+    ].join(''));
+
+    $('#extraFacts').html([
+      fact('Region', isApp ? d.region : (d.region ? d.region.name : '')),
+      fact('District', d.district),
+      fact('Ward', d.ward),
+      fact('Address', d.address, true),
+      fact('Contact', isApp ? d.contact : d.phone),
+      fact('Email', d.email),
+      fact('Onboarding date', KV.formatDate(isApp ? d.onboardingDate : d.onboarding_date)),
+      fact('Risk', isApp ? d.risk : d.risk_level),
+      fact('Rating', d.rating != null ? String(d.rating) : '')
+    ].join(''));
+
+    if (d.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(d.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (raw.attachment && raw.attachment.available) {
+      $('#attachmentList').html(
+        '<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(raw.attachment.name || 'Attachment') + ' <span>⇩</span></a>'
+      );
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(raw.attachment.download_url, { headers: { Authorization: 'Bearer ' + KV.getToken() } })
+          .then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = raw.attachment.name || 'attachment';
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+      });
+    }
+
+    const flow = ['draft', 'review', 'active'];
+    const labels = { draft: 'Draft', review: 'In review', active: 'Active' };
+    const normStatus = status === 'approved' ? 'active' : status;
+    const idx = flow.indexOf(normStatus);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = normStatus === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+
+    let btns = '';
+    if (isApp && status === 'review') {
+      btns = '<button type="button" class="light-action decision-primary" data-action="approve">Approve</button>'
+           + '<button type="button" class="light-action" data-action="reject">Reject</button>';
+    } else if (!isApp && status === 'active') {
+      btns = '<button type="button" class="light-action" data-action="suspended">Suspend</button>';
+    } else if (!isApp && status !== 'active') {
+      btns = '<button type="button" class="light-action decision-primary" data-action="active">Activate</button>';
+    }
+    $('#decisionActions').html(btns);
+  }
+
+  function loadRecord() {
+    if (!recordId) return;
+    const url = apiBase + (recordType === 'application' ? '/agent-applications/' : '/agencies/') + recordId;
+    $.ajax({
+      url: url,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      KV.notify(KV.errorMessage(xhr, 'Failed to load agent record.'), 'warning');
+    });
+  }
 
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
@@ -287,9 +222,10 @@ $(function () {
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
 
-  $('[data-action]').on('click', function () {
+  $(document).on('click', '[data-action]', function () {
     const action = this.dataset.action;
     const note = $('#reviewNote').val().trim();
+    $msg.attr('class', '').text('');
 
     if (action === 'reject' && note.length < 3) {
       $msg.attr('class', 'notice danger').text('Rejection reason is required (minimum 3 characters).');
@@ -297,25 +233,40 @@ $(function () {
       return;
     }
 
-    let endpoint = '';
-    let payload = {};
-
+    let ajaxOpts;
     if (recordType === 'application') {
-      endpoint = '/api/v1/agent-applications/' + recordId + '/' + action;
-      payload = note ? { review_note: note } : {};
+      ajaxOpts = {
+        url: apiBase + '/agent-applications/' + recordId + '/' + action,
+        method: 'POST',
+        contentType: 'application/json',
+        dataType: 'json',
+        headers: authHeaders,
+        data: JSON.stringify(action === 'reject' ? { review_note: note } : {})
+      };
     } else {
-      endpoint = '/api/v1/agencies/' + recordId + '/status';
-      payload = { status: action === 'suspend' ? 'suspended' : 'active', notes: note || null };
+      ajaxOpts = {
+        url: apiBase + '/agencies/' + recordId + '/status',
+        method: 'PATCH',
+        contentType: 'application/json',
+        dataType: 'json',
+        headers: authHeaders,
+        data: JSON.stringify({ status: action })
+      };
     }
 
-    console.log('Transition payload ->', endpoint, payload);
-    const nextStatus = (action === 'approve' || action === 'activate') ? 'Approved' : (action === 'suspend' ? 'Suspended' : 'Rejected');
-    $('#recordStatusBadge')
-      .attr('class', 'badge ' + (nextStatus === 'Approved' ? '' : 'fail'))
-      .text(nextStatus);
-    $msg.attr('class', 'notice success').text('Status updated to "' + nextStatus + '" (static demo mode).');
-    $('#toast').text('Action "' + action + '" prepared.');
+    $.ajax(ajaxOpts).done(function (res) {
+      KV.notify(res?.message || 'Status updated successfully.', 'success');
+      if (recordType === 'application' && action === 'approve' && res?.data?.agency_id) {
+        location.href = 'view.php?id=' + res.data.agency_id + '&recordType=agency';
+      } else {
+        loadRecord();
+      }
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update status.'));
+    });
   });
+
+  loadRecord();
 });
 </script>
 </body>

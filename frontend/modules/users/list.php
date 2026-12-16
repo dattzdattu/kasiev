@@ -1,64 +1,11 @@
 <?php
-$base        = '../../';
-$title       = 'Users';
-$activePage  = 'users';
-$crumb       = 'Administration';
-$isListing   = true;
+$base = '../../';
+$title = 'Users';
+$activePage = 'users';
+$crumb = 'Administration';
+$isListing = true;
 $bannerImage = $base . 'assets/images/person3.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with kasiev.users & reference fields) */
-$users = [
-    [
-        'id'      => 1,
-        'code'    => 'USR-001',
-        'name'    => 'Enersci',
-        'email'   => 'superadmin@gmail.com',
-        'role'    => 'Superadmin',
-        'region'  => 'Dar es Salaam',
-        'contact' => '+255700000001',
-        'mfa'     => 'Enrolled',
-        'date'    => '2026-12-10',
-        'status'  => 'active',
-    ],
-    [
-        'id'      => 2,
-        'code'    => 'USR-002',
-        'name'    => 'Agency Owner',
-        'email'   => 'agent@gmail.com',
-        'role'    => 'Agent Admin / Owner',
-        'region'  => 'Dar es Salaam',
-        'contact' => '+255700000000',
-        'mfa'     => 'Enrolled',
-        'date'    => '2026-12-10',
-        'status'  => 'active',
-    ],
-    [
-        'id'      => 4,
-        'code'    => 'USR-004',
-        'name'    => 'Test Collection Agent',
-        'email'   => 'collector@gmail.com',
-        'role'    => 'Collection Agent',
-        'region'  => 'Dar es Salaam',
-        'contact' => '+255712345678',
-        'mfa'     => 'Pending',
-        'date'    => '2026-12-10',
-        'status'  => 'active',
-    ],
-    [
-        'id'      => 5,
-        'code'    => 'USR-005',
-        'name'    => 'Test Agent Manager',
-        'email'   => 'manager@gmail.com',
-        'role'    => 'Manager',
-        'region'  => 'Dar es Salaam',
-        'contact' => '+255712345678',
-        'mfa'     => 'Pending',
-        'date'    => '2026-12-10',
-        'status'  => 'draft',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -66,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="users-count"><?= count($users) ?></small></h3>
+    <h3>Records <small class="muted" id="users-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="userFilterForm" onsubmit="return false;">
@@ -92,23 +39,11 @@ include '../../includes/workspace-start.php';
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
         <label>Category
           <select id="filterRole">
             <option value="">All types</option>
-            <option value="Superadmin">Superadmin</option>
-            <option value="Agent Admin / Owner">Agent Admin / Owner</option>
-            <option value="Manager">Manager</option>
-            <option value="Collection Agent">Collection Agent</option>
           </select>
         </label>
         <label>From date
@@ -141,33 +76,10 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($users as $usr):
-          $badgeClass = $usr['status'] === 'draft' ? 'warn' : ($usr['status'] === 'disabled' ? 'fail' : '');
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($usr['status']) ?>"
-            data-region="<?= htmlspecialchars($usr['region']) ?>"
-            data-role="<?= htmlspecialchars($usr['role']) ?>"
-            data-date="<?= htmlspecialchars($usr['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($usr['code'] . ' ' . $usr['name'] . ' ' . $usr['email'] . ' ' . $usr['role'] . ' ' . $usr['contact'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($usr['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($usr['name']) ?></strong></td>
-            <td><?= htmlspecialchars($usr['email']) ?></td>
-            <td><?= htmlspecialchars($usr['role']) ?></td>
-            <td><?= htmlspecialchars($usr['region']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($usr['contact']) ?></td>
-            <td><?= htmlspecialchars($usr['mfa']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars(ucfirst($usr['status'])) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $usr['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $usr['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $usr['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $usr['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="usersBody">
+        <tr>
+          <td colspan="9" class="muted">Loading records...</td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -175,57 +87,162 @@ include '../../includes/workspace-start.php';
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
-$(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
-    const st = $('#filterStatus').val();
-    const rg = $('#filterRegion').val();
-    const rl = $('#filterRole').val();
-    const from = $('#filterFrom').val();
-    const to = $('#filterTo').val();
+  $(function () {
+    const token = KV.getToken();
+    const apiBase = KV.apiBase;
+    const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+    const esc = KV.escapeHtml;
+    let roleLabels = {};
 
-    if (from && to && from > to) {
-      $('#filterError').text('From date must be before To date.');
-      return;
+    function badgeClassFor(status) {
+      if (status === 'draft') return 'warn';
+      if (status === 'disabled') return 'fail';
+      return '';
     }
-    $('#filterError').text('');
 
-    let visible = 0;
-    $('#usersTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!rl || $tr.data('role') === rl)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
+    function statusLabelFor(status) {
+      return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+    }
+
+    // Load filter dropdowns from the API
+    function loadFilters() {
+      return $.ajax({
+        url: apiBase + '/workspace/users/options',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        const d = (res && res.data) || {};
+        (d.roles || []).forEach(function (r) { roleLabels[r.slug] = KV.cleanLabel(r.name); });
+        KV.fillSelect('#filterRegion', d.regions || [], {
+          placeholder: 'All regions',
+          value: function (r) { return r.name; },
+          label: function (r) { return r.name; }
+        });
+        KV.fillSelect('#filterRole', d.roles || [], {
+          placeholder: 'All types',
+          value: function (r) { return r.slug; },
+          label: function (r) { return r.name; }
+        });
+      });
+    }
+
+    function renderRows(rows, total) {
+      if (!rows.length) {
+        $('#usersBody').html('<tr><td colspan="9" class="muted">No records found.</td></tr>');
+        $('#users-count').text('0');
+        return;
+      }
+
+      const html = rows.map(function (u) {
+        // API uses membership_id for open, edit and PDF
+        const mid = u.membership_id;
+        const viewUrl = 'view.php?id=' + encodeURIComponent(mid);
+        const editUrl = 'new.php?id=' + encodeURIComponent(mid);
+        const roleText = roleLabels[u.role] || KV.cleanLabel(u.role) || '—';
+
+        return '<tr>'
+          + '<td class="ref-cell">' + esc(u.code || '—') + '</td>'
+          + '<td><strong class="record-name">' + esc(u.name || '—') + '</strong></td>'
+          + '<td>' + esc(u.email || '—') + '</td>'
+          + '<td>' + esc(roleText) + '</td>'
+          + '<td>' + esc(u.region || '—') + '</td>'
+          + '<td class="ref-cell">' + esc(u.contact || '—') + '</td>'
+          + '<td>' + esc(u.mfa || '—') + '</td>'
+          + '<td class="row-status"><span class="badge ' + badgeClassFor(u.status) + '">' + esc(statusLabelFor(u.status)) + '</span></td>'
+          + '<td class="actions">'
+          + '<a class="row-open" href="' + viewUrl + '">Open</a>'
+          + '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+          + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(mid) + '" title="Download PDF">PDF</button>'
+          + '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
+          + '</td>'
+          + '</tr>';
+      }).join('');
+
+      $('#usersBody').html(html);
+      $('#users-count').text(total != null ? total : rows.length);
+    }
+
+    function loadUsers() {
+      const q = $('#filterSearch').val().trim();
+      const st = $('#filterStatus').val();
+      const rg = $('#filterRegion').val();
+      const rl = $('#filterRole').val();
+      const from = $('#filterFrom').val();
+      const to = $('#filterTo').val();
+
+      if (from && to && from > to) {
+        $('#filterError').text('From date must be before To date.');
+        return;
+      }
+      $('#filterError').text('');
+
+      const activeCount = [st, rg, rl, from, to].filter(Boolean).length;
+      $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
+      $('#filterClearTop').prop('hidden', !q && activeCount === 0);
+
+      const params = { per_page: 50 };
+      if (q) params.search = q;
+      if (st) params.status = st;
+      if (rg) params.region = rg;
+      if (rl) params.role = rl;
+      if (from) params.date_from = from;
+      if (to) params.date_to = to;
+
+      $('#usersBody').html('<tr><td colspan="9" class="muted">Loading records...</td></tr>');
+
+      $.ajax({
+        url: apiBase + '/workspace/users',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: params
+      }).done(function (res) {
+        const total = res && res.meta && res.meta.total != null ? res.meta.total : (res && res.total);
+        renderRows((res && res.data) || [], total);
+      }).fail(function (xhr) {
+        $('#usersBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load users.')) + '</td></tr>');
+        $('#users-count').text('0');
+      });
+    }
+
+    $('#userFilterForm').on('submit', function (e) { e.preventDefault(); loadUsers(); });
+    $('#filterSearch').on('input', function () {
+      clearTimeout(loadUsers._t);
+      loadUsers._t = setTimeout(loadUsers, 300);
+    });
+    $('#filterStatus, #filterRegion, #filterRole, #filterFrom, #filterTo').on('change', loadUsers);
+    $('#filterClear, #filterClearTop').on('click', function () {
+      $('#filterSearch, #filterStatus, #filterRegion, #filterRole, #filterFrom, #filterTo').val('').trigger('change.select2');
+      if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+      if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+      loadUsers();
     });
 
-    const activeCount = [st, rg, rl, from, to].filter(Boolean).length;
-    $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
-    $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#users-count').text(visible);
-  }
+    $(document).on('click', '[data-act="pdf"]', function () {
+      const id = this.dataset.id;
+      fetch(apiBase + '/workspace/users/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+        .then(function (resp) {
+          if (!resp.ok) throw new Error('Could not download PDF');
+          return resp.blob();
+        })
+        .then(function (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'user-' + id + '.pdf';
+          a.click();
+          URL.revokeObjectURL(url);
+        })
+        .catch(function () {
+          KV.notify('Could not generate PDF.', 'warning');
+        });
+    });
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterRole, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#userFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterRole, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+    // Load role labels before rows
+    loadFilters().always(loadUsers);
   });
-
-  applyFilters();
-});
 </script>
 </body>
-</html>
 
+</html>

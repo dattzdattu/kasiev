@@ -31,7 +31,7 @@ include 'frontend/includes/header.php';
             </section>
             <section class="access-card">
                 <h1>Ingia katika nafasi yako</h1>
-                <p class="muted">Tumia akaunti yako au chagua jukumu la onyesho.</p>
+                <p class="muted">Tumia akaunti yako.</p>
                 <form id="loginForm" novalidate>
                     <div class="fields">
                         <label>Barua pepe<input autocomplete="username" type="email" required="" name="email">
@@ -46,27 +46,6 @@ include 'frontend/includes/header.php';
                     <p id="formMessage" role="alert">
                     </p>
                 </form>
-                <div class="demo-picker">
-                    <label for="demo-role">Jukumu la onyesho</label>
-                    <select id="demo-role">
-                        <option value="">Chagua jukumu</option>
-                        <optgroup label="ENERSCI">
-                            <option value="admin">Msimamizi mkuu</option>
-                            <option value="management">Uongozi wa ENERSCI</option>
-                            <option value="commercial">Afisa wa mauzo</option>
-                            <option value="reviewer">Afisa wa uhakiki</option>
-                            <option value="finance">Afisa wa fedha</option>
-                            <option value="fleet">Msimamizi wa magari</option>
-                            <option value="support">Afisa wa msaada</option>
-                            <option value="auditor">Mkaguzi</option>
-                        </optgroup>
-                        <optgroup label="Mawakala na madereva">
-                            <option value="agent">Mkurugenzi / Meneja wa wakala</option>
-                            <option value="driver">Dereva</option>
-                        </optgroup>
-                    </select>
-                    <button type="button" class="primary" data-act="role" id="open-demo" data-role="" disabled="">Fungua onyesho ↗</button>
-                </div>
             </section>
         </div>
         <nav class="access-links" aria-label="Usajili">

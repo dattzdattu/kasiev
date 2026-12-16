@@ -1,7 +1,7 @@
 <?php
 $base        = '../../';
 $driverId    = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-$recordType  = $_GET['recordType'] ?? 'application';
+$recordType  = $_GET['recordType'] ?? 'driver';
 $isEdit      = $driverId > 0;
 $title       = ($isEdit ? 'Edit record' : 'New record') . ' · Drivers and verification';
 $activePage  = 'drivers';
@@ -9,79 +9,11 @@ $crumb       = 'Leasing';
 $isEditor    = true;
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
 
-$agencies = [
-    ['id' => 2, 'code' => 'AGT-002', 'name' => 'Example Agency (AGT-002)'],
-];
-
-$regions = [
-    ['id' => 1, 'name' => 'Dar es Salaam'],
-    ['id' => 2, 'name' => 'Dodoma'],
-    ['id' => 3, 'name' => 'Arusha'],
-    ['id' => 4, 'name' => 'Mwanza'],
-    ['id' => 5, 'name' => 'Morogoro'],
-    ['id' => 6, 'name' => 'Tanga'],
-    ['id' => 7, 'name' => 'Mbeya'],
-    ['id' => 8, 'name' => 'Kilimanjaro'],
-];
-
-/* Static record for edit mode (aligned with reference fields + kasiev.drivers) */
-$driverRecord = $isEdit ? [
-    'id'                     => $driverId,
-    'name'                   => 'Dattaraj',
-    'agency_id'              => 2,
-    'identityType'           => 'National ID',
-    'license_number'         => 'DL-123456',
-    'licenceClass'           => 'Class A / C1',
-    'license_expires_at'     => '2028-04-12',
-    'verification'           => 'Verified',
-    'operatingUse'           => 'Commercial passenger hire',
-    'operatorPermit'         => 'OP-2026-014',
-    'permitExpiry'           => '2027-12-31',
-    'region_id'              => 1,
-    'district'               => 'Ilala',
-    'ward'                   => 'Kivukoni',
-    'address'                => 'Dar es Salaam, Tanzania',
-    'contact'                => '+255700123456',
-    'email'                  => 'driver@gmail.com',
-    'date_of_birth'          => '1995-04-12',
-    'gender'                 => 'male',
-    'emergency_contact_name' => 'Joseph Amina',
-    'emergency_contact_phone'=> '+255700654321',
-    'driving_since'          => '2018-01-01',
-    'risk'                   => 'Low',
-    'notes'                  => 'Self-registration',
-] : [
-    'id'                     => 0,
-    'name'                   => '',
-    'agency_id'              => '',
-    'identityType'           => '',
-    'license_number'         => '',
-    'licenceClass'           => '',
-    'license_expires_at'     => '',
-    'verification'           => 'Pending',
-    'operatingUse'           => '',
-    'operatorPermit'         => '',
-    'permitExpiry'           => '',
-    'region_id'              => '',
-    'district'               => '',
-    'ward'                   => '',
-    'address'                => '',
-    'contact'                => '',
-    'email'                  => '',
-    'date_of_birth'          => '',
-    'gender'                 => '',
-    'emergency_contact_name' => '',
-    'emergency_contact_phone'=> '',
-    'driving_since'          => '',
-    'risk'                   => '',
-    'notes'                  => '',
-];
-
 include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel">
-  <form id="editor" data-k="drivers" data-id="<?= (int) $driverRecord['id'] ?>" data-step="0" novalidate enctype="multipart/form-data">
+  <form id="editor" data-k="drivers" data-id="<?= (int) $driverId ?>" data-type="<?= htmlspecialchars($recordType) ?>" data-step="0" novalidate enctype="multipart/form-data">
     <div class="editor-guidance">
       <span>Use sample details only. Record the evidence type, licence class and any applicable commercial operating permit.</span>
       <a target="_blank" rel="noopener noreferrer" href="https://oagmis.oag.go.tz/portal/acts/revised/272/download">Road Traffic Act</a>
@@ -98,64 +30,59 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
         <label>Name *
-          <input type="text" name="name" maxlength="180" required value="<?= htmlspecialchars($driverRecord['name']) ?>">
+          <input type="text" name="name" maxlength="180" required>
         </label>
 
-        <label>Sponsor Agent *
-          <select name="agency_id" required>
-            <option value="">—</option>
-            <?php foreach ($agencies as $ag): ?>
-              <option value="<?= (int) $ag['id'] ?>" <?= (string) $driverRecord['agency_id'] === (string) $ag['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($ag['name']) ?>
-              </option>
-            <?php endforeach; ?>
+        <label id="agencyField">Sponsor Agent *
+          <select name="agency_id" id="agencySelect" required <?= $isEdit ? 'disabled' : '' ?>>
+            <option value="">Select sponsor agent</option>
           </select>
         </label>
 
         <label>Identity evidence reviewed
           <select name="identityType">
-            <option value="">—</option>
-            <?php foreach (['National ID', 'Passport', 'Other approved evidence'] as $idType): ?>
-              <option value="<?= $idType ?>" <?= $driverRecord['identityType'] === $idType ? 'selected' : '' ?>><?= $idType ?></option>
-            <?php endforeach; ?>
+            <option value="">Select identity evidence</option>
+            <option value="National ID">National ID</option>
+            <option value="Passport">Passport</option>
+            <option value="Other approved evidence">Other approved evidence</option>
           </select>
         </label>
 
         <label>Licence / ID *
-          <input type="text" name="license_number" maxlength="120" required value="<?= htmlspecialchars($driverRecord['license_number']) ?>">
+          <input type="text" name="license_number" maxlength="120" required>
         </label>
 
         <label>Driving licence class
-          <input type="text" name="licenceClass" maxlength="100" value="<?= htmlspecialchars($driverRecord['licenceClass']) ?>">
+          <input type="text" name="licenceClass" maxlength="100">
         </label>
 
         <label>Licence expiry
-          <input type="date" name="license_expires_at" value="<?= htmlspecialchars($driverRecord['license_expires_at']) ?>">
+          <input type="date" name="license_expires_at" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Verification result
           <select name="verification">
-            <?php foreach (['Pending', 'Verified', 'Rejected'] as $ver): ?>
-              <option value="<?= $ver ?>" <?= $driverRecord['verification'] === $ver ? 'selected' : '' ?>><?= $ver ?></option>
-            <?php endforeach; ?>
+            <option value="Pending">Pending</option>
+            <option value="Verified">Verified</option>
+            <option value="Rejected">Rejected</option>
           </select>
         </label>
 
         <label>Intended operating use
           <select name="operatingUse">
-            <option value="">—</option>
-            <?php foreach (['Commercial passenger hire', 'Commercial goods', 'Private use'] as $use): ?>
-              <option value="<?= $use ?>" <?= $driverRecord['operatingUse'] === $use ? 'selected' : '' ?>><?= $use ?></option>
-            <?php endforeach; ?>
+            <option value="">Select intended use</option>
+            <option value="Commercial passenger hire">Commercial passenger hire</option>
+            <option value="Commercial goods">Commercial goods</option>
+            <option value="Private use">Private use</option>
           </select>
         </label>
 
         <label>Operating permit reference
-          <input type="text" name="operatorPermit" maxlength="100" value="<?= htmlspecialchars($driverRecord['operatorPermit']) ?>">
+          <input type="text" name="operatorPermit" maxlength="100">
         </label>
 
         <label>Permit expiry
-          <input type="date" name="permitExpiry" value="<?= htmlspecialchars($driverRecord['permitExpiry']) ?>">
+          <input type="date" name="permitExpiry" placeholder="DD-MMM-YYYY">
         </label>
       </div>
     </section>
@@ -165,67 +92,64 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Terms and additional details</h2>
       <div class="fields">
         <label>Region *
-          <select name="region_id" required>
-            <option value="">—</option>
-            <?php foreach ($regions as $r): ?>
-              <option value="<?= (int) $r['id'] ?>" <?= (string) $driverRecord['region_id'] === (string) $r['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($r['name']) ?>
-              </option>
-            <?php endforeach; ?>
+          <select name="region_id" id="regionSelect" required>
+            <option value="">Select region</option>
           </select>
         </label>
 
         <label>District
-          <input type="text" name="district" maxlength="100" value="<?= htmlspecialchars($driverRecord['district']) ?>">
+          <select name="district" id="districtSelect">
+            <option value="">Select district</option>
+          </select>
         </label>
 
         <label>Ward
-          <input type="text" name="ward" maxlength="100" value="<?= htmlspecialchars($driverRecord['ward']) ?>">
+          <input type="text" name="ward" maxlength="100">
         </label>
 
         <label>Address
-          <input type="text" name="address" maxlength="1000" value="<?= htmlspecialchars($driverRecord['address']) ?>">
+          <input type="text" name="address" maxlength="1000">
         </label>
 
         <label>Contact * (+2556/7XXXXXXXX)
-          <input type="tel" name="contact" maxlength="30" required placeholder="+255700123456" value="<?= htmlspecialchars($driverRecord['contact']) ?>">
+          <input type="tel" name="contact" maxlength="30" required placeholder="+255700123456">
         </label>
 
         <label>Email *
-          <input type="email" name="email" maxlength="255" required value="<?= htmlspecialchars($driverRecord['email']) ?>">
+          <input type="email" name="email" maxlength="255" required>
         </label>
 
         <label>Date of birth
-          <input type="date" name="date_of_birth" value="<?= htmlspecialchars($driverRecord['date_of_birth']) ?>">
+          <input type="date" name="date_of_birth" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Gender
           <select name="gender">
-            <option value="">—</option>
-            <option value="male" <?= $driverRecord['gender'] === 'male' ? 'selected' : '' ?>>Male</option>
-            <option value="female" <?= $driverRecord['gender'] === 'female' ? 'selected' : '' ?>>Female</option>
-            <option value="other" <?= $driverRecord['gender'] === 'other' ? 'selected' : '' ?>>Other</option>
+            <option value="">Select gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
           </select>
         </label>
 
         <label>Emergency contact name
-          <input type="text" name="emergency_contact_name" maxlength="180" value="<?= htmlspecialchars($driverRecord['emergency_contact_name']) ?>">
+          <input type="text" name="emergency_contact_name" maxlength="180">
         </label>
 
         <label>Emergency contact phone
-          <input type="tel" name="emergency_contact_phone" maxlength="30" value="<?= htmlspecialchars($driverRecord['emergency_contact_phone']) ?>">
+          <input type="tel" name="emergency_contact_phone" maxlength="30">
         </label>
 
         <label>Driving since
-          <input type="date" name="driving_since" value="<?= htmlspecialchars($driverRecord['driving_since']) ?>">
+          <input type="date" name="driving_since" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Risk
           <select name="risk">
-            <option value="">—</option>
-            <?php foreach (['Low', 'Medium', 'High'] as $rk): ?>
-              <option value="<?= $rk ?>" <?= $driverRecord['risk'] === $rk ? 'selected' : '' ?>><?= $rk ?></option>
-            <?php endforeach; ?>
+            <option value="">Select risk level</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
           </select>
         </label>
       </div>
@@ -236,12 +160,12 @@ include '../../includes/workspace-start.php';
       <h2 tabindex="-1">Evidence and review</h2>
       <div class="fields">
         <label class="span">Notes / Reason
-          <textarea name="notes" rows="3" maxlength="2000"><?= htmlspecialchars($driverRecord['notes']) ?></textarea>
+          <textarea name="notes" rows="3" maxlength="2000"></textarea>
         </label>
 
         <label class="span">Attachment
-          <input type="file" name="attachment" accept="image/*,.pdf">
-          <small>PDF / JPEG / PNG · 2 MB</small>
+          <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf">
+          <small>PDF / JPEG / PNG / WebP · 2 MB</small>
         </label>
 
         <div class="span wizard-review" id="wizardReview"></div>
@@ -249,7 +173,7 @@ include '../../includes/workspace-start.php';
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $driverRecord['id'] : 'list.php' ?>">Cancel</a>
+      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $driverId . '&recordType=' . urlencode($recordType) : 'list.php' ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
@@ -267,75 +191,208 @@ include '../../includes/workspace-start.php';
 <script>
 $(function () {
   const form = document.getElementById('editor');
+  const editId = Number(form.dataset.id || 0);
+  const recordType = form.dataset.type || 'driver';
+  const isEdit = editId > 0;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#formMessage');
   let step = 0;
 
-  function normaliseTzPhone(raw) {
-    let digits = String(raw || '').replace(/\D+/g, '');
-    if (digits.startsWith('0')) digits = '255' + digits.slice(1);
-    else if (!digits.startsWith('255')) digits = '255' + digits;
-    return '+' + digits;
+  function markInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.addClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.addClass('is-invalid');
+  }
+
+  function clearFieldInvalid(field) {
+    if (!field) return;
+    const $f = $(field);
+    $f.removeClass('is-invalid');
+    const $s2 = $f.next('.select2-container');
+    if ($s2.length) $s2.removeClass('is-invalid');
   }
 
   function showError(text, field) {
     $msg.attr('class', 'notice danger').text(text);
-    if (field) field.focus();
+    if (field) {
+      if ($(field).hasClass('select2-hidden-accessible')) {
+        $(field).next('.select2-container').find('.select2-selection').trigger('focus');
+      } else {
+        field.focus();
+      }
+    }
   }
 
   function clearError() {
     $msg.attr('class', '').text('');
+    $(form).find('.is-invalid').removeClass('is-invalid');
   }
+
+  function setDateVal(el, iso) {
+    if (!el) return;
+    if (el._flatpickr) el._flatpickr.setDate(iso || '', false);
+    else el.value = iso || '';
+  }
+
+  function populateForm(d) {
+    form.elements.name.value = d.name || '';
+    if (d.agency && d.agency.id) {
+      const $ag = $(form.elements.agency_id);
+      if (!$ag.find('option[value="' + d.agency.id + '"]').length) {
+        $ag.append('<option value="' + esc(d.agency.id) + '">' + esc(d.agency.name) + '</option>');
+      }
+      $ag.val(String(d.agency.id)).trigger('change.select2');
+    }
+    $(form.elements.identityType).val(d.identity_type || '').trigger('change.select2');
+    form.elements.license_number.value = d.license_number || '';
+    form.elements.licenceClass.value = d.licence_class || '';
+    setDateVal(form.elements.license_expires_at, d.license_expires_at || '');
+    const ver = d.verification_status ? (d.verification_status.charAt(0).toUpperCase() + d.verification_status.slice(1)) : 'Pending';
+    $(form.elements.verification).val(ver).trigger('change.select2');
+    $(form.elements.operatingUse).val(d.operating_use || '').trigger('change.select2');
+    form.elements.operatorPermit.value = d.operator_permit || '';
+    setDateVal(form.elements.permitExpiry, d.permit_expiry || '');
+
+    if (d.region && d.region.id) {
+      $(form.elements.region_id).val(String(d.region.id)).trigger('change.select2');
+    }
+    if (d.district) {
+      const $dist = $(form.elements.district);
+      if (!$dist.find('option').filter(function () { return this.value === d.district; }).length) {
+        $dist.append('<option value="' + esc(d.district) + '">' + esc(d.district) + '</option>');
+      }
+      $dist.val(d.district).trigger('change.select2');
+    }
+    form.elements.ward.value = d.ward || '';
+    form.elements.address.value = d.address || '';
+    form.elements.contact.value = d.contact || '';
+    form.elements.email.value = d.email || '';
+    setDateVal(form.elements.date_of_birth, d.date_of_birth || '');
+    $(form.elements.gender).val((d.gender || '').toLowerCase()).trigger('change.select2');
+    form.elements.emergency_contact_name.value = d.emergency_contact_name || '';
+    form.elements.emergency_contact_phone.value = d.emergency_contact_phone || '';
+    setDateVal(form.elements.driving_since, d.driving_since || '');
+    $(form.elements.risk).val(d.risk_level || '').trigger('change.select2');
+    form.elements.notes.value = d.notes || '';
+  }
+
+  $.ajax({
+    url: apiBase + '/workspace/options',
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    const d = (res && res.data) || {};
+    const agencies = d.agencies || [];
+    KV.fillSelect('#agencySelect', agencies, {
+      placeholder: 'Select sponsor agent',
+      value: function (a) { return a.id; },
+      label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(3, '0') + ')'; },
+      selected: agencies.length === 1 ? agencies[0].id : ''
+    });
+    if (!isEdit && agencies.length === 1) {
+      $('#agencyField').prop('hidden', true);
+    }
+
+    KV.fillSelect('#regionSelect', d.regions || [], {
+      placeholder: 'Select region',
+      value: function (r) { return r.id; },
+      label: function (r) { return r.name; }
+    });
+
+    KV.fillSelect('#districtSelect', d.districts || [], {
+      placeholder: 'Select district',
+      value: function (x) { return x.name; },
+      label: function (x) { return x.name; }
+    });
+  }).always(function () {
+    if (isEdit) {
+      $.ajax({
+        url: apiBase + '/workspace/drivers/' + editId,
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: { record_type: recordType }
+      }).done(function (res) {
+        if (res && res.data) populateForm(res.data);
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Failed to load driver details.'));
+      });
+    }
+  });
 
   function validateStep(currentStep) {
     clearError();
-    const today = new Date().toISOString().slice(0, 10);
+    const errors = [];
 
     if (currentStep === 0) {
       const name = form.elements.name.value.trim();
       const agencyId = form.elements.agency_id.value;
       const license = form.elements.license_number.value.trim();
-      const licExpiry = form.elements.license_expires_at.value;
-      const opPermit = form.elements.operatorPermit.value.trim();
       const permitExp = form.elements.permitExpiry.value;
+      const permitRef = form.elements.operatorPermit.value.trim();
 
-      if (!name || name.length > 180) { showError('Name is required (max 180 characters).', form.elements.name); return false; }
-      if (!agencyId) { showError('Sponsor Agent is required.', form.elements.agency_id); return false; }
-      if (!license) { showError('Licence / ID is required.', form.elements.license_number); return false; }
-      if (licExpiry && licExpiry <= today) { showError('Licence expiry must be after today.', form.elements.license_expires_at); return false; }
-      if (permitExp && !opPermit) { showError('Permit expiry requires an operating permit reference.', form.elements.operatorPermit); return false; }
+      if (!name || name.length > 180) errors.push({ field: form.elements.name, msg: 'Name is required (max 180 characters).' });
+      if (!isEdit && !agencyId) errors.push({ field: form.elements.agency_id, msg: 'Sponsor Agent is required.' });
+      if (!license) errors.push({ field: form.elements.license_number, msg: 'Licence / ID is required.' });
+      if (permitExp && !permitRef) errors.push({ field: form.elements.operatorPermit, msg: 'Permit expiry requires an operating permit reference.' });
     }
 
     if (currentStep === 1) {
       const regionId = form.elements.region_id.value;
-      const phone = normaliseTzPhone(form.elements.contact.value);
+      const contact = form.elements.contact.value.trim();
       const email = form.elements.email.value.trim().toLowerCase();
-      const dob = form.elements.date_of_birth.value;
-      const drivingSince = form.elements.driving_since.value;
 
-      if (!regionId) { showError('Region is required.', form.elements.region_id); return false; }
-      if (!/^\+255[67]\d{8}$/.test(phone)) {
-        showError('Contact must be a valid Tanzanian mobile number (+2556/7XXXXXXXX).', form.elements.contact);
-        return false;
+      if (!regionId) errors.push({ field: form.elements.region_id, msg: 'Region is required.' });
+      if (!contact || contact.replace(/\D/g, '').length < 7) {
+        errors.push({ field: form.elements.contact, msg: 'Contact phone is required (min 7 digits).' });
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showError('Enter a valid email address.', form.elements.email);
-        return false;
+        errors.push({ field: form.elements.email, msg: 'Enter a valid email address.' });
       }
-      if (dob && dob >= today) { showError('Date of birth must be before today.', form.elements.date_of_birth); return false; }
-      if (drivingSince && drivingSince > today) { showError('Driving since cannot be in the future.', form.elements.driving_since); return false; }
     }
 
     if (currentStep === 2) {
       const file = form.elements.attachment.files[0];
       if (file) {
-        const okTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+        const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
         if (!okTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
-          showError('Attachment must be JPG, PNG, or PDF up to 2 MB.', form.elements.attachment);
-          return false;
+          errors.push({ field: form.elements.attachment, msg: 'Attachment must be JPG, PNG, WebP, or PDF up to 2 MB.' });
         }
       }
     }
+
+    if (errors.length) {
+      errors.forEach(function (err) { markInvalid(err.field); });
+      const summary = errors.length > 1
+        ? errors[0].msg + ' (' + errors.length + ' fields need attention.)'
+        : errors[0].msg;
+      showError(summary, errors[0].field);
+      return false;
+    }
     return true;
+  }
+
+  function renderReview() {
+    const agencyText = form.elements.agency_id.value ? (form.elements.agency_id.selectedOptions[0]?.text || '—') : '—';
+    const regionText = form.elements.region_id.value ? (form.elements.region_id.selectedOptions[0]?.text || '—') : '—';
+    const items = [
+      ['Name', form.elements.name.value.trim() || '—'],
+      ['Sponsor Agent', agencyText],
+      ['Licence / ID', form.elements.license_number.value.trim() || '—'],
+      ['Verification', form.elements.verification.value || '—'],
+      ['Region', regionText],
+      ['Contact', form.elements.contact.value.trim() || '—'],
+      ['Email', form.elements.email.value.trim().toLowerCase() || '—']
+    ];
+    $('#wizardReview').html(items.map(function (pair) {
+      return '<div><small>' + esc(pair[0]) + '</small><b>' + esc(pair[1]) + '</b></div>';
+    }).join(''));
   }
 
   function setStep(nextStep) {
@@ -347,51 +404,68 @@ $(function () {
     $('#wizardPrev').prop('hidden', step === 0);
     $('#wizardNext').prop('hidden', step === 2);
     $('#wizardSave').prop('hidden', step !== 2);
-
-    if (step === 2) {
-      const items = [
-        ['Name', form.elements.name.value.trim() || '—'],
-        ['Sponsor Agent', form.elements.agency_id.selectedOptions[0]?.text || '—'],
-        ['Licence / ID', form.elements.license_number.value.trim() || '—'],
-        ['Region', form.elements.region_id.selectedOptions[0]?.text || '—'],
-        ['Contact', normaliseTzPhone(form.elements.contact.value)],
-        ['Email', form.elements.email.value.trim().toLowerCase() || '—'],
-      ];
-      $('#wizardReview').html(items.map(function (p) {
-        return '<div><small>' + $('<div>').text(p[0]).html() + '</small><b>' + $('<div>').text(p[1]).html() + '</b></div>';
-      }).join(''));
-    }
+    if (step === 2) renderReview();
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
   $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
-  $(form).on('input change', clearError);
+  $(form).on('input change', 'input, select, textarea', function () {
+    clearFieldInvalid(this);
+    if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');
+  });
 
   $(form).on('submit', function (e) {
     e.preventDefault();
     if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
 
-    /* Payload aligned to POST /api/v1/driver-applications (FormData) */
+    const $btn = $('#wizardSave').prop('disabled', true);
     const fd = new FormData();
-    fd.append('agency_id', form.elements.agency_id.value);
+    if (isEdit) fd.append('_method', 'PATCH');
     fd.append('name', form.elements.name.value.trim());
+    if (!isEdit) fd.append('agency_id', form.elements.agency_id.value);
     fd.append('email', form.elements.email.value.trim().toLowerCase());
-    fd.append('contact', normaliseTzPhone(form.elements.contact.value));
+    fd.append('contact', form.elements.contact.value.trim());
+    fd.append('region_id', form.elements.region_id.value);
     fd.append('license_number', form.elements.license_number.value.trim());
-    if (form.elements.region_id.value) fd.append('region_id', form.elements.region_id.value);
+    if (form.elements.identityType.value) fd.append('identityType', form.elements.identityType.value);
+    if (form.elements.licenceClass.value.trim()) fd.append('licenceClass', form.elements.licenceClass.value.trim());
+    if (form.elements.license_expires_at.value) fd.append('license_expires_at', form.elements.license_expires_at.value);
+    if (form.elements.verification.value) fd.append('verification', form.elements.verification.value);
+    if (form.elements.operatingUse.value) fd.append('operatingUse', form.elements.operatingUse.value);
+    if (form.elements.operatorPermit.value.trim()) fd.append('operatorPermit', form.elements.operatorPermit.value.trim());
+    if (form.elements.permitExpiry.value) fd.append('permitExpiry', form.elements.permitExpiry.value);
+    if (form.elements.district.value) fd.append('district', form.elements.district.value);
+    if (form.elements.ward.value.trim()) fd.append('ward', form.elements.ward.value.trim());
     if (form.elements.address.value.trim()) fd.append('address', form.elements.address.value.trim());
     if (form.elements.date_of_birth.value) fd.append('date_of_birth', form.elements.date_of_birth.value);
     if (form.elements.gender.value) fd.append('gender', form.elements.gender.value);
     if (form.elements.emergency_contact_name.value.trim()) fd.append('emergency_contact_name', form.elements.emergency_contact_name.value.trim());
     if (form.elements.emergency_contact_phone.value.trim()) fd.append('emergency_contact_phone', form.elements.emergency_contact_phone.value.trim());
     if (form.elements.driving_since.value) fd.append('driving_since', form.elements.driving_since.value);
-    if (form.elements.license_expires_at.value) fd.append('license_expires_at', form.elements.license_expires_at.value);
+    if (form.elements.risk.value) fd.append('risk', form.elements.risk.value);
     if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
     if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
 
-    console.log('POST /api/v1/driver-applications payload:', Object.fromEntries(fd.entries()));
-    $msg.attr('class', 'notice success').text('Driver record validated & payload ready (static demo mode).');
-    $('#toast').text('Driver record validated.');
+    $.ajax({
+      url: apiBase + '/workspace/drivers' + (isEdit ? '/' + editId : ''),
+      method: 'POST',
+      data: fd,
+      processData: false,
+      contentType: false,
+      dataType: 'json',
+      headers: authHeaders
+    })
+      .done(function (res) {
+        KV.notify(res?.message || (isEdit ? 'Driver updated.' : 'Driver application submitted.'), 'success');
+        const nextUrl = isEdit
+          ? 'view.php?id=' + editId + '&recordType=' + encodeURIComponent(recordType)
+          : 'list.php';
+        setTimeout(function () { location.href = nextUrl; }, 900);
+      })
+      .fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not save driver record.'));
+      })
+      .always(function () { $btn.prop('disabled', false); });
   });
 
   setStep(0);
@@ -399,4 +473,3 @@ $(function () {
 </script>
 </body>
 </html>
-

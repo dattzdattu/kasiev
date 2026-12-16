@@ -6,37 +6,6 @@ $crumb       = 'Commercial';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/bike.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data */
-$invoices = [
-    [
-        'id'         => 1,
-        'code'       => 'INV-00000001',
-        'name'       => 'Fleet Supply Invoice Q1',
-        'orderCode'  => 'SO-00000001',
-        'agentName'  => 'Example Agency',
-        'region'     => 'Dar es Salaam',
-        'method'     => 'Bank Transfer',
-        'amount'     => 13700000,
-        'date'       => '2026-12-10',
-        'due'        => '2026-12-24',
-        'status'     => 'paid',
-    ],
-    [
-        'id'         => 2,
-        'code'       => 'INV-00000002',
-        'name'       => 'Four Vehicle Supply Invoice',
-        'orderCode'  => 'SO-00000002',
-        'agentName'  => 'Example Agency',
-        'region'     => 'Dar es Salaam',
-        'method'     => 'M-Pesa',
-        'amount'     => 6200000,
-        'date'       => '2026-12-12',
-        'due'        => '2026-12-26',
-        'status'     => 'sent',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -44,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="invoices-count"><?= count($invoices) ?></small></h3>
+    <h3>Records <small class="muted" id="invoices-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="invoiceFilterForm" onsubmit="return false;">
@@ -63,38 +32,32 @@ include '../../includes/workspace-start.php';
           <select id="filterStatus">
             <option value="">All statuses</option>
             <option value="draft" <?= $initialStatus === 'draft' ? 'selected' : '' ?>>Draft</option>
-            <option value="sent" <?= $initialStatus === 'sent' ? 'selected' : '' ?>>Sent</option>
+            <option value="issued" <?= $initialStatus === 'issued' ? 'selected' : '' ?>>Issued</option>
+            <option value="overdue" <?= $initialStatus === 'overdue' ? 'selected' : '' ?>>Overdue</option>
             <option value="paid" <?= $initialStatus === 'paid' ? 'selected' : '' ?>>Paid</option>
-            <option value="complete" <?= $initialStatus === 'complete' ? 'selected' : '' ?>>Completed</option>
+            <option value="cancelled" <?= $initialStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
           </select>
         </label>
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Method
           <select id="filterMethod">
-            <option value="">All types</option>
+            <option value="">All methods</option>
             <option value="Bank Transfer">Bank Transfer</option>
             <option value="M-Pesa">M-Pesa</option>
             <option value="Airtel Money">Airtel Money</option>
             <option value="Mixx by Yas">Mixx by Yas</option>
+            <option value="Cash">Cash</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -113,6 +76,7 @@ include '../../includes/workspace-start.php';
           <th>Name</th>
           <th>Sales order</th>
           <th>Agent application</th>
+          <th>Method</th>
           <th class="number-cell">Amount (TZS)</th>
           <th>Date</th>
           <th>Due date</th>
@@ -120,47 +84,94 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($invoices as $inv):
-          $badgeClass = $inv['status'] === 'draft' ? 'warn' : '';
-          $statusLabel = $inv['status'] === 'complete' ? 'Completed' : ucfirst($inv['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($inv['status']) ?>"
-            data-region="<?= htmlspecialchars($inv['region']) ?>"
-            data-method="<?= htmlspecialchars($inv['method']) ?>"
-            data-date="<?= htmlspecialchars($inv['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($inv['code'] . ' ' . $inv['name'] . ' ' . $inv['orderCode'] . ' ' . $inv['agentName'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($inv['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($inv['name']) ?></strong></td>
-            <td class="ref-cell"><?= htmlspecialchars($inv['orderCode']) ?></td>
-            <td><?= htmlspecialchars($inv['agentName']) ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $inv['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($inv['date']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($inv['due']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $inv['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $inv['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $inv['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $inv['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="invoicesBody">
+        <tr><td colspan="10" class="muted">Loading records...</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  let currentPage = 1;
+
+  function badgeClassFor(status) {
+    if (status === 'draft' || status === 'issued') return 'warn';
+    if (status === 'overdue' || status === 'cancelled') return 'fail';
+    return '';
+  }
+
+  function statusLabelFor(status) {
+    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  }
+
+  function loadFilters() {
+    $.ajax({
+      url: apiBase + '/regions',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', (res && res.data) || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
+  }
+
+  function renderRows(rows, meta) {
+    if (!rows.length) {
+      $('#invoicesBody').html('<tr><td colspan="10" class="muted">No records found.</td></tr>');
+      $('#invoices-count').text('0');
+      KV.renderPagination('#pagination', meta || { total: 0 });
+      return;
+    }
+
+    const html = rows.map(function (inv) {
+      const viewUrl = 'view.php?id=' + encodeURIComponent(inv.id);
+      const editUrl = 'new.php?id=' + encodeURIComponent(inv.id);
+      const invDate = inv.invoice_date ? KV.formatDate(inv.invoice_date) : '—';
+      const dueDate = inv.due_date ? KV.formatDate(inv.due_date) : '—';
+      const canEdit = ['draft', 'issued', 'overdue'].includes(inv.status);
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(inv.invoice_number || ('INV-' + inv.id)) + '</td>'
+        + '<td><strong class="record-name">' + esc(inv.name || '—') + '</strong></td>'
+        + '<td class="ref-cell">' + esc(inv.sales_order ? inv.sales_order.order_number : '—') + '</td>'
+        + '<td>' + esc(inv.agency ? inv.agency.name : '—') + '</td>'
+        + '<td>' + esc(inv.method || '—') + '</td>'
+        + '<td class="number-cell">TZS ' + esc(Number(inv.total_amount || 0).toLocaleString()) + '</td>'
+        + '<td class="date-cell">' + esc(invDate) + '</td>'
+        + '<td class="date-cell">' + esc(dueDate) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(inv.status) + '">' + esc(statusLabelFor(inv.status)) + '</span></td>'
+        + '<td class="actions">'
+        +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
+        +   (canEdit ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(inv.id) + '" title="Download PDF">PDF</button>'
+        + '</td>'
+        + '</tr>';
+    }).join('');
+
+    $('#invoicesBody').html(html);
+    $('#invoices-count').text(meta && meta.total != null ? meta.total : rows.length);
+    KV.renderPagination('#pagination', meta, function (p) {
+      currentPage = p;
+      loadInvoices();
+    });
+  }
+
+  function loadInvoices() {
+    const q = $('#filterSearch').val().trim();
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
-    const md = $('#filterMethod').val();
+    const mt = $('#filterMethod').val();
     const from = $('#filterFrom').val();
     const to = $('#filterTo').val();
 
@@ -170,42 +181,71 @@ $(function () {
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#invoicesTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!md || $tr.data('method') === md)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
-    const activeCount = [st, rg, md, from, to].filter(Boolean).length;
+    const activeCount = [st, rg, mt, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#invoices-count').text(visible);
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (mt) params.method = mt;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $('#invoicesBody').html('<tr><td colspan="10" class="muted">Loading records...</td></tr>');
+
+    $.ajax({
+      url: apiBase + '/admin/invoices',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+    }).fail(function (xhr) {
+      $('#invoicesBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load invoices.')) + '</td></tr>');
+      $('#invoices-count').text('0');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterMethod, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#invoiceFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterMethod, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#invoiceFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadInvoices(); });
+  $('#filterSearch').on('input', function () {
+    clearTimeout(loadInvoices._t);
+    loadInvoices._t = setTimeout(function () { currentPage = 1; loadInvoices(); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterMethod, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadInvoices(); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterMethod, #filterFrom, #filterTo').val('').trigger('change.select2');
+    if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+    if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+    currentPage = 1;
+    loadInvoices();
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/admin/invoices/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Could not download PDF');
+        return resp.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'invoice-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () {
+        KV.notify('Could not generate PDF.', 'warning');
+      });
+  });
+
+  loadFilters();
+  loadInvoices();
 });
 </script>
 </body>
 </html>
-
