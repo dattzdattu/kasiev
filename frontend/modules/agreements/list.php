@@ -6,53 +6,6 @@ $crumb       = 'Leasing';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person1.webp';
 $actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.leases) */
-$agreements = [
-    [
-        'id'          => 1,
-        'code'        => 'LEASE-TEST-001',
-        'name'        => 'Dattaraj · MM City E2 Lease',
-        'driverName'  => 'Dattaraj',
-        'agentName'   => 'Example Agency',
-        'vehicleName' => 'T123ABC · MM City E2',
-        'region'      => 'Dar es Salaam',
-        'plan'        => 'Custom',
-        'amount'      => 10000,
-        'installment' => 1000,
-        'date'        => '2026-12-08',
-        'status'      => 'active',
-    ],
-    [
-        'id'          => 2,
-        'code'        => 'LSE-2026-002',
-        'name'        => 'Hassan Mwinyi · MM Cargo E3',
-        'driverName'  => 'Hassan Mwinyi',
-        'agentName'   => 'Example Agency',
-        'vehicleName' => 'T3233ABC · MM Cargo E3',
-        'region'      => 'Arusha',
-        'plan'        => '24 months',
-        'amount'      => 5760000,
-        'installment' => 240000,
-        'date'        => '2026-12-12',
-        'status'      => 'approved',
-    ],
-    [
-        'id'          => 3,
-        'code'        => 'LSE-2026-003',
-        'name'        => 'Neema Juma · MM City E2',
-        'driverName'  => 'Neema Juma',
-        'agentName'   => 'Kilimanjaro EV Partners',
-        'vehicleName' => 'T 462 EVC · MM City E2',
-        'region'      => 'Kilimanjaro',
-        'plan'        => '12 months',
-        'amount'      => 3600000,
-        'installment' => 300000,
-        'date'        => '2026-12-14',
-        'status'      => 'draft',
-    ],
-];
-
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -60,7 +13,7 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="agreements-count"><?= count($agreements) ?></small></h3>
+    <h3>Records <small class="muted" id="agreements-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="agreementFilterForm" onsubmit="return false;">
@@ -87,19 +40,11 @@ include '../../includes/workspace-start.php';
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Plan
           <select id="filterPlan">
-            <option value="">All types</option>
+            <option value="">All plans</option>
             <option value="Lump-sum purchase">Lump-sum purchase</option>
             <option value="12 months">12 months</option>
             <option value="24 months">24 months</option>
@@ -108,10 +53,10 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -129,54 +74,99 @@ include '../../includes/workspace-start.php';
           <th>Code</th>
           <th>Name</th>
           <th>Driver</th>
-          <th>Agent</th>
           <th>Vehicle</th>
+          <th>Plan</th>
           <th class="number-cell">Amount (TZS)</th>
-          <th class="number-cell">Instalment (TZS)</th>
+          <th class="number-cell">Instalment</th>
           <th>Start date</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($agreements as $agreement):
-          $badgeClass = $agreement['status'] === 'draft' ? 'warn' : '';
-          $statusLabel = $agreement['status'] === 'complete' ? 'Completed' : ucfirst($agreement['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($agreement['status']) ?>"
-            data-region="<?= htmlspecialchars($agreement['region']) ?>"
-            data-plan="<?= htmlspecialchars($agreement['plan']) ?>"
-            data-date="<?= htmlspecialchars($agreement['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($agreement['code'] . ' ' . $agreement['name'] . ' ' . $agreement['driverName'] . ' ' . $agreement['agentName'] . ' ' . $agreement['vehicleName'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($agreement['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($agreement['name']) ?></strong></td>
-            <td><?= htmlspecialchars($agreement['driverName']) ?></td>
-            <td><?= htmlspecialchars($agreement['agentName']) ?></td>
-            <td><?= htmlspecialchars($agreement['vehicleName']) ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $agreement['amount']) ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $agreement['installment']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($agreement['date']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $agreement['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $agreement['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $agreement['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $agreement['id'] ?>&tab=schedule" title="Schedule">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="agreementsBody">
+        <tr><td colspan="10" class="muted">Loading records...</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  let currentPage = 1;
+
+  function badgeClassFor(status) {
+    if (status === 'draft' || status === 'approved') return 'warn';
+    return '';
+  }
+
+  function statusLabelFor(status) {
+    if (status === 'completed' || status === 'complete') return 'Completed';
+    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  }
+
+  function loadRegions() {
+    $.ajax({
+      url: apiBase + '/workspace/options',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
+  }
+
+  function renderRows(rows, meta) {
+    if (!rows.length) {
+      $('#agreementsBody').html('<tr><td colspan="10" class="muted">No records found.</td></tr>');
+      $('#agreements-count').text('0');
+      KV.renderPagination('#pagination', meta || { total: 0 });
+      return;
+    }
+
+    const html = rows.map(function (a) {
+      const viewUrl = 'view.php?id=' + encodeURIComponent(a.id);
+      const editUrl = 'new.php?id=' + encodeURIComponent(a.id);
+      const vehName = a.vehicle ? ((a.vehicle.registration_number || '') + (a.vehicle.model ? ' · ' + a.vehicle.model : '')) : '—';
+      const startStr = a.start_date ? KV.formatDate(a.start_date) : '—';
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(a.lease_number || ('LSE-' + a.id)) + '</td>'
+        + '<td><strong class="record-name">' + esc(a.name || '—') + '</strong></td>'
+        + '<td>' + esc(a.driver ? a.driver.name : '—') + '</td>'
+        + '<td>' + esc(vehName) + '</td>'
+        + '<td>' + esc(a.plan || '—') + '</td>'
+        + '<td class="number-cell">TZS ' + esc(Number(a.total_amount || 0).toLocaleString()) + '</td>'
+        + '<td class="number-cell">TZS ' + esc(Number(a.daily_installment || 0).toLocaleString()) + '</td>'
+        + '<td class="date-cell">' + esc(startStr) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(a.status) + '">' + esc(statusLabelFor(a.status)) + '</span></td>'
+        + '<td class="actions">'
+        +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
+        +   (a.status === 'active' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '">PDF</button>'
+        + '</td>'
+        + '</tr>';
+    }).join('');
+
+    $('#agreementsBody').html(html);
+    $('#agreements-count').text(meta && meta.total != null ? meta.total : rows.length);
+    KV.renderPagination('#pagination', meta, function (p) {
+      currentPage = p;
+      loadAgreements();
+    });
+  }
+
+  function loadAgreements() {
+    const q = $('#filterSearch').val().trim();
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
     const pl = $('#filterPlan').val();
@@ -189,42 +179,71 @@ $(function () {
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#agreementsTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!pl || $tr.data('plan') === pl)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
     const activeCount = [st, rg, pl, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#agreements-count').text(visible);
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (pl) params.plan = pl;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $('#agreementsBody').html('<tr><td colspan="10" class="muted">Loading records...</td></tr>');
+
+    $.ajax({
+      url: apiBase + '/workspace/agreements',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+    }).fail(function (xhr) {
+      $('#agreementsBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load agreements.')) + '</td></tr>');
+      $('#agreements-count').text('0');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterPlan, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#agreementFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterPlan, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#agreementFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadAgreements(); });
+  $('#filterSearch').on('input', function () {
+    clearTimeout(loadAgreements._t);
+    loadAgreements._t = setTimeout(function () { currentPage = 1; loadAgreements(); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterPlan, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadAgreements(); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterPlan, #filterFrom, #filterTo').val('').trigger('change.select2');
+    if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
+    if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+    currentPage = 1;
+    loadAgreements();
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/workspace/agreements/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Could not download PDF');
+        return resp.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'agreement-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () {
+        KV.notify('Could not generate PDF.', 'warning');
+      });
+  });
+
+  loadRegions();
+  loadAgreements();
 });
 </script>
 </body>
 </html>
-

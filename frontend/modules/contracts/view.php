@@ -1,39 +1,13 @@
 <?php
 $base       = '../../';
-$contractId = isset($_GET['id']) ? (int) $_GET['id'] : 1;
+$contractId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab  = $_GET['tab'] ?? 'overview';
 $activePage = 'contracts';
 $crumb      = 'Leasing';
-
-$contracts = [
-    1 => [
-        'id'        => 1,
-        'code'      => 'CTR-001',
-        'name'      => 'Example Agency Master Contract',
-        'agentName' => 'Example Agency (AGT-002)',
-        'version'   => 'v1.0',
-        'date'      => '2026-12-10',
-        'due'       => '2027-12-09',
-        'status'    => 'approved',
-        'notes'     => 'Signed master agency agreement.',
-        'attachments' => [
-            ['name' => 'Signed ENERSCI-Agent Contract v1.0.pdf', 'file' => '#'],
-        ],
-        'audit'     => [
-            ['date' => '2026-12-10 02:15', 'actor' => 'Enersci', 'action' => 'contract.approved', 'before' => 'In review', 'after' => 'Approved', 'notes' => 'Signed PDF verified'],
-        ],
-    ],
-];
-
-$contractRecord = $contracts[$contractId] ?? $contracts[1];
-$title          = $contractRecord['name'];
+$title      = 'Contract details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $contractRecord['id'] . '">Edit</a>';
-
-$flow = ['draft', 'review', 'approved'];
-$flowLabels = ['draft' => 'Draft', 'review' => 'In review', 'approved' => 'Approved'];
-$currentIdx = array_search($contractRecord['status'], $flow, true);
+    . ($contractId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $contractId . '" hidden>Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -41,10 +15,8 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($contractRecord['code']) ?></strong> ·
-      <span class="badge <?= $contractRecord['status'] === 'review' ? 'warn' : '' ?>" id="recordStatusBadge">
-        <?= htmlspecialchars($flowLabels[$contractRecord['status']] ?? ucfirst($contractRecord['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
@@ -58,33 +30,19 @@ include '../../includes/workspace-start.php';
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Name</dt><dd><?= htmlspecialchars($contractRecord['name']) ?></dd></div>
-        <div><dt>Agent application</dt><dd><?= htmlspecialchars($contractRecord['agentName']) ?></dd></div>
-        <div><dt>Version</dt><dd><?= htmlspecialchars($contractRecord['version']) ?></dd></div>
-        <div><dt>Date</dt><dd><?= htmlspecialchars($contractRecord['date']) ?></dd></div>
-        <div><dt>Due date</dt><dd><?= htmlspecialchars($contractRecord['due']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
-    <?php if (!empty($contractRecord['notes'])): ?>
-      <section class="record-section" style="margin-top:18px;">
-        <h2>Notes / Reason</h2>
-        <p class="record-notes"><?= htmlspecialchars($contractRecord['notes']) ?></p>
-      </section>
-    <?php endif; ?>
+    <section class="record-section" style="margin-top:18px;" id="notesSection" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
+    </section>
   </div>
 
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
     <h3>Attachment</h3>
-    <div class="doc-list">
-      <?php if (!empty($contractRecord['attachments'])): ?>
-        <?php foreach ($contractRecord['attachments'] as $doc): ?>
-          <a href="<?= htmlspecialchars($doc['file']) ?>" onclick="return false;">⌑ &nbsp; <?= htmlspecialchars($doc['name']) ?> <span>⇩</span></a>
-        <?php endforeach; ?>
-      <?php else: ?>
-        <p class="muted">No attachments</p>
-      <?php endif; ?>
+    <div class="doc-list" id="attachmentList">
+      <p class="muted">No attachments</p>
     </div>
   </div>
 
@@ -92,21 +50,9 @@ include '../../includes/workspace-start.php';
     <section class="decision-panel">
       <div class="decision-heading">
         <h2 tabindex="-1">Record progress</h2>
-        <div class="decision-actions">
-          <?php if ($contractRecord['status'] === 'draft'): ?>
-            <button type="button" class="light-action decision-primary" data-action="review">Submit for review</button>
-          <?php elseif ($contractRecord['status'] === 'review'): ?>
-            <button type="button" class="light-action decision-primary" data-action="approved">Approve</button>
-          <?php endif; ?>
-        </div>
+        <div class="decision-actions" id="decisionActions"></div>
       </div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $contractRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
       <p id="transitionMessage" role="alert"></p>
     </section>
   </div>
@@ -115,17 +61,8 @@ include '../../includes/workspace-start.php';
     <div class="tablebox">
       <table>
         <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($contractRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
+        <tbody id="auditBody">
+          <tr><td colspan="6" class="muted">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -135,6 +72,106 @@ include '../../includes/workspace-start.php';
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const contractId = <?= (int) $contractId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const $msg = $('#transitionMessage');
+
+  function fact(label, val) {
+    return '<div><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function renderRecord(c) {
+    const status = c.status || 'draft';
+    const badgeCls = (status === 'draft' || status === 'review') ? 'warn' : '';
+    const statusTxt = status === 'review' ? 'In review' : (status.charAt(0).toUpperCase() + status.slice(1));
+
+    $('.ops-heading h1').text(c.name || c.code || ('Contract #' + c.id));
+    document.title = (c.name || c.code) + ' · KasiEV';
+    $('#recordCode').text(c.code || ('CTR-' + c.id));
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
+    $('#editBtn').prop('hidden', !['draft', 'review'].includes(status));
+
+    const agentName = c.agent_application ? (c.agent_application.agency_name || c.agent_application.name) : '';
+    $('#coreFacts').html([
+      fact('Name', c.name),
+      fact('Agent application', agentName),
+      fact('Version', c.version),
+      fact('Date', c.date ? KV.formatDate(String(c.date).slice(0, 10)) : ''),
+      fact('Due date', c.due ? KV.formatDate(String(c.due).slice(0, 10)) : '')
+    ].join(''));
+
+    if (c.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(c.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (c.attachment && c.attachment.available) {
+      $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(c.attachment.name || 'Attachment') + ' <span>⇩</span></a>');
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(c.attachment.download_url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = c.attachment.name || 'contract-attachment';
+            a.click();
+            URL.revokeObjectURL(objUrl);
+          });
+      });
+    } else {
+      $('#attachmentList').html('<p class="muted">No attachments</p>');
+    }
+
+    const flow = ['draft', 'review', 'approved'];
+    const labels = { draft: 'Draft', review: 'In review', approved: 'Approved' };
+    const idx = flow.indexOf(status);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+
+    let btns = '';
+    if (status === 'draft') btns = '<button type="button" class="light-action decision-primary" data-action="review">Submit for review</button>';
+    else if (status === 'review') btns = '<button type="button" class="light-action decision-primary" data-action="approved">Approve</button>';
+    $('#decisionActions').html(btns);
+
+    const audit = c.audit || [];
+    $('#auditBody').html(audit.length
+      ? audit.map(function (ev) {
+          return '<tr>'
+            + '<td class="audit-cell">' + esc(ev.date ? String(ev.date).slice(0, 16) : '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.actor || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.action || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.before || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.after || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(ev.notes || '—') + '</td>'
+            + '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" class="muted">No audit events.</td></tr>');
+  }
+
+  function loadRecord() {
+    if (!contractId) return;
+    $.ajax({
+      url: apiBase + '/workspace/contracts/' + contractId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load contract.'), 'warning');
+    });
+  }
+
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
     $('[role="tab"]').removeClass('current');
@@ -143,13 +180,26 @@ $(function () {
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
 
-  $('[data-action]').on('click', function () {
-    const nextState = this.dataset.action;
-    $('#recordStatusBadge').attr('class', 'badge').text(nextState === 'approved' ? 'Approved' : 'In review');
-    $('#transitionMessage').attr('class', 'notice success').text('Contract status updated (static demo mode).');
+  $(document).on('click', '[data-action]', function () {
+    const action = this.dataset.action;
+    $msg.attr('class', '').text('');
+    $.ajax({
+      url: apiBase + '/workspace/contracts/' + contractId + '/status',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ action: action })
+    }).done(function (res) {
+      KV.notify(res?.message || 'Contract status updated.', 'success');
+      loadRecord();
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update contract status.'));
+    });
   });
+
+  loadRecord();
 });
 </script>
 </body>
 </html>
-
