@@ -37,9 +37,9 @@ include '../../includes/workspace-start.php';
           <input type="text" name="lease_number" maxlength="80" required placeholder="Enter lease number" <?= $isEdit ? 'readonly' : '' ?>>
         </label>
 
-        <label id="agencyField">Agent application *
+        <label id="agencyField">Agency *
           <select name="agency_id" id="agencySelect" required <?= $isEdit ? 'disabled' : '' ?>>
-            <option value="">Select agent application</option>
+            <option value="">Select agency</option>
           </select>
         </label>
 

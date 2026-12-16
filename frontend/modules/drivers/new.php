@@ -421,8 +421,9 @@ $(function () {
     const $btn = $('#wizardSave').prop('disabled', true);
     const fd = new FormData();
     if (isEdit) fd.append('_method', 'PATCH');
+    const agencyId = form.elements.agency_id.value;
     fd.append('name', form.elements.name.value.trim());
-    if (!isEdit) fd.append('agency_id', form.elements.agency_id.value);
+    if (!isEdit && agencyId) fd.append('agency_id', agencyId);
     fd.append('email', form.elements.email.value.trim().toLowerCase());
     fd.append('contact', form.elements.contact.value.trim());
     fd.append('region_id', form.elements.region_id.value);
@@ -456,7 +457,7 @@ $(function () {
       headers: authHeaders
     })
       .done(function (res) {
-        KV.notify(res?.message || (isEdit ? 'Driver updated.' : 'Driver application submitted.'), 'success');
+        KV.notify(res?.message || (isEdit ? 'Driver updated.' : 'Driver record submitted for review.'), 'success');
         const nextUrl = isEdit
           ? 'view.php?id=' + editId + '&recordType=' + encodeURIComponent(recordType)
           : 'list.php';

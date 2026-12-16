@@ -83,8 +83,18 @@ $(function () {
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const esc = KV.escapeHtml;
   const $msg = $('#transitionMessage');
-  const roleSlug = ((KV.getUser() || {}).roleSlug || '');
-  const isSuperadmin = roleSlug === 'superadmin';
+  const regionsById = {};
+
+  $.ajax({
+    url: apiBase + '/regions',
+    method: 'GET',
+    dataType: 'json',
+    headers: { Accept: 'application/json' }
+  }).done(function (res) {
+    (res?.data || []).forEach(function (r) { regionsById[String(r.id)] = r.name; });
+  }).always(function () {
+    loadRecord();
+  });
 
   function fact(label, val, isLong) {
     return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
@@ -96,8 +106,8 @@ $(function () {
     const code = isApp ? ('DRV-APP-' + raw.id) : (raw.driver_number || ('DRV-' + raw.id));
     const status = raw.status || 'active';
     const normStatus = status === 'active' ? 'approved' : status;
-    const badgeCls = (normStatus === 'review' || normStatus === 'draft') ? 'warn' : (normStatus === 'rejected' ? 'fail' : '');
-    const statusTxt = normStatus === 'review' ? 'In review' : (normStatus.charAt(0).toUpperCase() + normStatus.slice(1));
+    const badgeCls = (normStatus === 'review' || normStatus === 'draft' || normStatus === 'invited') ? 'warn' : (normStatus === 'rejected' ? 'fail' : '');
+    const statusTxt = normStatus === 'review' ? 'In review' : (normStatus === 'invited' ? 'Invited' : (normStatus.charAt(0).toUpperCase() + normStatus.slice(1)));
 
     $('.ops-heading h1').text(d.name || code);
     document.title = (d.name || code) + ' · KasiEV';
@@ -119,7 +129,7 @@ $(function () {
     ].join(''));
 
     $('#extraFacts').html([
-      fact('Region', isApp ? '' : (d.region ? d.region.name : '')),
+      fact('Region', isApp ? (d.region_id ? (regionsById[String(d.region_id)] || '') : '') : (d.region ? d.region.name : '')),
       fact('District', d.district),
       fact('Ward', d.ward),
       fact('Address', d.address, true),
@@ -160,8 +170,8 @@ $(function () {
       $('#attachmentList').html('<p class="muted">No attachments</p>');
     }
 
-    const flow = ['draft', 'review', 'approved'];
-    const labels = { draft: 'Draft', review: 'In review', approved: 'Approved' };
+    const flow = normStatus === 'invited' ? ['invited', 'approved'] : ['draft', 'review', 'approved'];
+    const labels = { draft: 'Draft', invited: 'Invited (awaiting claim)', review: 'In review', approved: 'Approved' };
     const idx = flow.indexOf(normStatus);
     $('#recordProgress').html(flow.map(function (s, i) {
       const cls = normStatus === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
@@ -173,10 +183,16 @@ $(function () {
       btns = '<button type="button" class="light-action decision-primary" data-action="approve">Approve</button>'
            + '<button type="button" class="light-action" data-action="reject">Reject</button>';
       $('#decision-inline').removeAttr('hidden');
+    } else if (isApp && (normStatus === 'draft' || normStatus === 'rejected')) {
+      btns = '<button type="button" class="light-action decision-primary" data-action="review">Submit for review</button>';
+      $('#decision-inline').attr('hidden', true);
     } else {
       $('#decision-inline').attr('hidden', true);
     }
     $('#decisionActions').html(btns);
+    if (isApp && normStatus === 'invited' && !$msg.text()) {
+      $msg.attr('class', 'notice').text('Invitation sent. Waiting for the driver to claim their enrollment code.');
+    }
   }
 
   function loadRecord() {
@@ -214,27 +230,32 @@ $(function () {
       return;
     }
 
-    const prefix = isSuperadmin ? '/admin/driver-applications/' : '/agency/driver-applications/';
     $.ajax({
-      url: apiBase + prefix + driverId + '/' + action,
+      url: apiBase + '/workspace/drivers/' + driverId + '/status',
       method: 'POST',
       contentType: 'application/json',
       dataType: 'json',
       headers: authHeaders,
-      data: JSON.stringify(action === 'reject' ? { review_note: note } : {})
+      data: JSON.stringify(note ? { action: action, note: note, review_note: note } : { action: action })
     }).done(function (res) {
       KV.notify(res?.message || 'Driver application updated.', 'success');
-      if (action === 'approve' && res?.data?.driver_id) {
-        location.href = 'view.php?id=' + res.data.driver_id + '&recordType=driver';
-      } else {
-        loadRecord();
+      if (action === 'approve' && res && res.enrollment_code) {
+        const code = String(res.enrollment_code);
+        $msg.attr('class', 'notice').html(
+          '<strong>Application approved.</strong> Share this one-time enrollment code with the driver so they can claim their account:<br>'
+          + '<code style="display:inline-block;margin:8px 8px 0 0;word-break:break-all;">' + esc(code) + '</code>'
+          + '<button type="button" class="light-action" id="copyApprovalCodeBtn">Copy code</button>'
+        );
+        $('#copyApprovalCodeBtn').on('click', function () {
+          navigator.clipboard?.writeText(code);
+          KV.notify('Enrollment code copied.', 'success');
+        });
       }
+      loadRecord();
     }).fail(function (xhr) {
       $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update application.'));
     });
   });
-
-  loadRecord();
 });
 </script>
 </body>

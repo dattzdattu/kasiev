@@ -169,8 +169,8 @@ $(function () {
       $('#attachmentList').html('<p class="muted">No attachments</p>');
     }
 
-    const flow = ['draft', 'approved', 'active', 'complete'];
-    const labels = { draft: 'Draft', approved: 'Approved', active: 'Active', complete: 'Completed' };
+    const flow = ['draft', 'active', 'complete'];
+    const labels = { draft: 'Draft', active: 'Active', complete: 'Completed' };
     const idx = flow.indexOf(normStatus);
     $('#recordProgress').html(flow.map(function (s, i) {
       const cls = normStatus === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
@@ -178,7 +178,9 @@ $(function () {
     }).join(''));
 
     let btns = '';
-    if (normStatus === 'active') {
+    if (normStatus === 'draft') {
+      btns = '<button type="button" class="light-action decision-primary" data-action="active">Activate agreement</button>';
+    } else if (normStatus === 'active') {
       btns = '<button type="button" class="light-action decision-primary" data-action="complete">Complete agreement</button>';
     }
     $('#decisionActions').html(btns);
