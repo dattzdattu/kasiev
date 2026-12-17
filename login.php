@@ -51,7 +51,7 @@ include 'frontend/includes/header.php';
         <nav class="access-links" aria-label="Usajili">
             <button type="button" class="inline" data-act="go" data-route="#" title="">← Mwanzo</button>
             <button type="button" class="inline" data-act="go" data-route="#apply" title="">Omba kuwa wakala</button>
-            <button type="button" class="inline" data-act="go" data-route="#driver-apply" title="">Sajili dereva</button>
+            <a class="inline" href="driver-apply.php" style="color:#fff;text-decoration:none;">Sajili dereva</a>
         </nav>
     </main>
 </div>

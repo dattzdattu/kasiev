@@ -34,7 +34,7 @@ include 'frontend/includes/header.php';
 </h1>
 <p>KasiEV inaunganisha mauzo ya ENERSCI, ukodishaji wa magari kwa madereva, makusanyo na usimamizi wa magari katika mfumo mmoja.</p>
 <div class="row">
-<button type="button" class="ghost" data-act="go" data-route="#driver-apply" title="">Sajili dereva</button>
+<a class="ghost" href="driver-apply.php" style="display:inline-flex;align-items:center;text-decoration:none;">Sajili dereva</a>
 <button type="button" class="mint" data-act="go" data-route="#login" title="">Ingia →</button>
 <button type="button" class="ghost" data-act="go" data-route="#apply" title="">Omba kuwa wakala</button>
 </div>

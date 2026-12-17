@@ -241,17 +241,24 @@ $(function () {
       KV.notify(res?.message || 'Driver application updated.', 'success');
       if (action === 'approve' && res && res.enrollment_code) {
         const code = String(res.enrollment_code);
+        const siteBase = (KV.config && KV.config.siteUrl) ? String(KV.config.siteUrl).replace(/\/+$/, '') : (location.origin + '/kasiev');
+        const enrollUrl = siteBase + '/driver-enrollment.php?code=' + encodeURIComponent(code);
         const instructions = res.email_sent
-          ? 'The approval email was sent. If the driver cannot find it, share this one-time enrollment code with them:'
-          : 'The approval email could not be sent. Share this one-time enrollment code with the driver:';
+          ? 'The approval email was sent. If the driver cannot find it, share this one-time enrollment code or link with them:'
+          : 'The approval email could not be sent. Share this one-time enrollment code or link with the driver:';
         $msg.attr('class', 'notice').html(
           '<strong>Application approved.</strong> ' + instructions + '<br>'
           + '<code style="display:inline-block;margin:8px 8px 0 0;word-break:break-all;">' + esc(code) + '</code>'
-          + '<button type="button" class="light-action" id="copyApprovalCodeBtn">Copy code</button>'
+          + '<button type="button" class="light-action" id="copyApprovalCodeBtn">Copy code</button> '
+          + '<button type="button" class="light-action" id="copyEnrollmentLinkBtn">Copy enrollment link</button>'
         );
         $('#copyApprovalCodeBtn').on('click', function () {
           navigator.clipboard?.writeText(code);
           KV.notify('Enrollment code copied.', 'success');
+        });
+        $('#copyEnrollmentLinkBtn').on('click', function () {
+          navigator.clipboard?.writeText(enrollUrl);
+          KV.notify('Enrollment link copied.', 'success');
         });
       }
       loadRecord();
