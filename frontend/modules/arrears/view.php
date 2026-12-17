@@ -1,40 +1,13 @@
 <?php
 $base       = '../../';
-$arrearsId  = isset($_GET['id']) ? (int) $_GET['id'] : 1;
+$arrearsId  = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab  = $_GET['tab'] ?? 'overview';
 $activePage = 'arrears';
 $crumb      = 'Finance';
-
-$arrears = [
-    1 => [
-        'id'          => 1,
-        'code'        => 'ARR-001',
-        'name'        => 'Dattaraj · Overdue Instalments',
-        'leaseCode'   => 'LEASE-TEST-001',
-        'amount'      => 2000,
-        'due'         => '2026-12-11',
-        'contact'     => '+255700123456',
-        'priority'    => 'High',
-        'reminder'    => 'SMS / Call',
-        'nextContact' => '2026-12-15',
-        'reason'      => 'Missed 2 daily instalments.',
-        'status'      => 'assigned',
-        'notes'       => 'Assigned to Collection Agent for follow-up.',
-        'audit'       => [
-            ['date' => '2026-12-12 09:30', 'actor' => 'Agent Manager', 'action' => 'arrears.assigned', 'before' => 'Open', 'after' => 'Assigned', 'notes' => 'Assigned to Test Collection Agent'],
-        ],
-    ],
-];
-
-$arrearsRecord = $arrears[$arrearsId] ?? $arrears[1];
-$title         = $arrearsRecord['name'];
+$title      = 'Arrears details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $arrearsRecord['id'] . '">Edit</a>';
-
-$flow = ['open', 'assigned', 'complete'];
-$flowLabels = ['open' => 'Open', 'assigned' => 'Assigned', 'complete' => 'Completed'];
-$currentIdx = array_search($arrearsRecord['status'], $flow, true);
+    . ($arrearsId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $arrearsId . '" hidden>Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -42,10 +15,8 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($arrearsRecord['code']) ?></strong> ·
-      <span class="badge <?= in_array($arrearsRecord['status'], ['open', 'assigned'], true) ? 'warn' : '' ?>" id="recordStatusBadge">
-        <?= htmlspecialchars($flowLabels[$arrearsRecord['status']] ?? ucfirst($arrearsRecord['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
@@ -53,83 +24,145 @@ include '../../includes/workspace-start.php';
     <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
     <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
     <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
   </div>
 
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Lease agreement</dt><dd><?= htmlspecialchars($arrearsRecord['leaseCode']) ?></dd></div>
-        <div><dt>Amount (TZS)</dt><dd>TZS <?= number_format((float) $arrearsRecord['amount']) ?></dd></div>
-        <div><dt>Due date</dt><dd><?= htmlspecialchars($arrearsRecord['due']) ?></dd></div>
-        <div><dt>Contact</dt><dd><?= htmlspecialchars($arrearsRecord['contact']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:18px;">
       <h2>Terms and additional details</h2>
-      <dl class="record-facts">
-        <div><dt>Priority</dt><dd><?= htmlspecialchars($arrearsRecord['priority']) ?></dd></div>
-        <div><dt>Reminder channel</dt><dd><?= htmlspecialchars($arrearsRecord['reminder']) ?></dd></div>
-        <div><dt>Next contact</dt><dd><?= htmlspecialchars($arrearsRecord['nextContact']) ?></dd></div>
-        <div><dt>Reason</dt><dd><?= htmlspecialchars($arrearsRecord['reason']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="extraFacts"></dl>
+    </section>
+
+    <section class="record-section" id="notesSection" style="margin-top:18px;" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
     </section>
   </div>
 
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
     <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <div class="doc-list" id="attachmentList"><p class="muted">No attachments</p></div>
   </div>
 
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading">
         <h2 tabindex="-1">Record progress</h2>
-        <div class="decision-actions">
-          <?php if ($arrearsRecord['status'] === 'open'): ?>
-            <button type="button" class="light-action decision-primary" data-action="assigned">Assign collector</button>
-          <?php elseif ($arrearsRecord['status'] === 'assigned'): ?>
-            <button type="button" class="light-action decision-primary" data-action="complete">Mark completed</button>
-          <?php endif; ?>
-        </div>
+        <div class="decision-actions" id="decisionActions"></div>
       </div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $arrearsRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+
+      <ol class="record-progress" id="recordProgress"></ol>
       <p id="transitionMessage" role="alert"></p>
     </section>
-  </div>
-
-  <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
-    <div class="tablebox">
-      <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($arrearsRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
   </div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const arrearsId = <?= (int) $arrearsId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const $msg = $('#transitionMessage');
+  let leaseMap = {};
+
+  function fact(label, val, isLong) {
+    return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function renderRecord(a) {
+    const st = String(a.status || 'open').toLowerCase();
+    const badgeCls = st === 'complete' ? '' : 'warn';
+    const stLabel = st === 'complete' ? 'Completed' : (st.charAt(0).toUpperCase() + st.slice(1));
+    const code = 'ARR-' + String(a.id).padStart(4, '0');
+    const leaseTxt = leaseMap[String(a.lease_id)] || (a.lease_id ? ('#' + a.lease_id) : '');
+
+    $('.ops-heading h1').text(a.name || code);
+    document.title = (a.name || code) + ' · KasiEV';
+    $('#recordCode').text(code);
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(stLabel);
+    $('#editBtn').prop('hidden', st === 'complete');
+
+    $('#coreFacts').html([
+      fact('Name', a.name),
+      fact('Lease agreement', leaseTxt),
+      fact('Amount (TZS)', a.amount != null ? ('TZS ' + Number(a.amount).toLocaleString()) : ''),
+      fact('Due date', a.due_date ? KV.formatDate(String(a.due_date).slice(0, 10)) : ''),
+      fact('Contact', a.contact)
+    ].join(''));
+
+    $('#extraFacts').html([
+      fact('Priority', a.priority || 'Medium'),
+      fact('Reminder channel', a.reminder),
+      fact('Next contact', a.next_contact ? KV.formatDate(String(a.next_contact).slice(0, 10)) : ''),
+      fact('Reason', a.reason, true)
+    ].join(''));
+
+    if (a.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(a.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (a.attachment && a.attachment.available) {
+      $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(a.attachment.name || 'Attachment') + ' <span>⇩</span></a>');
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(a.attachment.download_url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (resp) { return resp.blob(); })
+          .then(function (blob) {
+            const url = URL.createObjectURL(blob);
+            const aEl = document.createElement('a');
+            aEl.href = url;
+            aEl.download = a.attachment.name || 'arrears-attachment';
+            aEl.click();
+            URL.revokeObjectURL(url);
+          });
+      });
+    } else {
+      $('#attachmentList').html('<p class="muted">No attachments</p>');
+    }
+
+    const flow = ['open', 'assigned', 'complete'];
+    const labels = { open: 'Open', assigned: 'Assigned', complete: 'Completed' };
+    const idx = flow.indexOf(st);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = st === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+
+    let btns = '';
+    if (st === 'open') {
+      btns = '<button type="button" class="light-action decision-primary" data-action="assigned">Assign follow-up</button>'
+           + '<button type="button" class="light-action" data-action="complete">Mark complete</button>';
+    } else if (st === 'assigned') {
+      btns = '<button type="button" class="light-action decision-primary" data-action="complete">Mark complete</button>';
+    }
+    $('#decisionActions').html(btns);
+  }
+
+  function loadRecord() {
+    if (!arrearsId) return;
+    $.ajax({
+      url: apiBase + '/workspace/arrears/' + arrearsId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load arrears record.'), 'warning');
+    });
+  }
+
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
     $('[role="tab"]').removeClass('current');
@@ -138,15 +171,38 @@ $(function () {
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
 
-  $('[data-action]').on('click', function () {
-    const nextState = this.dataset.action;
-    $('#recordStatusBadge')
-      .attr('class', 'badge ' + (nextState === 'assigned' ? 'warn' : ''))
-      .text(nextState === 'complete' ? 'Completed' : 'Assigned');
-    $('#transitionMessage').attr('class', 'notice success').text('Arrears case updated (static demo mode).');
+  $(document).on('click', '[data-action]', function () {
+    const action = this.dataset.action;
+    $msg.attr('class', '').text('');
+
+    $.ajax({
+      url: apiBase + '/workspace/arrears/' + arrearsId + '/status',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ action: action })
+    }).done(function (res) {
+      KV.notify(res?.message || 'Arrears status updated.', 'success');
+      loadRecord();
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update arrears status.'));
+    });
+  });
+
+  $.ajax({
+    url: apiBase + '/workspace/options',
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    (res?.data?.leases || []).forEach(function (l) {
+      leaseMap[String(l.id)] = l.lease_number;
+    });
+  }).always(function () {
+    loadRecord();
   });
 });
 </script>
 </body>
 </html>
-

@@ -1,41 +1,11 @@
 <?php
-$base        = '../../';
-$title       = 'Arrears and recovery';
-$activePage  = 'arrears';
-$crumb       = 'Finance';
-$isListing   = true;
-$bannerImage = $base . 'assets/images/person1.webp';
-$actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-$arrears = [
-    [
-        'id'          => 1,
-        'code'        => 'ARR-001',
-        'name'        => 'Dattaraj · Overdue Instalments',
-        'leaseCode'   => 'LEASE-TEST-001',
-        'contact'     => '+255700123456',
-        'region'      => 'Dar es Salaam',
-        'priority'    => 'High',
-        'amount'      => 2000,
-        'due'         => '2026-12-11',
-        'nextContact' => '2026-12-15',
-        'status'      => 'assigned',
-    ],
-    [
-        'id'          => 2,
-        'code'        => 'ARR-002',
-        'name'        => 'Hassan Mwinyi · Follow-up',
-        'leaseCode'   => 'LSE-2026-002',
-        'contact'     => '+255713456789',
-        'region'      => 'Arusha',
-        'priority'    => 'Medium',
-        'amount'      => 240000,
-        'due'         => '2026-12-13',
-        'nextContact' => '2026-12-16',
-        'status'      => 'open',
-    ],
-];
-
+$base          = '../../';
+$title         = 'Arrears and recovery';
+$activePage    = 'arrears';
+$crumb         = 'Finance';
+$isListing     = true;
+$bannerImage   = $base . 'assets/images/person1.webp';
+$actionsHtml   = '<a class="light-action" href="new.php">＋ Add record</a>';
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -43,13 +13,13 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="arrears-count"><?= count($arrears) ?></small></h3>
+    <h3>Records <small class="muted" id="arrears-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="arrearsFilterForm" onsubmit="return false;">
     <div class="filter-search">
       <label>Search name, ID or reference
-        <input type="search" id="filterSearch" placeholder="Search name, ID or reference">
+        <input type="search" id="filterSearch" placeholder="Search name or contact">
       </label>
       <button type="submit" class="light-action" id="filterApplySearch">Search</button>
       <button type="button" class="light-action" id="filterClearTop" hidden>Clear filters</button>
@@ -69,19 +39,11 @@ include '../../includes/workspace-start.php';
         <label>Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Priority
           <select id="filterPriority">
-            <option value="">All types</option>
+            <option value="">All priorities</option>
             <option value="Low">Low</option>
             <option value="Medium">Medium</option>
             <option value="High">High</option>
@@ -89,10 +51,10 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -114,98 +76,153 @@ include '../../includes/workspace-start.php';
           <th>Priority</th>
           <th class="number-cell">Amount (TZS)</th>
           <th>Due date</th>
-          <th>Next contact</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($arrears as $arr):
-          $badgeClass = in_array($arr['status'], ['open', 'assigned'], true) ? 'warn' : '';
-          $statusLabel = $arr['status'] === 'complete' ? 'Completed' : ucfirst($arr['status']);
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($arr['status']) ?>"
-            data-region="<?= htmlspecialchars($arr['region']) ?>"
-            data-priority="<?= htmlspecialchars($arr['priority']) ?>"
-            data-date="<?= htmlspecialchars($arr['due']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($arr['code'] . ' ' . $arr['name'] . ' ' . $arr['leaseCode'] . ' ' . $arr['contact'] . ' ' . $arr['priority'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($arr['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($arr['name']) ?></strong></td>
-            <td class="ref-cell"><?= htmlspecialchars($arr['leaseCode']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($arr['contact']) ?></td>
-            <td><?= htmlspecialchars($arr['priority']) ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $arr['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($arr['due']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($arr['nextContact']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $arr['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $arr['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $arr['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $arr['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="arrearsBody">
+        <tr><td colspan="9" class="muted">Loading arrears records...</td></tr>
       </tbody>
     </table>
   </div>
+
+  <div class="table-pagination" id="arrearsPagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
-    const st = $('#filterStatus').val();
-    const rg = $('#filterRegion').val();
-    const pr = $('#filterPriority').val();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  let currentPage = 1;
+  let leaseMap = {};
+
+  function renderRows(rows) {
+    if (!rows.length) {
+      $('#arrearsBody').html('<tr><td colspan="9" class="muted">No arrears records found.</td></tr>');
+      return;
+    }
+    const html = rows.map(function (a) {
+      const st = String(a.status || 'open').toLowerCase();
+      const badgeCls = st === 'complete' ? '' : 'warn';
+      const stLabel = st === 'complete' ? 'Completed' : (st.charAt(0).toUpperCase() + st.slice(1));
+      const code = 'ARR-' + String(a.id).padStart(4, '0');
+      const leaseCode = leaseMap[String(a.lease_id)] || (a.lease_id ? ('#' + a.lease_id) : '—');
+      const amtTxt = a.amount != null ? ('TZS ' + Number(a.amount).toLocaleString()) : '—';
+      const dueTxt = a.due_date ? KV.formatDate(String(a.due_date).slice(0, 10)) : '—';
+      const actions = '<a class="row-open" href="view.php?id=' + esc(a.id) + '">Open</a>'
+        + (st !== 'complete' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(a.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '" title="Download PDF">PDF</button>';
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(code) + '</td>'
+        + '<td><strong class="record-name">' + esc(a.name || '—') + '</strong></td>'
+        + '<td class="ref-cell">' + esc(leaseCode) + '</td>'
+        + '<td>' + esc(a.contact || '—') + '</td>'
+        + '<td>' + esc(a.priority || 'Medium') + '</td>'
+        + '<td class="number-cell">' + esc(amtTxt) + '</td>'
+        + '<td class="date-cell">' + esc(dueTxt) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(stLabel) + '</span></td>'
+        + '<td class="actions">' + actions + '</td>'
+        + '</tr>';
+    }).join('');
+    $('#arrearsBody').html(html);
+  }
+
+  function loadList(page) {
     const from = $('#filterFrom').val();
     const to = $('#filterTo').val();
-
     if (from && to && from > to) {
       $('#filterError').text('From date must be before To date.');
       return;
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#arrearsTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!pr || $tr.data('priority') === pr)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
+    const q = $('#filterSearch').val().trim();
+    const st = $('#filterStatus').val();
+    const rg = $('#filterRegion').val();
+    const pr = $('#filterPriority').val();
     const activeCount = [st, rg, pr, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#arrears-count').text(visible);
+
+    currentPage = page || 1;
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (pr) params.priority = pr;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $.ajax({
+      url: apiBase + '/workspace/arrears',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      const rows = res?.data || [];
+      const meta = res?.meta || { current_page: 1, last_page: 1, per_page: 10, total: rows.length };
+      $('#arrears-count').text(meta.total ?? rows.length);
+      renderRows(rows);
+      KV.renderPagination('#arrearsPagination', meta, loadList);
+    }).fail(function (xhr) {
+      $('#arrearsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load arrears records.')) + '</td></tr>');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterPriority, #filterFrom, #filterTo').val('');
-    applyFilters();
-  }
-
-  $('#arrearsFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterPriority, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $.ajax({
+    url: apiBase + '/workspace/options',
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    KV.fillSelect('#filterRegion', res?.data?.regions || [], {
+      placeholder: 'All regions',
+      value: function (r) { return r.name; },
+      label: function (r) { return r.name; }
+    });
+    (res?.data?.leases || []).forEach(function (l) {
+      leaseMap[String(l.id)] = l.lease_number;
+    });
+  }).always(function () {
+    loadList(1);
   });
 
-  applyFilters();
+  $('#arrearsFilterForm').on('submit', function (e) { e.preventDefault(); loadList(1); });
+  let searchTimer;
+  $('#filterSearch').on('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { loadList(1); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterPriority, #filterFrom, #filterTo').on('change', function () { loadList(1); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterPriority').val('').trigger('change.select2');
+    $('#filterFrom, #filterTo').val('');
+    loadList(1);
+  });
+
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/workspace/arrears/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('PDF download failed');
+        return r.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'arrears-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () { KV.notify('Could not download PDF.', 'warning'); });
+  });
 });
 </script>
 </body>
 </html>
-

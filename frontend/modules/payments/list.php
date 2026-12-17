@@ -89,7 +89,7 @@ include '../../includes/workspace-start.php';
     </table>
   </div>
 
-  <div class="pagination-bar" id="paymentsPagination"></div>
+  <div class="table-pagination" id="paymentsPagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>

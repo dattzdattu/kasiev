@@ -77,7 +77,7 @@ include '../../includes/workspace-start.php';
     </table>
   </div>
 
-  <div class="pagination-bar" id="installmentsPagination"></div>
+  <div class="table-pagination" id="installmentsPagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
