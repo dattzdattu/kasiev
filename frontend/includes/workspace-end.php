@@ -50,6 +50,13 @@
     $('#mobileMenu').on('click', function () {
       $('#ops-sidebar').toggleClass('open');
     });
+    $('#ops-sidebar details').on('toggle', function () {
+      if (!this.open) return;
+      const current = this;
+      $('#ops-sidebar details').each(function () {
+        if (this !== current && this.open) this.open = false;
+      });
+    });
 
     KV.initSelect2 = function (root) {
       if (!$.fn.select2) return;
