@@ -62,6 +62,7 @@ include '../../includes/workspace-start.php';
             <option value="mixx_by_yas">Mixx by Yas</option>
             <option value="bank_transfer">Bank Transfer</option>
             <option value="cash">Cash</option>
+            <option value="pesapal">Pesapal (online)</option>
           </select>
         </label>
 
@@ -238,7 +239,9 @@ $(function () {
   }
 
   if (isDriver) {
-    $('#guidanceText').text('Submit payment for all due instalments through today. Your agency will confirm it before instalments are marked paid.');
+    $('#channelSelect option').not('[value="pesapal"]').remove();
+    $('#channelSelect').val('pesapal').trigger('change.select2');
+    $('#guidanceText').text('Pay securely through Pesapal. Verified payments update your instalments automatically.');
     $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #currencyField, #payerField, #settledDateField, #notesField, #attachmentField').prop('hidden', true);
     $('#refReqMark').prop('hidden', true);
     form.elements.reference.required = false;
@@ -260,6 +263,7 @@ $(function () {
       }
     });
   } else {
+    $('#channelSelect option[value="pesapal"]').prop('hidden', true);
     if (!isEdit && presetAmount > 0) {
       form.elements.amount.value = presetAmount;
     }
@@ -413,6 +417,33 @@ $(function () {
         payment_method: form.elements.payment_method.value
       };
       if (form.elements.reference.value.trim()) payload.reference = form.elements.reference.value.trim();
+
+      if (payload.payment_method === 'pesapal') {
+        $.ajax({
+          url: apiBase + '/driver/payments/pesapal',
+          method: 'POST',
+          contentType: 'application/json',
+          dataType: 'json',
+          headers: authHeaders,
+          data: JSON.stringify({ amount: payload.amount })
+        }).done(function (res) {
+          if (res?.data?.completed) {
+            KV.notify(res?.message || 'Pesapal payment is already confirmed.', res.data.status === 'paid' ? 'success' : 'info');
+            setTimeout(function () { location.href = 'list.php'; }, 800);
+            return;
+          }
+          if (res?.data?.redirect_url) {
+            location.href = res.data.redirect_url;
+            return;
+          }
+          showError('Pesapal did not return a checkout link. Please try again.');
+          $btn.prop('disabled', false);
+        }).fail(function (xhr) {
+          showError(KV.errorMessage(xhr, 'Could not start Pesapal checkout.'));
+          $btn.prop('disabled', false);
+        });
+        return;
+      }
 
       $.ajax({
         url: apiBase + '/driver/payments',
