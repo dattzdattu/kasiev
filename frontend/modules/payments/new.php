@@ -2,6 +2,8 @@
 $base          = '../../';
 $paymentId     = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $presetLeaseId = isset($_GET['lease_id']) ? (int) $_GET['lease_id'] : 0;
+$presetInstallmentId = isset($_GET['installment_id']) ? (int) $_GET['installment_id'] : 0;
+$returnPaymentId = isset($_GET['payment_id']) ? (int) $_GET['payment_id'] : 0;
 $presetAmount  = isset($_GET['amount']) ? (float) $_GET['amount'] : 0;
 $isEdit        = $paymentId > 0;
 $title         = ($isEdit ? 'Edit record' : 'New record') . ' · Payments and receipts';
@@ -14,7 +16,7 @@ include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel">
-  <form id="editor" data-k="payments" data-id="<?= (int) $paymentId ?>" data-preset-lease="<?= (int) $presetLeaseId ?>" data-preset-amount="<?= htmlspecialchars($presetAmount > 0 ? (string) $presetAmount : '') ?>" data-step="0" novalidate enctype="multipart/form-data">
+  <form id="editor" data-k="payments" data-id="<?= (int) $paymentId ?>" data-preset-lease="<?= (int) $presetLeaseId ?>" data-preset-installment="<?= (int) $presetInstallmentId ?>" data-return-payment="<?= (int) $returnPaymentId ?>" data-preset-amount="<?= htmlspecialchars($presetAmount > 0 ? (string) $presetAmount : '') ?>" data-step="0" novalidate enctype="multipart/form-data">
     <div class="editor-guidance">
       <span id="guidanceText">Check the payment amount and reference against the linked lease or invoice before confirming.</span>
     </div>
@@ -121,6 +123,7 @@ include '../../includes/workspace-start.php';
       <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $paymentId : 'list.php' ?>">Cancel</a>
       <div class="row">
         <button type="button" id="wizardPrev" hidden>Back</button>
+        <button type="button" class="primary" id="driverPay" hidden>Pay</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -136,6 +139,8 @@ $(function () {
   const form = document.getElementById('editor');
   const editId = Number(form.dataset.id || 0);
   const presetLeaseId = Number(form.dataset.presetLease || 0);
+  const presetInstallmentId = Number(form.dataset.presetInstallment || 0);
+  let paymentId = Number(form.dataset.returnPayment || 0);
   const presetAmount = Number(form.dataset.presetAmount || 0);
   const isEdit = editId > 0;
   const token = KV.getToken();
@@ -148,6 +153,10 @@ $(function () {
   let step = 0;
   let allLeases = [];
   let allInvoices = [];
+  let installmentDetails = null;
+  let gatewayStatus = '';
+  let paymentStatus = '';
+  let paymentConfirmed = false;
 
   if (isDriver && isEdit) {
     location.replace('list.php');
@@ -241,26 +250,56 @@ $(function () {
   if (isDriver) {
     $('#channelSelect option').not('[value="pesapal"]').remove();
     $('#channelSelect').val('pesapal').trigger('change.select2');
-    $('#guidanceText').text('Pay securely through Pesapal. Verified payments update your instalments automatically.');
-    $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #currencyField, #payerField, #settledDateField, #notesField, #attachmentField').prop('hidden', true);
+    $('#amountInput').prop('readOnly', true);
+    $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #currencyField, #refReqMark, #payerField, #settledDateField, #notesField').prop('hidden', true);
     $('#refReqMark').prop('hidden', true);
+    $('#attachmentField').appendTo($('.wizard-page[data-page="1"] .fields')).prop('hidden', false);
+    $('.wizard-header span').eq(1).html('<b>2</b>Receipt');
+    $('.wizard-header span').eq(2).html('<b>3</b>Review');
+    $('.wizard-page[data-page="1"] h2').text('Receipt (optional)');
+    $('.wizard-page[data-page="2"] h2').text('Payment review');
+    $('#guidanceText').text('Confirm the selected installment and pay securely through Pesapal.');
+    $('#driverPay').prop('hidden', false);
+    $('#wizardNext').prop('hidden', true);
     form.elements.reference.required = false;
 
     $.ajax({
-      url: apiBase + '/driver/dashboard',
+      url: apiBase + '/driver/installments',
       method: 'GET',
       dataType: 'json',
       headers: authHeaders
     }).done(function (res) {
-      const due = res?.data?.amount_due;
-      if (due != null && Number(due) > 0) {
-        form.elements.amount.value = Number(due);
-      } else if (presetAmount > 0) {
-        form.elements.amount.value = presetAmount;
+      const installments = res?.data || [];
+      installmentDetails = installments.find(function (item) { return Number(item.id) === presetInstallmentId; }) || null;
+      if (!presetInstallmentId) {
+        const firstDue = installments.find(function (item) { return item.can_pay; });
+        if (firstDue) {
+          const nextUrl = new URL(location.href);
+          nextUrl.searchParams.set('installment_id', firstDue.id);
+          nextUrl.searchParams.set('amount', firstDue.amount);
+          location.replace(nextUrl.toString());
+          return;
+        }
+        showError('There is no due installment to pay.');
+        $('#driverPay').prop('disabled', true);
+        return;
       }
-      if (!res?.data?.lease) {
-        showError('You do not have an active lease agreement.');
+
+      if (!installmentDetails || installmentDetails.status === 'paid' || !installmentDetails.can_pay) {
+        showError('This installment is not available for payment. Return to the installment list and select the first due installment.');
+        $('#driverPay').prop('disabled', true);
+        return;
       }
+
+      form.elements.amount.value = Number(installmentDetails.amount);
+      $('#guidanceText').text('Installment #'+installmentDetails.installment_number+' · due '+KV.formatDate(installmentDetails.due_date)+'. Pay securely through Pesapal.');
+
+      if (paymentId) {
+        loadPesapalStatus();
+      }
+    }).fail(function (xhr) {
+      showError(KV.errorMessage(xhr, 'Could not load your installment details.'));
+      $('#driverPay').prop('disabled', true);
     });
   } else {
     $('#channelSelect option[value="pesapal"]').prop('hidden', true);
@@ -350,7 +389,7 @@ $(function () {
       }
     }
 
-    if (currentStep === 2 && !isDriver) {
+    if ((currentStep === 2 && !isDriver) || (currentStep === 1 && isDriver)) {
       const file = form.elements.attachment.files[0];
       if (file) {
         const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -382,10 +421,86 @@ $(function () {
       ['External reference', form.elements.reference.value.trim() || '—'],
       ['Date', form.elements.date.value ? KV.formatDate(form.elements.date.value) : '—']
     ];
+    if (isDriver) {
+      items.unshift(['Installment', installmentDetails ? ('#' + installmentDetails.installment_number + ' · ID ' + installmentDetails.id) : '-']);
+      items.push(['Gateway', 'Pesapal']);
+      items.push(['Gateway status', gatewayStatus || '-']);
+      items.push(['Payment status', paymentStatus || '-']);
+      items.push(['Reference', form.elements.reference.value.trim() || '-']);
+    }
+
     $('#wizardReview').html(items.map(function (p) {
       return '<div><small>' + esc(p[0]) + '</small><b>' + esc(p[1]) + '</b></div>';
     }).join(''));
   }
+
+  function setPaymentReady(payment) {
+    gatewayStatus = String(payment.gateway_status || '');
+    paymentStatus = String(payment.payment_status || payment.status || '');
+    if (payment.reference) form.elements.reference.value = payment.reference;
+
+    if (gatewayStatus.toUpperCase() === 'COMPLETED' || ['paid', 'received'].includes(paymentStatus.toLowerCase())) {
+      paymentConfirmed = true;
+      paymentId = Number(payment.payment_id || payment.id || paymentId);
+      $('#amountInput, #channelSelect').prop('disabled', true);
+      $('#guidanceText').text('Pesapal confirmed this installment. Continue to add an optional receipt and review the payment.');
+      setStep(0);
+      return true;
+    }
+
+    $('#guidanceText').text('Pesapal status: ' + (gatewayStatus || 'Awaiting confirmation') + '. You can retry checkout when ready.');
+    return false;
+  }
+
+  function loadPesapalStatus() {
+    $.ajax({
+      url: apiBase + '/driver/payments/pesapal/' + paymentId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const payment = res?.data || {};
+      if (Number(payment.installment_id) !== presetInstallmentId) {
+        showError('The payment does not match the selected installment.');
+        return;
+      }
+      setPaymentReady(payment);
+      if (new URLSearchParams(location.search).get('pesapal') === 'returned') {
+        KV.notify('Pesapal returned you to this installment. Check the payment status before saving.', paymentConfirmed ? 'success' : 'info');
+      }
+    }).fail(function (xhr) {
+      showError(KV.errorMessage(xhr, 'Could not verify the Pesapal payment status.'));
+    });
+  }
+
+  $('#driverPay').on('click', function () {
+    if (!validateStep(0) || !installmentDetails) return;
+    const $btn = $(this).prop('disabled', true);
+    $.ajax({
+      url: apiBase + '/driver/payments/pesapal',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ amount: Number(form.elements.amount.value), installment_id: presetInstallmentId })
+    }).done(function (res) {
+      const data = res?.data || {};
+      paymentId = Number(data.payment_id || paymentId);
+      if (data.checkout_completed) {
+        setPaymentReady(data);
+        return;
+      }
+      if (data.redirect_url) {
+        location.href = data.redirect_url;
+        return;
+      }
+      showError('Pesapal did not return a checkout link. Please try again.');
+    }).fail(function (xhr) {
+      showError(KV.errorMessage(xhr, 'Could not start Pesapal checkout.'));
+    }).always(function () {
+      $btn.prop('disabled', false);
+    });
+  });
 
   function setStep(nextStep) {
     step = nextStep;
@@ -394,7 +509,8 @@ $(function () {
     $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
       .eq(step).addClass('selected').attr('aria-current', 'step');
     $('#wizardPrev').prop('hidden', step === 0);
-    $('#wizardNext').prop('hidden', step === 2);
+    $('#wizardNext').prop('hidden', step === 2 || (isDriver && step === 0 && !paymentConfirmed));
+    $('#driverPay').prop('hidden', !isDriver || step !== 0 || paymentConfirmed);
     $('#wizardSave').prop('hidden', step !== 2);
     if (step === 2) renderReview();
   }
@@ -412,52 +528,29 @@ $(function () {
     const $btn = $('#wizardSave').prop('disabled', true);
 
     if (isDriver) {
-      const payload = {
-        amount: Number(form.elements.amount.value),
-        payment_method: form.elements.payment_method.value
-      };
-      if (form.elements.reference.value.trim()) payload.reference = form.elements.reference.value.trim();
-
-      if (payload.payment_method === 'pesapal') {
-        $.ajax({
-          url: apiBase + '/driver/payments/pesapal',
-          method: 'POST',
-          contentType: 'application/json',
-          dataType: 'json',
-          headers: authHeaders,
-          data: JSON.stringify({ amount: payload.amount })
-        }).done(function (res) {
-          if (res?.data?.completed) {
-            KV.notify(res?.message || 'Pesapal payment is already confirmed.', res.data.status === 'paid' ? 'success' : 'info');
-            setTimeout(function () { location.href = 'list.php'; }, 800);
-            return;
-          }
-          if (res?.data?.redirect_url) {
-            location.href = res.data.redirect_url;
-            return;
-          }
-          showError('Pesapal did not return a checkout link. Please try again.');
-          $btn.prop('disabled', false);
-        }).fail(function (xhr) {
-          showError(KV.errorMessage(xhr, 'Could not start Pesapal checkout.'));
-          $btn.prop('disabled', false);
-        });
+      if (!paymentConfirmed || !paymentId) {
+        showError('Complete the Pesapal payment before saving this record.');
+        $btn.prop('disabled', false);
         return;
       }
-
+      const fd = new FormData();
+      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
+      if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
       $.ajax({
-        url: apiBase + '/driver/payments',
+        url: apiBase + '/driver/payments/pesapal/' + paymentId + '/complete',
         method: 'POST',
-        contentType: 'application/json',
+        data: fd,
+        processData: false,
+        contentType: false,
         dataType: 'json',
-        headers: authHeaders,
-        data: JSON.stringify(payload)
+        headers: authHeaders
       }).done(function (res) {
-        KV.notify(res?.message || 'Payment submitted.', 'success');
+        KV.notify(res?.message || 'Payment record saved.', 'success');
         setTimeout(function () { location.href = 'list.php'; }, 800);
       }).fail(function (xhr) {
-        showError(KV.errorMessage(xhr, 'Could not submit payment.'));
-      }).always(function () { $btn.prop('disabled', false); });
+        showError(KV.errorMessage(xhr, 'Could not save the payment record.'));
+        $btn.prop('disabled', false);
+      });
       return;
     }
 

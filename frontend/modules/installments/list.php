@@ -99,6 +99,7 @@ $(function () {
     $('#addInstallmentBtn')
       .text('＋ Pay due amount')
       .attr('href', '../payments/new.php');
+    $('#addInstallmentBtn').text('Pay first due');
     $('#regionFilterWrap').prop('hidden', true);
   }
 
@@ -130,7 +131,9 @@ $(function () {
       if (isDriver) {
         actions = st === 'paid'
           ? '<span class="muted">Settled</span>'
-          : '<a class="row-open" href="../payments/new.php?amount=' + encodeURIComponent(inst.amount || '') + '">Pay</a>';
+          : (inst.can_pay
+            ? '<a class="row-open" href="../payments/new.php?installment_id=' + encodeURIComponent(inst.id) + '&amount=' + encodeURIComponent(inst.amount || '') + '">Pay</a>'
+            : '<span class="muted">Pay first due first</span>');
       } else {
         actions = '<a class="row-open" href="view.php?id=' + esc(inst.id) + '">Open</a>'
           + (st !== 'paid' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(inst.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
@@ -201,6 +204,12 @@ $(function () {
       ).done(function (instRes, leaseRes) {
         driverRows = instRes?.[0]?.data || [];
         driverLeaseNumber = leaseRes?.[0]?.data?.lease_number || '';
+        const firstDue = driverRows.find(function (item) { return item.can_pay; });
+        if (firstDue) {
+          $('#addInstallmentBtn').attr('href', '../payments/new.php?installment_id=' + encodeURIComponent(firstDue.id) + '&amount=' + encodeURIComponent(firstDue.amount || '')).prop('hidden', false);
+        } else {
+          $('#addInstallmentBtn').prop('hidden', true);
+        }
         applyDriverView(page || 1);
       }).fail(function (xhr) {
         $('#installmentsBody').html('<tr><td colspan="8" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your instalment schedule.')) + '</td></tr>');

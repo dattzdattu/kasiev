@@ -85,7 +85,8 @@ $(function () {
     airtel_money: 'Airtel Money',
     mixx_by_yas: 'Mixx by Yas',
     bank_transfer: 'Bank Transfer',
-    cash: 'Cash'
+    cash: 'Cash',
+    pesapal: 'Pesapal'
   };
 
   function fact(label, val, isLong) {
@@ -129,6 +130,10 @@ $(function () {
       fact('Review note', p.review_note, true)
     ].join(''));
 
+    if (p.payment_method === 'pesapal') {
+      $('#extraFacts').prepend(fact('Pesapal gateway status', p.pesapal_status || 'Awaiting confirmation'));
+    }
+
     if (p.notes) {
       $('#notesSection').removeAttr('hidden');
       $('#notesText').text(p.notes);
@@ -166,7 +171,8 @@ $(function () {
     }).join(''));
 
     let btns = '';
-    if (!isDriver && ['pending', 'received'].includes(st)) {
+    const readyForAgencyReview = p.payment_method !== 'pesapal' || Boolean(p.driver_submitted_at);
+    if (!isDriver && ['pending', 'received'].includes(st) && readyForAgencyReview) {
       btns = '<button type="button" class="light-action decision-primary" data-action="approve">Confirm payment</button>'
            + '<button type="button" class="light-action" data-action="reject">Reject</button>';
       $('#decision-inline').removeAttr('hidden');
