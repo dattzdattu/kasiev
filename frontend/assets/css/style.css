@@ -87,7 +87,7 @@ button:hover {
 }
 
 .eyebrow {
-    font-size: .72rem;
+    font-size: max(10px, calc(.72rem - 3px));
     letter-spacing: .17em;
     text-transform: uppercase;
     font-weight: 800;
@@ -149,7 +149,7 @@ button:hover {
 }
 
 .pitch h1 {
-    font-size: clamp(2.6rem, 5.6vw, 5.6rem);
+    font-size: clamp(max(10px, calc(2.6rem - 3px)), max(10px, calc(5.6vw - 3px)), max(10px, calc(5.6rem - 3px)));
     line-height: .98;
     letter-spacing: -.065em;
     margin: 17px 0 24px
@@ -163,7 +163,7 @@ button:hover {
 .pitch p {
     color: #ced6c5;
     max-width: 555px;
-    font-size: 1.08rem;
+    font-size: max(10px, calc(1.08rem - 3px));
     line-height: 1.7
 }
 
@@ -184,15 +184,14 @@ button:hover {
     gap: 24px;
     justify-content: space-between;
     flex-wrap: wrap;
-    font-size: .88rem
-}
+    font-size: max(10px, calc(.88rem - 3px))}
 
 .section {
     padding: 55px 4vw
 }
 
 .section h2 {
-    font-size: 2.25rem;
+    font-size: max(10px, calc(2.25rem - 3px));
     letter-spacing: -.045em;
     margin: 8px 0 23px
 }
@@ -243,8 +242,7 @@ p.muted,
     padding: 25px 4vw;
     color: var(--muted);
     border-top: 1px solid var(--line);
-    font-size: .86rem
-}
+    font-size: max(10px, calc(.86rem - 3px))}
 
 .login {
     min-height: calc(100vh - 83px);
@@ -261,7 +259,7 @@ p.muted,
 }
 
 .loginArt h2 {
-    font-size: 2.2rem;
+    font-size: max(10px, calc(2.2rem - 3px));
     margin: 0
 }
 
@@ -303,7 +301,7 @@ p.muted,
 label {
     display: grid;
     gap: 5px;
-    font-size: .83rem;
+    font-size: max(10px, calc(.83rem - 3px));
     font-weight: 700
 }
 
@@ -360,7 +358,7 @@ textarea {
     padding: 8px 11px;
     margin-bottom: 12px;
     border-top: 1px solid #ffffff2c;
-    font-size: .76rem;
+    font-size: max(10px, calc(.76rem - 3px));
     color: #b2c1a2
 }
 
@@ -375,8 +373,7 @@ textarea {
     background: transparent;
     padding: 9px 11px;
     cursor: pointer;
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .side summary {
     font-weight: 750;
@@ -429,8 +426,7 @@ textarea {
 }
 
 .heading h1 {
-    font-size: clamp(1.75rem, 4vw, 2.6rem)
-}
+    font-size: clamp(max(10px, calc(1.75rem - 3px)), max(10px, calc(4vw - 3px)), max(10px, calc(2.6rem - 3px)))}
 
 .grid {
     display: grid;
@@ -446,8 +442,7 @@ textarea {
 .help {
     position: sticky;
     top: 15px;
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .help p,
 .help li {
@@ -479,7 +474,7 @@ textarea {
 
 .banner h2 {
     margin: 4px 0;
-    font-size: 1.65rem;
+    font-size: max(10px, calc(1.65rem - 3px));
     letter-spacing: -.04em
 }
 
@@ -512,7 +507,7 @@ textarea {
 
 .kpi b {
     display: block;
-    font-size: 1.38rem;
+    font-size: max(10px, calc(1.38rem - 3px));
     margin-top: 7px;
     letter-spacing: -.035em
 }
@@ -550,8 +545,7 @@ textarea {
     justify-content: space-between;
     gap: 10px;
     margin: 12px 0;
-    font-size: .83rem
-}
+    font-size: max(10px, calc(.83rem - 3px))}
 
 .pipeline {
     height: 8px;
@@ -574,7 +568,7 @@ textarea {
 table {
     width: 100%;
     border-collapse: collapse;
-    font-size: .83rem;
+    font-size: max(10px, calc(.83rem - 3px));
     text-align: left
 }
 
@@ -596,7 +590,7 @@ th {
     color: #33570f;
     border-radius: 20px;
     padding: 4px 8px;
-    font-size: .72rem;
+    font-size: max(10px, calc(.72rem - 3px));
     font-weight: 750
 }
 
@@ -612,8 +606,7 @@ th {
 
 .icon {
     padding: 5px 8px;
-    font-size: .94rem
-}
+    font-size: max(10px, calc(.94rem - 3px))}
 
 .panel+.panel {
     margin-top: 12px
@@ -907,8 +900,7 @@ dialog::backdrop {
     justify-content: space-between;
     margin-bottom: 20px;
     color: var(--teal);
-    font-size: 1.35rem
-}
+    font-size: max(10px, calc(1.35rem - 3px))}
 
 .journey-icon span,
 .table-icon {
@@ -923,8 +915,7 @@ dialog::backdrop {
 
 .journey-icon small {
     color: #5d6851;
-    font-size: .8rem
-}
+    font-size: max(10px, calc(.8rem - 3px))}
 
 .fleet-grid {
     display: grid;
@@ -963,13 +954,12 @@ dialog::backdrop {
 }
 
 .home-stats b {
-    font-size: 1.5rem;
+    font-size: max(10px, calc(1.5rem - 3px));
     color: var(--mint)
 }
 
 .home-stats span {
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .faq {
     display: grid;
@@ -1160,7 +1150,7 @@ dialog::backdrop {
 }
 
 .action-pop button {
-    font-size: .75rem;
+    font-size: max(10px, calc(.75rem - 3px));
     padding: 6px
 }
 
@@ -1181,8 +1171,7 @@ dialog::backdrop {
     border-bottom: 3px solid transparent;
     border-radius: 6px 6px 0 0;
     padding: 10px;
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .tabs .current {
     background: #edf5e5;
@@ -1221,8 +1210,7 @@ dialog::backdrop {
     text-align: left;
     align-items: center;
     padding: 7px;
-    font-size: .75rem
-}
+    font-size: max(10px, calc(.75rem - 3px))}
 
 .related-nav b,
 .related-nav small {
@@ -1237,8 +1225,7 @@ dialog::backdrop {
 .rail-help {
     margin-top: 10px;
     color: var(--muted);
-    font-size: .8rem
-}
+    font-size: max(10px, calc(.8rem - 3px))}
 
 .evidence-grid {
     display: grid;
@@ -1263,8 +1250,7 @@ dialog::backdrop {
 
 .evidence-grid figcaption {
     padding: 6px;
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .doc-list a {
     display: block;
@@ -1294,8 +1280,7 @@ dialog::backdrop {
     border-radius: 9px;
     background: var(--paper);
     padding: 8px;
-    font-size: .85rem
-}
+    font-size: max(10px, calc(.85rem - 3px))}
 
 .journey-flow .selected,
 .wizard-header .selected {
@@ -1361,7 +1346,7 @@ dialog::backdrop {
 
 .role-list button {
     text-align: left;
-    font-size: .8rem;
+    font-size: max(10px, calc(.8rem - 3px));
     padding: 8px
 }
 
@@ -1381,8 +1366,7 @@ dialog::backdrop {
 }
 
 .permission-save .muted {
-    font-size: .8rem
-}
+    font-size: max(10px, calc(.8rem - 3px))}
 
 @media(max-width:1230px) {
     .grid {
@@ -1424,8 +1408,7 @@ dialog::backdrop {
     }
 
     .roles button {
-        font-size: .81rem
-    }
+        font-size: max(10px, calc(.81rem - 3px))}
 
     .filtergrid {
         grid-template-columns: repeat(2, minmax(0, 1fr))
