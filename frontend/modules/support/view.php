@@ -1,6 +1,7 @@
 <?php
 $base = '../../';
 $ticketId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$requestSource = $_GET['source'] ?? '';
 $activeTab = $_GET['tab'] ?? 'overview';
 $activePage = 'support';
 $crumb = 'Administration';
@@ -97,6 +98,7 @@ include '../../includes/workspace-start.php';
 <script>
   $(function () {
     const ticketId = <?= (int) $ticketId ?>;
+    const isDriverRequest = <?= json_encode($requestSource === 'driver') ?>;
     const token = KV.getToken();
     const apiBase = KV.apiBase;
     const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
@@ -104,6 +106,13 @@ include '../../includes/workspace-start.php';
     const $msg = $('#transitionMessage');
     const labels = { open: 'Open', assigned: 'Assigned', complete: 'Completed' };
     const isDriver = ((KV.getUser() || {}).roleSlug || '') === 'driver';
+    const currentUser = KV.getUser() || {};
+    const currentRoleSlugs = (currentUser.memberships || []).flatMap(function (membership) {
+      return (membership.roles || []).map(function (role) { return role.slug; });
+    });
+    const supportCanClose = ['superadmin', 'support-officer'].includes(currentUser.roleSlug) || currentRoleSlugs.some(function (slug) {
+      return slug === 'superadmin' || slug === 'support-officer';
+    });
     let currentTicket = null;
     let assigneeOptions = [];
 
@@ -184,7 +193,7 @@ include '../../includes/workspace-start.php';
         if (status === 'open') {
           btns += '<button type="button" class="light-action decision-primary" data-action="assigned">Assign ticket</button>';
         }
-        if (status !== 'complete') {
+        if (status !== 'complete' && supportCanClose) {
           btns += '<button type="button" class="light-action decision-primary" data-action="complete">Close / Resolve</button>';
         }
       }
@@ -217,6 +226,8 @@ include '../../includes/workspace-start.php';
       $('#editBtn').hide();
 
       $('#coreFacts').html([
+        fact('Submitted by', r.driver_name),
+        fact('Agency', r.agency),
         fact('Type', r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : ''),
         fact('Topic', r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : ''),
         fact('Created', r.created_at ? KV.formatDate(String(r.created_at).slice(0, 10)) : '')
@@ -237,7 +248,9 @@ include '../../includes/workspace-start.php';
       } else {
         $('#attachmentList').html('<p class="muted">No attachments</p>');
       }
-      $('#decisionActions').html('');
+      $('#decisionActions').html(!isDriver && supportCanClose && status === 'open'
+        ? '<button type="button" class="light-action decision-primary" data-action="close-driver">Close request</button>'
+        : '');
       $('#recordProgress').html('<li class="current">' + esc(status.charAt(0).toUpperCase() + status.slice(1)) + '</li>');
       $('#auditBody').html('<tr><td colspan="6" class="muted">No audit events.</td></tr>');
     }
@@ -247,7 +260,13 @@ include '../../includes/workspace-start.php';
         $('#recordStatusBadge').text('Not found');
         return;
       }
-      if (isDriver) {
+      if (isDriver || isDriverRequest) {
+        if (isDriverRequest) {
+          $.ajax({ url: apiBase + '/workspace/driver-support-requests/' + ticketId, method: 'GET', dataType: 'json', headers: authHeaders })
+            .done(function (res) { if (res && res.data) renderDriverRecord(res.data); })
+            .fail(function (xhr) { $('#recordStatusBadge').text('Error'); KV.notify(KV.errorMessage(xhr, 'Failed to load support request.'), 'warning'); });
+          return;
+        }
         $.ajax({
           url: apiBase + '/driver/support-requests',
           method: 'GET',
@@ -286,21 +305,10 @@ include '../../includes/workspace-start.php';
         headers: authHeaders
       }).done(function (res) {
         const d = (res && res.data) || {};
-        if (Array.isArray(d.assignees) && d.assignees.length) {
+        if (Array.isArray(d.assignees)) {
           assigneeOptions = d.assignees;
           return;
         }
-        $.ajax({
-          url: apiBase + '/workspace/users',
-          method: 'GET',
-          dataType: 'json',
-          headers: authHeaders,
-          data: { status: 'active', per_page: 100 }
-        }).done(function (uRes) {
-          assigneeOptions = ((uRes && uRes.data) || []).map(function (u) {
-            return { name: u.name, role: (u.roles && u.roles[0] && u.roles[0].name) || '' };
-          });
-        });
       });
     }
 
@@ -361,6 +369,12 @@ include '../../includes/workspace-start.php';
 
     $(document).on('click', '[data-action]', function () {
       const action = this.dataset.action;
+      if (action === 'close-driver') {
+        $.ajax({ url: apiBase + '/workspace/driver-support-requests/' + ticketId + '/close', method: 'POST', dataType: 'json', headers: authHeaders })
+          .done(function (res) { KV.notify(res?.message || 'Support request closed.', 'success'); loadRecord(); })
+          .fail(function (xhr) { $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not close support request.')); });
+        return;
+      }
       if (!window.Swal) { postStatus(action, {}); return; }
 
       if (action === 'assigned') {

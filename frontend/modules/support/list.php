@@ -98,7 +98,14 @@ include '../../includes/workspace-start.php';
     const apiBase = KV.apiBase;
     const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
     const esc = KV.escapeHtml;
-    const isDriver = ((KV.getUser() || {}).roleSlug || '') === 'driver';
+    const currentUser = KV.getUser() || {};
+    const currentRoleSlugs = (currentUser.memberships || []).flatMap(function (membership) {
+      return (membership.roles || []).map(function (role) { return role.slug; });
+    });
+    const isDriver = (currentUser.roleSlug || '') === 'driver';
+    const canReviewAllSupport = ['superadmin', 'support-officer'].includes(currentUser.roleSlug) || currentRoleSlugs.some(function (slug) {
+      return slug === 'superadmin' || slug === 'support-officer';
+    });
     let currentPage = 1;
 
     if (isDriver) {
@@ -140,7 +147,8 @@ include '../../includes/workspace-start.php';
       }
 
       const html = rows.map(function (t) {
-        const viewUrl = 'view.php?id=' + encodeURIComponent(t.id);
+        const isDriverRequest = t.request_source === 'driver';
+        const viewUrl = 'view.php?id=' + encodeURIComponent(t.id) + (isDriverRequest ? '&source=driver' : '');
         const editUrl = 'new.php?id=' + encodeURIComponent(t.id);
         const dueStr = t.due ? KV.formatDate(String(t.due).slice(0, 10)) : '—';
 
@@ -156,8 +164,8 @@ include '../../includes/workspace-start.php';
           + '<td class="row-status"><span class="badge ' + badgeClassFor(t.status) + '">' + esc(statusLabelFor(t.status)) + '</span></td>'
           + '<td class="actions">'
           + '<a class="row-open" href="' + viewUrl + '">Open</a>'
-          + (t.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
-          + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(t.id) + '" title="Download PDF">PDF</button>'
+          + (!isDriverRequest && t.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+          + (!isDriverRequest ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(t.id) + '" title="Download PDF">PDF</button>' : '')
           + '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
           + '</td>'
           + '</tr>';
@@ -246,14 +254,25 @@ include '../../includes/workspace-start.php';
         return;
       }
 
-      $.ajax({
-        url: apiBase + '/workspace/support',
-        method: 'GET',
-        dataType: 'json',
-        headers: authHeaders,
-        data: params
-      }).done(function (res) {
-        renderRows((res && res.data) || [], res && res.meta ? res.meta : null);
+      const ticketRequest = $.ajax({ url: apiBase + '/workspace/support', method: 'GET', dataType: 'json', headers: authHeaders, data: canReviewAllSupport ? $.extend({}, params, { per_page: 100 }) : params });
+      if (!canReviewAllSupport) {
+        ticketRequest.done(function (res) { renderRows((res && res.data) || [], res && res.meta ? res.meta : null); })
+          .fail(function (xhr) { $('#supportBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load support tickets.')) + '</td></tr>'); $('#support-count').text('0'); });
+        return;
+      }
+      const driverRequest = $.ajax({ url: apiBase + '/workspace/driver-support-requests', method: 'GET', dataType: 'json', headers: authHeaders, data: { per_page: 100 } });
+      $.when(ticketRequest, driverRequest).done(function (ticketResponse, driverResponse) {
+        const tickets = (ticketResponse[0] && ticketResponse[0].data) || [];
+        const driverRequests = (driverResponse[0] && driverResponse[0].data) || [];
+        const query = q.toLowerCase();
+        const combined = tickets.concat(driverRequests).filter(function (record) {
+          const matchesQuery = !query || [record.code, record.name, record.agency, record.category, record.contact, record.message]
+            .some(function (value) { return String(value || '').toLowerCase().indexOf(query) !== -1; });
+          return matchesQuery && (!st || record.status === st);
+        }).sort(function (a, b) { return String(b.created_at || b.due || '').localeCompare(String(a.created_at || a.due || '')); });
+        const paged = KV.paginateArray(combined, currentPage, 10);
+        currentPage = paged.meta.current_page;
+        renderRows(paged.items, paged.meta);
       }).fail(function (xhr) {
         $('#supportBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load support tickets.')) + '</td></tr>');
         $('#support-count').text('0');
