@@ -74,9 +74,10 @@ include 'frontend/includes/header.php';
       }
 
       message.className = 'notice';
-      message.textContent = 'Your account is active. You can now sign in to KasiEV.';
+      message.textContent = 'Your account is active. Redirecting to sign in...';
       form.reset();
       document.getElementById('enrollmentCode').value = '';
+      setTimeout(function () { location.href = 'login.php'; }, 1200);
     } catch (error) {
       message.className = 'notice danger';
       message.textContent = error.message || 'Could not activate your account. Please try again.';
