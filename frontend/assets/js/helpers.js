@@ -20,6 +20,23 @@
     }
   };
 
+  KV.hasPermission = function (code) {
+    const user = KV.getUser();
+    if (!user) return false;
+    if (user.roleSlug === 'superadmin') return true;
+    if (!Array.isArray(user.permissions)) return true;
+    return user.permissions.includes(code);
+  };
+
+  KV.can = function (module, action) {
+    const user = KV.getUser();
+    if (!user) return false;
+    if (user.roleSlug === 'superadmin') return true;
+    if (!Array.isArray(user.permissions)) return true;
+    if (user.permissions.includes('manage_organisations')) return true;
+    return user.permissions.includes(String(module) + '.' + String(action || 'read'));
+  };
+
   KV.escapeHtml = function (str) {
     return String(str ?? '').replace(/[&<>"']/g, function (ch) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];

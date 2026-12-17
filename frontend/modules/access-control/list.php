@@ -1,80 +1,25 @@
 <?php
-$base       = '../../';
-$title      = 'Access controls';
-$activePage = 'access-control';
-$crumb      = 'Administration';
-
-$rolesList = [
-    'admin'      => ['title' => 'ENERSCI Super Admin',       'scope' => 'Organisation records in authorised modules'],
-    'management' => ['title' => 'ENERSCI Management',        'scope' => 'Organisation records in authorised modules'],
-    'commercial' => ['title' => 'Sales Officer',             'scope' => 'Organisation records in authorised modules'],
-    'reviewer'   => ['title' => 'Verification Officer',      'scope' => 'Organisation records in authorised modules'],
-    'finance'    => ['title' => 'Finance Officer',           'scope' => 'Organisation records in authorised modules'],
-    'fleet'      => ['title' => 'Fleet Supervisor',          'scope' => 'Organisation records in authorised modules'],
-    'support'    => ['title' => 'Support Officer',           'scope' => 'Organisation records in authorised modules'],
-    'auditor'    => ['title' => 'Auditor',                   'scope' => 'Organisation records in authorised modules'],
-    'agent'      => ['title' => 'Agent Director / Manager',  'scope' => 'Own records only'],
-    'driver'     => ['title' => 'Driver',                    'scope' => 'Own records only'],
-];
-
-$modulesMatrix = [
-    ['key' => 'agents',         'icon' => '◎', 'label' => 'Agent applications',       'menu' => 'Commercial'],
-    ['key' => 'vehicles',       'icon' => '◈', 'label' => 'Vehicle inventory',        'menu' => 'Commercial'],
-    ['key' => 'quotes',         'icon' => '▤', 'label' => 'Quotations',               'menu' => 'Commercial'],
-    ['key' => 'sales',          'icon' => '▣', 'label' => 'Sales orders',             'menu' => 'Commercial'],
-    ['key' => 'invoices',       'icon' => '◩', 'label' => 'Invoices',                 'menu' => 'Commercial'],
-    ['key' => 'drivers',        'icon' => '♙', 'label' => 'Drivers and verification', 'menu' => 'Leasing'],
-    ['key' => 'agreements',     'icon' => '▧', 'label' => 'Lease agreements',         'menu' => 'Leasing'],
-    ['key' => 'handovers',      'icon' => '⇄', 'label' => 'Vehicle handovers',        'menu' => 'Leasing'],
-    ['key' => 'clearance',      'icon' => '✓', 'label' => 'Clearance and ownership',  'menu' => 'Leasing'],
-    ['key' => 'contracts',      'icon' => '▤', 'label' => 'ENERSCI–Agent contracts',  'menu' => 'Leasing'],
-    ['key' => 'installments',   'icon' => '◷', 'label' => 'Instalment schedule',      'menu' => 'Finance'],
-    ['key' => 'payments',       'icon' => '▰', 'label' => 'Payments and receipts',    'menu' => 'Finance'],
-    ['key' => 'reconciliation', 'icon' => '≋', 'label' => 'Reconciliation',           'menu' => 'Finance'],
-    ['key' => 'arrears',        'icon' => '⚑', 'label' => 'Arrears and recovery',     'menu' => 'Finance'],
-    ['key' => 'support',        'icon' => '◌', 'label' => 'Support tickets',          'menu' => 'Administration'],
-    ['key' => 'users',          'icon' => '♙', 'label' => 'Users',                    'menu' => 'Administration'],
-    ['key' => 'audit',          'icon' => '≡', 'label' => 'Audit trail',              'menu' => 'Administration'],
-];
-
-$defaults = [
-    'admin'      => ['read' => '*', 'write' => '*'],
-    'management' => ['read' => ['agents', 'vehicles', 'quotes', 'sales', 'invoices', 'drivers', 'agreements', 'payments', 'reconciliation', 'arrears'], 'write' => []],
-    'commercial' => ['read' => ['agents', 'vehicles', 'quotes', 'sales', 'invoices'], 'write' => ['agents', 'vehicles', 'quotes', 'sales', 'invoices']],
-    'reviewer'   => ['read' => ['agents', 'drivers', 'agreements', 'clearance', 'contracts'], 'write' => ['agents', 'drivers', 'clearance']],
-    'finance'    => ['read' => ['installments', 'payments', 'reconciliation', 'arrears', 'sales', 'invoices'], 'write' => ['payments', 'reconciliation', 'arrears']],
-    'fleet'      => ['read' => ['vehicles', 'handovers'], 'write' => ['vehicles', 'handovers']],
-    'support'    => ['read' => ['support', 'drivers'], 'write' => ['support']],
-    'auditor'    => ['read' => ['audit', 'sales', 'invoices', 'payments', 'reconciliation', 'agreements'], 'write' => []],
-    'agent'      => ['read' => ['drivers', 'agreements', 'installments', 'payments', 'arrears', 'support'], 'write' => ['drivers', 'agreements', 'payments', 'arrears']],
-    'driver'     => ['read' => ['agreements', 'installments', 'payments', 'support'], 'write' => ['payments', 'support']],
-];
-
-$activeRole = isset($_GET['role']) && array_key_exists($_GET['role'], $rolesList) ? $_GET['role'] : 'fleet';
-$roleInfo   = $rolesList[$activeRole];
-$roleDef    = $defaults[$activeRole];
+$base        = '../../';
+$title       = 'Access controls';
+$activePage  = 'access-control';
+$crumb       = 'Administration';
+$initialRole = $_GET['role'] ?? '';
 
 include '../../includes/workspace-start.php';
 ?>
 
 <div class="access-grid">
   <section class="panel">
-    <div class="role-list">
-      <?php foreach ($rolesList as $roleKey => $info): ?>
-        <button
-          type="button"
-          class="<?= $roleKey === $activeRole ? 'chosen' : '' ?>"
-          onclick="location.href='?role=<?= urlencode($roleKey) ?>'"
-        ><?= htmlspecialchars($info['title']) ?></button>
-      <?php endforeach; ?>
+    <div class="role-list" id="roleList">
+      <p class="muted">Loading roles...</p>
     </div>
   </section>
 
   <section class="panel">
-    <h3><?= htmlspecialchars($roleInfo['title']) ?></h3>
-    <p class="muted"><?= htmlspecialchars($roleInfo['scope']) ?></p>
+    <h3 id="roleTitle">Loading...</h3>
+    <p class="muted" id="roleScope"></p>
 
-    <form id="permissionsForm" data-role="<?= htmlspecialchars($activeRole) ?>">
+    <form id="permissionsForm" data-role="">
       <div class="tablebox">
         <table class="permission-table">
           <thead>
@@ -87,35 +32,15 @@ include '../../includes/workspace-start.php';
               <th>Export</th>
             </tr>
           </thead>
-          <tbody>
-            <?php foreach ($modulesMatrix as $mod):
-              $k = $mod['key'];
-              $canRead = $roleDef['read'] === '*' || in_array($k, $roleDef['read'], true);
-              $canWrite = $k !== 'audit' && ($roleDef['write'] === '*' || in_array($k, $roleDef['write'], true));
-              $canApprove = $canWrite;
-              $canExport = $canRead;
-              $isAdmin = $activeRole === 'admin';
-              $isAudit = $k === 'audit';
-            ?>
-              <tr data-module="<?= htmlspecialchars($k) ?>">
-                <td><span class="table-icon"><?= $mod['icon'] ?></span> <?= htmlspecialchars($mod['label']) ?></td>
-                <td><?= htmlspecialchars($mod['menu']) ?></td>
-                <td><input type="checkbox" name="<?= $k ?>.read" aria-label="<?= htmlspecialchars($mod['label']) ?> View" <?= $canRead ? 'checked' : '' ?> <?= $isAdmin ? 'disabled' : '' ?>></td>
-                <td><input type="checkbox" name="<?= $k ?>.write" aria-label="<?= htmlspecialchars($mod['label']) ?> Create and edit" <?= $canWrite ? 'checked' : '' ?> <?= ($isAdmin || $isAudit) ? 'disabled' : '' ?>></td>
-                <td><input type="checkbox" name="<?= $k ?>.approve" aria-label="<?= htmlspecialchars($mod['label']) ?> Approve" <?= $canApprove ? 'checked' : '' ?> <?= ($isAdmin || $isAudit) ? 'disabled' : '' ?>></td>
-                <td><input type="checkbox" name="<?= $k ?>.export" aria-label="<?= htmlspecialchars($mod['label']) ?> Export" <?= $canExport ? 'checked' : '' ?> <?= $isAdmin ? 'disabled' : '' ?>></td>
-              </tr>
-            <?php endforeach; ?>
+          <tbody id="permissionsBody">
+            <tr><td colspan="6" class="muted">Loading permissions...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <?php if ($activeRole !== 'admin'): ?>
-        <div class="row permission-save">
-          <button type="submit" class="primary">Save permissions</button>
-          <span class="muted">Changes apply in this browser demo.</span>
-        </div>
-      <?php endif; ?>
+      <div class="row permission-save" id="saveWrap" hidden>
+        <button type="submit" class="primary" id="saveBtn">Save permissions</button>
+      </div>
       <p id="formMessage" role="alert"></p>
     </form>
   </section>
@@ -124,7 +49,96 @@ include '../../includes/workspace-start.php';
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const form = document.getElementById('permissionsForm');
+  const $msg = $('#formMessage');
+  const initialRole = <?= json_encode($initialRole) ?>;
+
+  const moduleIcons = {
+    agents: '◎', vehicles: '◈', quotes: '▤', sales: '▣', invoices: '◩',
+    drivers: '♙', agreements: '▧', handovers: '⇄', clearance: '✓', contracts: '▤',
+    installments: '◷', payments: '▰', reconciliation: '≋', arrears: '⚑',
+    support: '◌', users: '♙', audit: '≡'
+  };
+
+  let modules = [];
+  let roles = [];
+  let activeSlug = initialRole;
+
+  function renderRoles() {
+    if (!roles.length) {
+      $('#roleList').html('<p class="muted">No roles found.</p>');
+      return;
+    }
+    const html = roles.map(function (r) {
+      const cls = r.slug === activeSlug ? 'chosen' : '';
+      return '<button type="button" class="' + cls + '" data-role-slug="' + esc(r.slug) + '">' + esc(r.name) + '</button>';
+    }).join('');
+    $('#roleList').html(html);
+  }
+
+  function renderMatrix() {
+    const role = roles.find(function (r) { return r.slug === activeSlug; }) || roles[0];
+    if (!role) return;
+    activeSlug = role.slug;
+    form.dataset.role = role.slug;
+    $msg.attr('class', '').text('');
+
+    $('#roleTitle').text(role.name);
+    $('#roleScope').text(role.description || 'Organisation records in authorised modules');
+    $('#saveWrap').prop('hidden', !role.is_editable);
+
+    const perms = role.permissions || {};
+    const html = modules.map(function (mod) {
+      const k = mod.key;
+      const p = perms[k] || {};
+      const isLocked = !role.is_editable;
+      const isAudit = k === 'audit';
+      const icon = moduleIcons[k] || '•';
+      return '<tr data-module="' + esc(k) + '">'
+        + '<td><span class="table-icon">' + esc(icon) + '</span> ' + esc(mod.label) + '</td>'
+        + '<td>' + esc(mod.menu) + '</td>'
+        + '<td><input type="checkbox" name="' + esc(k) + '.read" aria-label="' + esc(mod.label) + ' View"' + (p.read ? ' checked' : '') + (isLocked ? ' disabled' : '') + '></td>'
+        + '<td><input type="checkbox" name="' + esc(k) + '.write" aria-label="' + esc(mod.label) + ' Create and edit"' + (p.write ? ' checked' : '') + ((isLocked || isAudit) ? ' disabled' : '') + '></td>'
+        + '<td><input type="checkbox" name="' + esc(k) + '.approve" aria-label="' + esc(mod.label) + ' Approve"' + (p.approve ? ' checked' : '') + ((isLocked || isAudit) ? ' disabled' : '') + '></td>'
+        + '<td><input type="checkbox" name="' + esc(k) + '.export" aria-label="' + esc(mod.label) + ' Export"' + (p.export ? ' checked' : '') + (isLocked ? ' disabled' : '') + '></td>'
+        + '</tr>';
+    }).join('');
+    $('#permissionsBody').html(html);
+  }
+
+  function loadAccessControl() {
+    $.ajax({
+      url: apiBase + '/admin/access-control',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      modules = res?.data?.modules || [];
+      roles = res?.data?.roles || [];
+      if (!activeSlug || !roles.some(function (r) { return r.slug === activeSlug; })) {
+        activeSlug = (roles.find(function (r) { return r.is_editable; }) || roles[0] || {}).slug || '';
+      }
+      renderRoles();
+      renderMatrix();
+    }).fail(function (xhr) {
+      $('#roleTitle').text('Access restricted');
+      $('#roleList').html('<p class="muted">Unavailable</p>');
+      $('#permissionsBody').html('<tr><td colspan="6" class="muted">' + esc(KV.errorMessage(xhr, 'Could not load access controls.')) + '</td></tr>');
+    });
+  }
+
+  $(document).on('click', '[data-role-slug]', function () {
+    activeSlug = this.dataset.roleSlug;
+    const url = new URL(location.href);
+    url.searchParams.set('role', activeSlug);
+    history.replaceState(null, '', url.toString());
+    renderRoles();
+    renderMatrix();
+  });
 
   $(form).on('change', 'input[type="checkbox"]', function () {
     const $row = $(this).closest('tr');
@@ -142,7 +156,7 @@ $(function () {
       }
     }
     if (name.endsWith('.approve') && this.checked) {
-      $row.find('input[name="' + mod + '.read"], input[name="' + mod + '.write"]').prop('checked', true);
+      $row.find('input[name="' + mod + '.read"]').prop('checked', true);
     }
     if (name.endsWith('.export') && this.checked) {
       $row.find('input[name="' + mod + '.read"]').prop('checked', true);
@@ -151,28 +165,48 @@ $(function () {
 
   $(form).on('submit', function (e) {
     e.preventDefault();
-    const role = form.dataset.role;
-    const fd = new FormData(form);
-    const permissions = {};
+    const roleSlug = form.dataset.role;
+    if (!roleSlug) return;
 
-    $('#permissionsForm tbody tr').each(function () {
+    const permissions = {};
+    $('#permissionsBody tr').each(function () {
       const k = $(this).data('module');
-      const rd = fd.has(k + '.read');
-      const wr = rd && fd.has(k + '.write') && k !== 'audit';
-      permissions[k] = {
-        read: rd,
-        write: wr,
-        approve: wr && fd.has(k + '.approve'),
-        export: rd && fd.has(k + '.export')
-      };
+      const $row = $(this);
+      const rd = $row.find('input[name="' + k + '.read"]').is(':checked');
+      const wr = k !== 'audit' && rd && $row.find('input[name="' + k + '.write"]').is(':checked');
+      const ap = k !== 'audit' && rd && $row.find('input[name="' + k + '.approve"]').is(':checked');
+      const ex = rd && $row.find('input[name="' + k + '.export"]').is(':checked');
+      permissions[k] = { read: rd, write: wr, approve: ap, export: ex };
     });
 
-    console.log('PUT /api/v1/access-control/roles/' + role + ' payload:', permissions);
-    $('#formMessage').attr('class', 'notice success').text('Permissions saved (static demo mode).');
-    $('#toast').text('Permissions saved.');
+    const $btn = $('#saveBtn').prop('disabled', true);
+    $msg.attr('class', '').text('');
+
+    $.ajax({
+      url: apiBase + '/admin/access-control/roles/' + encodeURIComponent(roleSlug) + '/permissions',
+      method: 'PATCH',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ permissions: permissions })
+    }).done(function (res) {
+      if (res && res.data) {
+        const idx = roles.findIndex(function (r) { return r.slug === res.data.slug; });
+        if (idx !== -1) roles[idx] = res.data;
+        renderMatrix();
+      }
+      const text = res?.message || 'Permissions saved.';
+      $msg.attr('class', 'notice success').text(text);
+      KV.notify(text, 'success');
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not save permissions.'));
+    }).always(function () {
+      $btn.prop('disabled', false);
+    });
   });
+
+  loadAccessControl();
 });
 </script>
 </body>
 </html>
-

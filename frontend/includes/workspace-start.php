@@ -67,6 +67,7 @@ $mainClass = 'content ops-content'
         <?php foreach ($items as $item): ?>
           <a
             class="side-link <?= $activePage === $item['key'] ? 'active' : '' ?>"
+            data-perm-module="<?= htmlspecialchars($item['key']) ?>"
             href="<?= htmlspecialchars($item['href']) ?>"
           ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></a>
         <?php endforeach; ?>
@@ -79,6 +80,7 @@ $mainClass = 'content ops-content'
     >↗ &nbsp; Reports</a>
     <a
       class="side-link <?= $activePage === 'access-control' ? 'active' : '' ?>"
+      data-perm-code="manage_organisations"
       href="<?= $base ?>modules/access-control/list.php"
     >⚿ &nbsp; Access controls</a>
   </aside>

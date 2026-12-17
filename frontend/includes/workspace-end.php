@@ -13,11 +13,38 @@
 <script>
   (function () {
     try {
-      const user = JSON.parse(localStorage.getItem('kasiev-user') || 'null');
+      const user = KV.getUser();
       if (user && user.name) {
         $('#header-user-name').text(user.name + (user.role ? ' · ' + user.role : ''));
       }
     } catch (e) { }
+
+    function applySidebarPermissions() {
+      const user = KV.getUser();
+      if (!user || !Array.isArray(user.permissions)) return;
+      $('#ops-sidebar [data-perm-module]').each(function () {
+        const mod = this.dataset.permModule;
+        $(this).prop('hidden', !KV.can(mod, 'read'));
+      });
+      $('#ops-sidebar [data-perm-code]').each(function () {
+        const code = this.dataset.permCode;
+        $(this).prop('hidden', !KV.hasPermission(code));
+      });
+      $('#ops-sidebar details').each(function () {
+        const hasVisible = $(this).find('a.side-link:not([hidden])').length > 0;
+        $(this).prop('hidden', !hasVisible);
+      });
+    }
+
+    applySidebarPermissions();
+    if (KV.getToken() && !Array.isArray((KV.getUser() || {}).permissions)) {
+      KV.me().done(function (res) {
+        if (res && res.data) {
+          KV.setAuth(KV.getToken(), res.data);
+          applySidebarPermissions();
+        }
+      });
+    }
 
     $('#logout').on('click', KV.logout);
     $('#mobileMenu').on('click', function () {
