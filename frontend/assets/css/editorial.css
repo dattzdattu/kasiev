@@ -62,7 +62,7 @@
 
 .login-access .access-story h2 {
   margin: 7px 0 12px;
-  font-size: clamp(20px, 2.1vw, 27px);
+  font-size: clamp(15px, calc(2.1vw - 5px), 22px);
   line-height: 1.15;
   letter-spacing: -.035em;
 }
@@ -82,7 +82,7 @@
 
 .login-access .access-card h1 {
   margin-bottom: 5px;
-  font-size: clamp(21px, 2vw, 26px);
+  font-size: clamp(16px, calc(2vw - 5px), 21px);
   line-height: 1.2;
   letter-spacing: -.03em;
 }
@@ -151,7 +151,7 @@
   }
 
   .login-access .access-story h2 {
-    font-size: clamp(19px, 5vw, 23px);
+    font-size: clamp(14px, calc(5vw - 5px), 18px);
   }
 
   .login-access .access-card {
