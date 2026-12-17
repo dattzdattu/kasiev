@@ -17,7 +17,7 @@ include 'frontend/includes/header.php';
             </select>
         </div>
     </header>
-    <main class="access-page">
+    <main class="access-page login-access">
         <div class="access-shell">
             <section class="access-story">
                 <div class="eyebrow">KasiEV · ENERSCI</div>

@@ -45,3 +45,116 @@
 .dashboard-content .mini-chart i{border-radius:3px 3px 0 0}
 @media(max-width:1120px){.layout{grid-template-columns:187px minmax(0,1fr)}.dashboard-content .dashboardcharts{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.layout{display:block}.dashboard-content .dashboardcharts{grid-template-columns:minmax(0,1fr)}.mobility-photo{inset:0;width:100%}.public-hero::after{background:linear-gradient(0deg,#12213a 1%,#172942d9 40%,#192d4810 100%)}.public-home .hero{align-items:flex-end;min-height:490px}.public-home .pitch{max-width:100%}.public-home .pitch h1{font-size: clamp(max(10px, calc(2.2rem - 3px)), max(10px, calc(10vw - 3px)), max(10px, calc(4rem - 3px)))}.access-page::before{background-position:62% 50%}.access-story{min-height:145px}}
+
+/* Compact the sign-in typography and controls without changing its two-panel layout. */
+.login-access {
+  padding: clamp(20px, 3vw, 42px) 4vw 18px;
+}
+
+.login-access .access-story {
+  min-height: 300px;
+  padding: clamp(20px, 3vw, 29px);
+}
+
+.login-access .access-story .eyebrow {
+  font-size: max(10px, calc(12px - 3px));
+}
+
+.login-access .access-story h2 {
+  margin: 7px 0 12px;
+  font-size: clamp(20px, 2.1vw, 27px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+
+.login-access .access-story-links {
+  gap: 6px;
+}
+
+.login-access .access-story-links span {
+  padding: 5px 7px;
+  font-size: max(10px, calc(11px - 3px));
+}
+
+.login-access .access-card {
+  padding: clamp(20px, 3vw, 27px);
+}
+
+.login-access .access-card h1 {
+  margin-bottom: 5px;
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+
+.login-access .access-card .muted {
+  margin-bottom: 12px;
+  font-size: max(10px, calc(13px - 3px));
+  line-height: 1.45;
+}
+
+.login-access .access-card .fields {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.login-access .access-card label {
+  gap: 4px;
+  font-size: max(10px, calc(13px - 3px));
+  line-height: 1.35;
+}
+
+.login-access .access-card input,
+.login-access .access-card select {
+  min-height: 37px;
+  padding: 8px 10px;
+  border-color: #cad5e2;
+  border-radius: 7px;
+  font-size: max(10px, calc(14px - 3px));
+}
+
+.login-access #loginForm .row {
+  align-items: center;
+  gap: 8px;
+}
+
+.login-access #loginForm .row .primary {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: max(10px, calc(13px - 3px));
+}
+
+.login-access #loginForm .row .inline {
+  padding: 6px 2px;
+  font-size: max(10px, calc(12px - 3px));
+}
+
+.login-access .access-links {
+  gap: 8px;
+  margin: 12px auto;
+  font-size: max(10px, calc(12px - 3px));
+}
+
+.login-access .access-links button,
+.login-access .access-links a {
+  min-height: 30px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: max(10px, calc(12px - 3px));
+}
+
+@media (max-width: 680px) {
+  .login-access .access-story {
+    min-height: 150px;
+    padding: 15px 18px;
+  }
+
+  .login-access .access-story h2 {
+    font-size: clamp(19px, 5vw, 23px);
+  }
+
+  .login-access .access-card {
+    padding: 18px;
+  }
+}
