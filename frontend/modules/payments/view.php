@@ -37,6 +37,12 @@ include '../../includes/workspace-start.php';
       <dl class="record-facts" id="extraFacts"></dl>
     </section>
 
+    <section class="record-section payment-lifecycle-section">
+      <h2>Payment progress</h2>
+      <ol class="record-progress payment-lifecycle" id="paymentLifecycleProgress"></ol>
+      <p class="payment-lifecycle-note" id="paymentLifecycleNote"></p>
+    </section>
+
     <section class="record-section" id="notesSection" style="margin-top:18px;" hidden>
       <h2>Notes / Reason</h2>
       <p class="record-notes" id="notesText"></p>
@@ -133,6 +139,26 @@ $(function () {
     if (p.payment_method === 'pesapal') {
       $('#extraFacts').prepend(fact('Pesapal gateway status', p.pesapal_status || 'Awaiting confirmation'));
     }
+
+    const lifecycleSteps = [
+      { key: 'submitted', label: 'Payment submitted' },
+      { key: 'review', label: st === 'rejected' ? 'Rejected' : 'Awaiting agent approval' },
+      { key: 'completed', label: 'Paid and completed' }
+    ];
+    const currentStep = st === 'paid' ? 2 : 1;
+    $('#paymentLifecycleProgress').html(lifecycleSteps.map(function (step, index) {
+      const stepClass = st === 'rejected' && index === 1
+        ? 'current rejected'
+        : (index === currentStep ? 'current' : (index < currentStep ? 'passed' : ''));
+      return '<li class="' + stepClass + '">' + esc(step.label) + '</li>';
+    }).join(''));
+
+    const lifecycleNote = st === 'paid'
+      ? 'The agent confirmed the payment and the installment is marked paid.'
+      : (st === 'rejected'
+        ? 'This payment was rejected. Review the note below before submitting another payment.'
+        : 'The payment is waiting for agent review. The installment will be marked paid after confirmation.');
+    $('#paymentLifecycleNote').text(lifecycleNote);
 
     if (p.notes) {
       $('#notesSection').removeAttr('hidden');

@@ -12,6 +12,51 @@
 <?php include __DIR__ . '/footer.php'; ?>
 <script>
   (function () {
+    const loadingOverlay = document.getElementById('appLoadingOverlay');
+    let activeLoadingRequests = 0;
+    let showLoadingTimer = null;
+    let hideLoadingTimer = null;
+
+    function beginLoading() {
+      if (!loadingOverlay) return;
+      activeLoadingRequests += 1;
+      window.clearTimeout(showLoadingTimer);
+      window.clearTimeout(hideLoadingTimer);
+      loadingOverlay.hidden = false;
+      showLoadingTimer = window.setTimeout(function () {
+        loadingOverlay.classList.add('is-visible');
+      }, 120);
+    }
+
+    function finishLoading() {
+      if (!loadingOverlay) return;
+      activeLoadingRequests = Math.max(0, activeLoadingRequests - 1);
+      if (activeLoadingRequests > 0) return;
+
+      window.clearTimeout(showLoadingTimer);
+      loadingOverlay.classList.remove('is-visible');
+      hideLoadingTimer = window.setTimeout(function () {
+        if (activeLoadingRequests === 0) loadingOverlay.hidden = true;
+      }, 220);
+    }
+
+    $(document).on('ajaxSend.appLoading', beginLoading);
+    $(document).on('ajaxComplete.appLoading', finishLoading);
+
+    if (window.fetch) {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        beginLoading();
+        return nativeFetch(input, init).finally(finishLoading);
+      };
+    }
+
+    $(function () {
+      window.setTimeout(function () {
+        if (activeLoadingRequests === 0 && $.active === 0) finishLoading();
+      }, 450);
+    });
+
     try {
       const user = KV.getUser();
       if (user && user.name) {

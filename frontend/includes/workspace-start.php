@@ -49,6 +49,19 @@ $mainClass = 'content ops-content'
     . ($isEditor ? ' ops-edit' : '')
     . ($isDashboard ? ' ops-dashboard' : '');
 ?>
+<div
+  class="app-loading-overlay is-visible"
+  id="appLoadingOverlay"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  aria-label="Loading workspace data"
+>
+  <div class="app-loading-card">
+    <span class="app-loading-spinner" aria-hidden="true"></span>
+    <span>Loading your workspace...</span>
+  </div>
+</div>
 <div class="layout ops-layout">
   <aside class="side" id="ops-sidebar" aria-label="Main navigation">
     <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">
