@@ -103,14 +103,49 @@ body {
 .ops-layout .ops-bar {
   background: #fff;
   border-bottom: 1px solid var(--ops-line);
-  padding: 10px clamp(16px, 3vw, 38px);
+  padding: 8px clamp(14px, 1.8vw, 24px);
   gap: 10px;
   z-index: 10;
 }
 
 .ops-bar .tools {
+  display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.ops-bar .demo-label {
+  font-size: .79rem;
+  color: var(--ops-subtle);
+  padding-right: 10px;
+  border-right: 1px solid var(--ops-line);
+}
+
+.ops-bar .tools select,
+.ops-bar .tools button {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid #cad9e7;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ops-ink);
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ops-bar .tools select {
+  width: auto;
+  padding-right: 24px;
+}
+
+.ops-bar .tools button:hover,
+.ops-bar .tools select:hover {
+  background: #f3f6fa;
+  border-color: #98b3ca;
 }
 
 .ops-crumb {
@@ -169,7 +204,7 @@ body {
   max-width: 1640px;
   margin-inline: auto;
   color: var(--ops-ink);
-  padding: clamp(16px, 2vw, 28px);
+  padding: clamp(12px, 1.4vw, 22px);
 }
 
 .ops-content>.grid {
@@ -756,6 +791,12 @@ body {
   margin: 12px 0;
 }
 
+.ops-content .tablebox th,
+.ops-content .tablebox td {
+  font-size: .79rem;
+  padding: 8px 7px;
+}
+
 .ops-content td.actions {
   display: table-cell;
   white-space: nowrap;
@@ -763,7 +804,7 @@ body {
 }
 
 .ops-content td.actions > * + * {
-  margin-left: 5px;
+  margin-left: 3px;
 }
 
 .ops-content .actions .row-open {
@@ -892,6 +933,10 @@ body {
 
 .ops-content .listing-panel {
   padding: 14px;
+}
+
+.listing-panel > .heading {
+  display: none;
 }
 
 .listing-panel .heading {
@@ -1557,8 +1602,8 @@ select.select2-hidden-accessible,
   justify-content: space-between;
   gap: 12px;
   margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ops-line);
+  padding-top: 4px;
+  border-top: 0;
   font-size: .84rem;
   color: var(--ops-subtle);
 }
