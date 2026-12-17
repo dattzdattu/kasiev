@@ -10,7 +10,7 @@ $title         = ($isEdit ? 'Edit record' : 'New record') . ' · Payments and re
 $activePage    = 'payments';
 $crumb         = 'Finance';
 $isEditor      = true;
-$actionsHtml   = '<a class="light-action" href="list.php">← Back</a>';
+$actionsHtml = '';
 
 include '../../includes/workspace-start.php';
 ?>
@@ -120,9 +120,9 @@ include '../../includes/workspace-start.php';
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $paymentId : 'list.php' ?>">Cancel</a>
+
       <div class="row">
-        <button type="button" id="wizardPrev" hidden>Back</button>
+        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $paymentId : 'list.php' ?>">Cancel</button>
         <button type="button" class="primary" id="driverPay" hidden>Pay</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
@@ -508,7 +508,7 @@ $(function () {
     $('.wizard-page').attr('hidden', true).eq(step).removeAttr('hidden');
     $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
       .eq(step).addClass('selected').attr('aria-current', 'step');
-    $('#wizardPrev').prop('hidden', step === 0);
+    $('#wizardPrev').prop('hidden', false);
     $('#wizardNext').prop('hidden', step === 2 || (isDriver && step === 0 && !paymentConfirmed));
     $('#driverPay').prop('hidden', !isDriver || step !== 0 || paymentConfirmed);
     $('#wizardSave').prop('hidden', step !== 2);
@@ -516,7 +516,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

@@ -6,7 +6,7 @@ $title = ($isEdit ? 'Edit record' : 'New record') . ' · Support tickets';
 $activePage = 'support';
 $crumb = 'Administration';
 $isEditor = true;
-$actionsHtml = '<a class="light-action" href="list.php">← Back</a>';
+$actionsHtml = '';
 
 include '../../includes/workspace-start.php';
 ?>
@@ -113,9 +113,9 @@ include '../../includes/workspace-start.php';
     </section>
 
     <div class="wizard-footer">
-      <a class="inline" href="<?= $isEdit ? 'view.php?id=' . (int) $ticketId : 'list.php' ?>">Cancel</a>
+
       <div class="row">
-        <button type="button" id="wizardPrev" hidden>Back</button>
+        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $ticketId : 'list.php' ?>">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -447,14 +447,14 @@ include '../../includes/workspace-start.php';
       $('.wizard-page').attr('hidden', true).eq(step).removeAttr('hidden');
       $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
         .eq(step).addClass('selected').attr('aria-current', 'step');
-      $('#wizardPrev').prop('hidden', step === 0);
+      $('#wizardPrev').prop('hidden', false);
       $('#wizardNext').prop('hidden', step === 1);
       $('#wizardSave').prop('hidden', step !== 1);
       if (step === 1) renderReview();
     }
 
     $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-    $('#wizardPrev').on('click', function () { clearError(); setStep(Math.max(0, step - 1)); });
+    $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
     $(form).on('input change', 'input, select, textarea', function () {
       clearFieldInvalid(this);
       if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

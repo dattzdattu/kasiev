@@ -33,11 +33,15 @@ $navGroups = [
         ['key' => 'reconciliation', 'label' => 'Reconciliation',        'href' => $base . 'modules/reconciliation/list.php', 'icon' => '≋'],
         ['key' => 'arrears',        'label' => 'Arrears and recovery',  'href' => $base . 'modules/arrears/list.php',        'icon' => '⚑'],
     ],
+    'Reports' => [
+        ['key' => 'reports', 'label' => 'Reports', 'href' => $base . 'modules/reports/list.php', 'icon' => '↗', 'permission' => 'manage_organisations'],
+    ],
     'Administration' => [
         ['key' => 'support', 'label' => 'Support tickets', 'href' => $base . 'modules/support/list.php', 'icon' => '◌'],
         ['key' => 'masters', 'label' => 'Master data',     'href' => $base . 'modules/masters/list.php', 'icon' => '▤'],
         ['key' => 'users',   'label' => 'Users',           'href' => $base . 'modules/users/list.php',   'icon' => '♙'],
         ['key' => 'audit',   'label' => 'Audit trail',     'href' => $base . 'modules/audit/list.php',   'icon' => '≡'],
+        ['key' => 'access-control', 'label' => 'Access controls', 'href' => $base . 'modules/access-control/list.php', 'icon' => '⚙', 'permission' => 'manage_organisations'],
     ],
 ];
 
@@ -67,22 +71,15 @@ $mainClass = 'content ops-content'
         <?php foreach ($items as $item): ?>
           <a
             class="side-link <?= $activePage === $item['key'] ? 'active' : '' ?>"
-            data-perm-module="<?= htmlspecialchars($item['key']) ?>"
+            <?= isset($item['permission'])
+                ? 'data-perm-code="' . htmlspecialchars($item['permission']) . '"'
+                : 'data-perm-module="' . htmlspecialchars($item['key']) . '"' ?>
             href="<?= htmlspecialchars($item['href']) ?>"
           ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></a>
         <?php endforeach; ?>
       </details>
     <?php endforeach; ?>
 
-    <a
-      class="side-link <?= $activePage === 'reports' ? 'active' : '' ?>"
-      href="<?= $base ?>modules/reports/list.php"
-    >↗ &nbsp; Reports</a>
-    <a
-      class="side-link <?= $activePage === 'access-control' ? 'active' : '' ?>"
-      data-perm-code="manage_organisations"
-      href="<?= $base ?>modules/access-control/list.php"
-    >⚿ &nbsp; Access controls</a>
   </aside>
 
   <div class="workspace">
