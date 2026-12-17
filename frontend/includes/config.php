@@ -19,7 +19,7 @@ if (APP_ENV === 'stage') {
 } else {
     // for localhost
     $siteUrl    = 'http://localhost/kasiev/';
-    $apiCallUrl = 'http://localhost/kasiev_be/public/api/v1';
+    $apiCallUrl = 'http://127.0.0.1:8000/api/v1';
     $mediaPath  = '';
 }
 

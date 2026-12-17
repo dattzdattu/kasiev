@@ -50,6 +50,7 @@ include '../../includes/workspace-start.php';
             <option value="mixx_by_yas">Mixx by Yas</option>
             <option value="bank_transfer">Bank Transfer</option>
             <option value="cash">Cash</option>
+            <option value="pesapal">Pesapal</option>
           </select>
         </label>
         <label>From date
@@ -105,9 +106,18 @@ $(function () {
     airtel_money: 'Airtel Money',
     mixx_by_yas: 'Mixx by Yas',
     bank_transfer: 'Bank Transfer',
-    cash: 'Cash'
+    cash: 'Cash',
+    pesapal: 'Pesapal'
   };
   let currentPage = 1;
+
+  if (new URLSearchParams(location.search).get('pesapal') === 'returned') {
+    KV.notify('Pesapal returned you to KasiEV. Payment status will appear in your records after confirmation.', 'info');
+    history.replaceState(null, '', location.pathname);
+  } else if (new URLSearchParams(location.search).get('pesapal') === 'cancelled') {
+    KV.notify('Pesapal checkout was cancelled. You can try again when ready.', 'info');
+    history.replaceState(null, '', location.pathname);
+  }
 
   if (isDriver) {
     $('#regionFilterWrap').prop('hidden', true);
