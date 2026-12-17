@@ -7,8 +7,8 @@ $crumb       = 'Leasing';
 $title       = 'Lease agreement details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . ($agreementId > 0 ? '<a class="light-action" href="../handovers/new.php?lease_id=' . (int) $agreementId . '">＋ Record handover</a>' : '')
-    . ($agreementId > 0 ? '<a class="light-action" href="../clearance/new.php?lease_id=' . (int) $agreementId . '">＋ Clearance</a>' : '')
+    . ($agreementId > 0 ? '<a class="light-action" id="handoverActionBtn" href="../handovers/new.php?lease_id=' . (int) $agreementId . '">＋ Record handover</a>' : '')
+    . ($agreementId > 0 ? '<a class="light-action" id="clearanceActionBtn" href="../clearance/new.php?lease_id=' . (int) $agreementId . '">＋ Clearance</a>' : '')
     . ($agreementId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $agreementId . '" hidden>Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
@@ -94,6 +94,12 @@ $(function () {
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const esc = KV.escapeHtml;
   const $msg = $('#transitionMessage');
+  const user = KV.getUser() || {};
+  const isDriver = (user.roleSlug || '') === 'driver';
+
+  if (isDriver) {
+    $('#handoverActionBtn, #clearanceActionBtn').prop('hidden', true);
+  }
 
   function fact(label, val, isLong) {
     return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
@@ -113,7 +119,7 @@ $(function () {
     document.title = (a.name || a.lease_number) + ' · KasiEV';
     $('#recordCode').text(a.lease_number || ('LSE-' + a.id));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
-    $('#editBtn').prop('hidden', normStatus !== 'active');
+    $('#editBtn').prop('hidden', isDriver || normStatus !== 'active');
 
     const vehText = a.vehicle ? ((a.vehicle.registration_number || '') + ' · ' + (a.vehicle.model || '')) : '';
 
@@ -178,10 +184,12 @@ $(function () {
     }).join(''));
 
     let btns = '';
-    if (normStatus === 'draft') {
-      btns = '<button type="button" class="light-action decision-primary" data-action="active">Activate agreement</button>';
-    } else if (normStatus === 'active') {
-      btns = '<button type="button" class="light-action decision-primary" data-action="complete">Complete agreement</button>';
+    if (!isDriver) {
+      if (normStatus === 'draft') {
+        btns = '<button type="button" class="light-action decision-primary" data-action="active">Activate agreement</button>';
+      } else if (normStatus === 'active') {
+        btns = '<button type="button" class="light-action decision-primary" data-action="complete">Complete agreement</button>';
+      }
     }
     $('#decisionActions').html(btns);
 
@@ -201,7 +209,26 @@ $(function () {
   }
 
   function loadRecord() {
-    if (!agreementId) return;
+    if (!agreementId && !isDriver) return;
+    if (isDriver) {
+      $.when(
+        $.ajax({ url: apiBase + '/driver/lease', method: 'GET', dataType: 'json', headers: authHeaders }),
+        $.ajax({ url: apiBase + '/driver/installments', method: 'GET', dataType: 'json', headers: authHeaders })
+      ).done(function (leaseRes, instRes) {
+        const lease = leaseRes?.[0]?.data;
+        if (!lease) {
+          $('#recordStatusBadge').text('Not found');
+          KV.notify('No active lease agreement found.', 'warning');
+          return;
+        }
+        lease.installments = instRes?.[0]?.data || [];
+        renderRecord(lease);
+      }).fail(function (xhr) {
+        $('#recordStatusBadge').text('Error');
+        KV.notify(KV.errorMessage(xhr, 'Failed to load your lease agreement.'), 'warning');
+      });
+      return;
+    }
     $.ajax({
       url: apiBase + '/workspace/agreements/' + agreementId,
       method: 'GET',

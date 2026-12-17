@@ -1,62 +1,13 @@
 <?php
 $base       = '../../';
-$paymentId  = isset($_GET['id']) ? (int) $_GET['id'] : 1;
+$paymentId  = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab  = $_GET['tab'] ?? 'overview';
 $activePage = 'payments';
 $crumb      = 'Finance';
-
-$payments = [
-    1 => [
-        'id'          => 1,
-        'code'        => 'PAY-001',
-        'name'        => 'Dattaraj · Lease Collection',
-        'leaseCode'   => 'LEASE-TEST-001',
-        'saleCode'    => '—',
-        'amount'      => 3000,
-        'channel'     => 'M-Pesa',
-        'method'      => 'Mobile money',
-        'date'        => '2026-12-10',
-        'currency'    => 'TZS',
-        'reference'   => 'TEST-PAY-001',
-        'payer'       => 'Dattaraj',
-        'settledDate' => '2026-12-10',
-        'status'      => 'paid',
-        'notes'       => 'Driver mobile payment.',
-        'audit'       => [
-            ['date' => '2026-12-10 04:10', 'actor' => 'Agency Owner', 'action' => 'driver.payment_approved', 'before' => 'Received', 'after' => 'Paid', 'notes' => 'Allocated to 3 instalments'],
-        ],
-    ],
-    3 => [
-        'id'          => 3,
-        'code'        => 'PAY-003',
-        'name'        => 'Hassan Mwinyi · Pending Receipt',
-        'leaseCode'   => 'LSE-2026-002',
-        'saleCode'    => '—',
-        'amount'      => 240000,
-        'channel'     => 'Airtel Money',
-        'method'      => 'Mobile money',
-        'date'        => '2026-12-14',
-        'currency'    => 'TZS',
-        'reference'   => 'AIR-2026-991',
-        'payer'       => 'Hassan Mwinyi',
-        'settledDate' => '—',
-        'status'      => 'received',
-        'notes'       => 'Pending reviewer confirmation.',
-        'audit'       => [
-            ['date' => '2026-12-14 08:20', 'actor' => 'Hassan Mwinyi', 'action' => 'driver.payment_submitted', 'before' => '—', 'after' => 'Received', 'notes' => 'Awaiting review'],
-        ],
-    ],
-];
-
-$paymentRecord = $payments[$paymentId] ?? $payments[1];
-$title         = $paymentRecord['name'];
+$title      = 'Payment details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $paymentRecord['id'] . '">Edit</a>';
-
-$flow = ['received', 'paid'];
-$flowLabels = ['received' => 'Received', 'paid' => 'Paid'];
-$currentIdx = array_search($paymentRecord['status'], $flow, true);
+    . ($paymentId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $paymentId . '" hidden>Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -64,10 +15,8 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($paymentRecord['code']) ?></strong> ·
-      <span class="badge <?= $paymentRecord['status'] === 'received' ? 'warn' : '' ?>" id="recordStatusBadge">
-        <?= htmlspecialchars(ucfirst($paymentRecord['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
@@ -75,95 +24,192 @@ include '../../includes/workspace-start.php';
     <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
     <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
     <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
   </div>
 
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Lease agreement</dt><dd><?= htmlspecialchars($paymentRecord['leaseCode']) ?></dd></div>
-        <div><dt>Sales invoice</dt><dd><?= htmlspecialchars($paymentRecord['saleCode']) ?></dd></div>
-        <div><dt>Amount (TZS)</dt><dd>TZS <?= number_format((float) $paymentRecord['amount']) ?></dd></div>
-        <div><dt>Payment channel</dt><dd><?= htmlspecialchars($paymentRecord['channel']) ?></dd></div>
-        <div><dt>Method</dt><dd><?= htmlspecialchars($paymentRecord['method']) ?></dd></div>
-        <div><dt>Date</dt><dd><?= htmlspecialchars($paymentRecord['date']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
     <section class="record-section" style="margin-top:18px;">
       <h2>Terms and additional details</h2>
-      <dl class="record-facts">
-        <div><dt>Currency</dt><dd><?= htmlspecialchars($paymentRecord['currency']) ?></dd></div>
-        <div><dt>External reference</dt><dd><?= htmlspecialchars($paymentRecord['reference']) ?></dd></div>
-        <div><dt>Payer</dt><dd><?= htmlspecialchars($paymentRecord['payer']) ?></dd></div>
-        <div><dt>Paid date</dt><dd><?= htmlspecialchars($paymentRecord['settledDate']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="extraFacts"></dl>
+    </section>
+
+    <section class="record-section" id="notesSection" style="margin-top:18px;" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
     </section>
   </div>
 
   <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
     <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <div class="doc-list" id="attachmentList"><p class="muted">No attachments</p></div>
   </div>
 
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading">
         <h2 tabindex="-1">Record progress</h2>
-        <div class="decision-actions">
-          <?php if ($paymentRecord['status'] === 'received'): ?>
-            <button type="button" class="light-action decision-primary" data-action="approve">Confirm payment</button>
-            <button type="button" class="light-action" data-action="reject">Reject</button>
-          <?php endif; ?>
-        </div>
+        <div class="decision-actions" id="decisionActions"></div>
       </div>
 
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $paymentRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
 
-      <div id="decision-inline">
+      <div id="decision-inline" hidden>
         <div class="fields" style="margin-top:12px;">
           <label class="span">Review note (required when rejecting)
-            <textarea id="reviewNote" rows="2" maxlength="700" placeholder="Enter confirmation or rejection note..."></textarea>
+            <textarea id="reviewNote" rows="2" maxlength="2000" placeholder="Enter confirmation or rejection note..."></textarea>
           </label>
         </div>
         <p id="transitionMessage" role="alert"></p>
       </div>
     </section>
   </div>
-
-  <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
-    <div class="tablebox">
-      <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($paymentRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  const paymentId = <?= (int) $paymentRecord['id'] ?>;
+  const paymentId = <?= (int) $paymentId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
   const $msg = $('#transitionMessage');
+  const user = KV.getUser() || {};
+  const isDriver = (user.roleSlug || '') === 'driver';
+  const channelLabels = {
+    mpesa: 'M-Pesa',
+    airtel_money: 'Airtel Money',
+    mixx_by_yas: 'Mixx by Yas',
+    bank_transfer: 'Bank Transfer',
+    cash: 'Cash'
+  };
+
+  function fact(label, val, isLong) {
+    return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function renderRecord(p) {
+    const st = String(p.status || 'received').toLowerCase();
+    const badgeCls = (st === 'received' || st === 'pending') ? 'warn' : (st === 'rejected' ? 'fail' : '');
+    const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
+    const code = 'PAY-' + String(p.id).padStart(4, '0');
+    const titleTxt = p.name || code;
+    const channelTxt = channelLabels[p.payment_method] || p.channel || p.payment_method || '';
+    const dateRaw = p.payment_date || (p.submitted_at ? String(p.submitted_at).slice(0, 10) : '');
+
+    $('.ops-heading h1').text(titleTxt);
+    document.title = titleTxt + ' · KasiEV';
+    $('#recordCode').text(code);
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(stLabel);
+    $('#editBtn').prop('hidden', isDriver || !['pending', 'received'].includes(st));
+
+    $('#coreFacts').html([
+      fact('Name', p.name || code),
+      fact('Lease agreement', p.lease_number || p.lease?.lease_number),
+      fact('Sales invoice', p.invoice_number || p.invoice?.invoice_number),
+      fact('Driver', p.driver?.name),
+      fact('Amount (TZS)', p.amount != null ? ('TZS ' + Number(p.amount).toLocaleString()) : ''),
+      fact('Payment channel', channelTxt),
+      fact('Method', p.method),
+      fact('Date', dateRaw ? KV.formatDate(String(dateRaw).slice(0, 10)) : '')
+    ].join(''));
+
+    $('#extraFacts').html([
+      fact('Currency', p.currency || 'TZS'),
+      fact('External reference', p.reference),
+      fact('Payer', p.payer || p.driver?.name),
+      fact('Paid date', p.settled_date ? KV.formatDate(String(p.settled_date).slice(0, 10)) : ''),
+      fact('Instalments covered', p.installments_covered != null ? String(p.installments_covered) : ''),
+      fact('Due through', p.due_through ? KV.formatDate(String(p.due_through).slice(0, 10)) : ''),
+      fact('Source', p.source),
+      fact('Review note', p.review_note, true)
+    ].join(''));
+
+    if (p.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(p.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    if (p.attachment && p.attachment.available) {
+      $('#attachmentList').html('<a href="#" id="downloadAttachmentBtn">⌑ &nbsp; ' + esc(p.attachment.name || 'Receipt') + ' <span>⇩</span></a>');
+      $('#downloadAttachmentBtn').on('click', function (e) {
+        e.preventDefault();
+        fetch(p.attachment.download_url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = p.attachment.name || 'payment-receipt';
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+      });
+    } else {
+      $('#attachmentList').html('<p class="muted">No attachments</p>');
+    }
+
+    const flow = st === 'rejected'
+      ? [st === 'pending' ? 'pending' : 'received', 'rejected']
+      : [st === 'pending' ? 'pending' : 'received', 'paid'];
+    const labels = { pending: 'Pending', received: 'Received', paid: 'Paid', rejected: 'Rejected' };
+    const idx = flow.indexOf(st);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = st === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+
+    let btns = '';
+    if (!isDriver && ['pending', 'received'].includes(st)) {
+      btns = '<button type="button" class="light-action decision-primary" data-action="approve">Confirm payment</button>'
+           + '<button type="button" class="light-action" data-action="reject">Reject</button>';
+      $('#decision-inline').removeAttr('hidden');
+    } else {
+      $('#decision-inline').attr('hidden', true);
+    }
+    $('#decisionActions').html(btns);
+  }
+
+  function loadRecord() {
+    if (!paymentId) return;
+    if (isDriver) {
+      $.ajax({
+        url: apiBase + '/driver/payments',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        const match = (res?.data || []).find(function (item) { return Number(item.id) === paymentId; });
+        if (match) renderRecord(match);
+        else {
+          $('#recordStatusBadge').text('Not found');
+          KV.notify('Payment record not found.', 'warning');
+        }
+      }).fail(function (xhr) {
+        $('#recordStatusBadge').text('Error');
+        KV.notify(KV.errorMessage(xhr, 'Failed to load payment record.'), 'warning');
+      });
+      return;
+    }
+
+    $.ajax({
+      url: apiBase + '/workspace/payments/' + paymentId,
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      if (res && res.data) renderRecord(res.data);
+    }).fail(function (xhr) {
+      $('#recordStatusBadge').text('Error');
+      KV.notify(KV.errorMessage(xhr, 'Failed to load payment record.'), 'warning');
+    });
+  }
 
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
@@ -173,21 +219,34 @@ $(function () {
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
 
-  $('[data-action]').on('click', function () {
+  $(document).on('click', '[data-action]', function () {
     const action = this.dataset.action;
     const note = $('#reviewNote').val().trim();
+    $msg.attr('class', '').text('');
+
     if (action === 'reject' && note.length < 3) {
-      $msg.attr('class', 'notice danger').text('Review note is required when rejecting.');
+      $msg.attr('class', 'notice danger').text('Rejection note is required (minimum 3 characters).');
       $('#reviewNote').focus();
       return;
     }
-    console.log('POST /api/v1/agency/payments/' + paymentId + '/' + action, note ? { review_note: note } : {});
-    const label = action === 'approve' ? 'Paid' : 'Rejected';
-    $('#recordStatusBadge').attr('class', 'badge ' + (action === 'reject' ? 'fail' : '')).text(label);
-    $msg.attr('class', 'notice success').text('Payment status updated to "' + label + '" (static demo mode).');
+
+    $.ajax({
+      url: apiBase + '/workspace/payments/' + paymentId + '/status',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify(note ? { action: action, note: note } : { action: action })
+    }).done(function (res) {
+      KV.notify(res?.message || 'Payment updated.', 'success');
+      loadRecord();
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update payment status.'));
+    });
   });
+
+  loadRecord();
 });
 </script>
 </body>
 </html>
-

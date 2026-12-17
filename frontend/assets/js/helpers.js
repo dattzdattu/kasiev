@@ -1,15 +1,20 @@
 /* Shared API, authentication, and global 401 handler. */
 (function () {
-  const API = location.origin + '/kasiev_be/public/api/v1';
+  const cfg = window.KV_CONFIG || KV.config || {};
+  const API = (cfg.apiBase ? String(cfg.apiBase).replace(/\/+$/, '') : '') || (location.origin + '/kasiev_be/public/api/v1');
+  const TOKEN_KEY = cfg.tokenKey || 'kasiev-token';
+  const USER_KEY = cfg.userKey || 'kasiev-user';
+  const DEVICE_NAME = cfg.deviceName || 'KasiEV Web Portal';
+  const DEFAULT_PER_PAGE = Number(cfg.defaultPerPage) || 10;
   KV.apiBase = API;
 
   KV.getToken = function () {
-    return localStorage.getItem('kasiev-token') || '';
+    return localStorage.getItem(TOKEN_KEY) || '';
   };
 
   KV.getUser = function () {
     try {
-      return JSON.parse(localStorage.getItem('kasiev-user') || 'null');
+      return JSON.parse(localStorage.getItem(USER_KEY) || 'null');
     } catch (e) {
       return null;
     }
@@ -35,8 +40,8 @@
   /* Global 401 handler for all jQuery $.ajax calls */
   $(document).ajaxError(function (_event, xhr, settings) {
     if (xhr && xhr.status === 401 && !(settings && settings.skipAuthRedirect)) {
-      localStorage.removeItem('kasiev-token');
-      localStorage.removeItem('kasiev-user');
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
       location.replace(KV.loginUrl);
     }
   });
@@ -82,7 +87,7 @@
       data: JSON.stringify({
         email: email,
         password: password,
-        device_name: 'KasiEV Web Portal'
+        device_name: DEVICE_NAME
       })
     });
   };
@@ -105,15 +110,15 @@
       role: primaryRole ? primaryRole.name : (user?.role || ''),
       roleSlug: primaryRole ? primaryRole.slug : (user?.roleSlug || '')
     });
-    localStorage.setItem('kasiev-token', token);
-    localStorage.setItem('kasiev-user', JSON.stringify(normalizedUser));
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
   };
 
   KV.logout = function () {
     const token = KV.getToken();
     const finish = function () {
-      localStorage.removeItem('kasiev-token');
-      localStorage.removeItem('kasiev-user');
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
       location.href = KV.loginUrl;
     };
 
@@ -136,7 +141,7 @@
 
   KV.paginateArray = function (rows, page, perPage) {
     const list = Array.isArray(rows) ? rows : [];
-    const size = Math.max(1, Number(perPage) || 10);
+    const size = Math.max(1, Number(perPage) || DEFAULT_PER_PAGE);
     const total = list.length;
     const lastPage = Math.max(1, Math.ceil(total / size));
     const current = Math.min(Math.max(1, Number(page) || 1), lastPage);
@@ -165,7 +170,7 @@
 
     const current = Number(meta.current_page) || 1;
     const last = Math.max(1, Number(meta.last_page) || 1);
-    const perPage = Number(meta.per_page) || 10;
+    const perPage = Number(meta.per_page) || DEFAULT_PER_PAGE;
     const total = Number(meta.total) || 0;
     const from = meta.from != null ? Number(meta.from) : ((current - 1) * perPage + 1);
     const to = meta.to != null ? Number(meta.to) : Math.min(total, current * perPage);

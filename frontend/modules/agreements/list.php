@@ -5,7 +5,7 @@ $activePage  = 'agreements';
 $crumb       = 'Leasing';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/person1.webp';
-$actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
+$actionsHtml = '<a class="light-action" id="addAgreementBtn" href="new.php">＋ Add record</a>';
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -98,7 +98,14 @@ $(function () {
   const apiBase = KV.apiBase;
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const esc = KV.escapeHtml;
+  const user = KV.getUser() || {};
+  const isDriver = (user.roleSlug || '') === 'driver';
   let currentPage = 1;
+
+  if (isDriver) {
+    $('#addAgreementBtn').prop('hidden', true);
+    $('#agreementFilterForm').prop('hidden', true);
+  }
 
   function badgeClassFor(status) {
     if (status === 'draft' || status === 'approved') return 'warn';
@@ -141,8 +148,8 @@ $(function () {
 
       return '<tr>'
         + '<td class="ref-cell">' + esc(a.lease_number || ('LSE-' + a.id)) + '</td>'
-        + '<td><strong class="record-name">' + esc(a.name || '—') + '</strong></td>'
-        + '<td>' + esc(a.driver ? a.driver.name : '—') + '</td>'
+        + '<td><strong class="record-name">' + esc(a.name || (isDriver ? (a.lease_number || ('Lease #' + a.id)) : '—')) + '</strong></td>'
+        + '<td>' + esc(a.driver ? a.driver.name : (isDriver ? (user.name || '—') : '—')) + '</td>'
         + '<td>' + esc(vehName) + '</td>'
         + '<td>' + esc(a.plan || '—') + '</td>'
         + '<td class="number-cell">TZS ' + esc(Number(a.total_amount || 0).toLocaleString()) + '</td>'
@@ -151,8 +158,8 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(a.status) + '">' + esc(statusLabelFor(a.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (a.status === 'active' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
-        +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '">PDF</button>'
+        +   (!isDriver && a.status === 'active' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (!isDriver ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '">PDF</button>' : '')
         + '</td>'
         + '</tr>';
     }).join('');
@@ -192,6 +199,22 @@ $(function () {
     if (to) params.date_to = to;
 
     $('#agreementsBody').html('<tr><td colspan="10" class="muted">Loading records...</td></tr>');
+
+    if (isDriver) {
+      $.ajax({
+        url: apiBase + '/driver/lease',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        const lease = res && res.data ? [res.data] : [];
+        renderRows(lease, { current_page: 1, last_page: 1, per_page: 10, total: lease.length });
+      }).fail(function (xhr) {
+        $('#agreementsBody').html('<tr><td colspan="10" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your lease agreement.')) + '</td></tr>');
+        $('#agreements-count').text('0');
+      });
+      return;
+    }
 
     $.ajax({
       url: apiBase + '/workspace/agreements',
@@ -241,7 +264,7 @@ $(function () {
       });
   });
 
-  loadRegions();
+  if (!isDriver) loadRegions();
   loadAgreements();
 });
 </script>

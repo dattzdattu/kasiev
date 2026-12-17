@@ -1,55 +1,11 @@
 <?php
-$base        = '../../';
-$title       = 'Payments and receipts';
-$activePage  = 'payments';
-$crumb       = 'Finance';
-$isListing   = true;
-$bannerImage = $base . 'assets/images/person2.webp';
-$actionsHtml = '<a class="light-action" href="new.php">＋ Record payment</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.payments) */
-$payments = [
-    [
-        'id'        => 1,
-        'code'      => 'PAY-001',
-        'name'      => 'Dattaraj · Lease Collection',
-        'leaseCode' => 'LEASE-TEST-001',
-        'saleCode'  => '',
-        'channel'   => 'M-Pesa',
-        'reference' => 'TEST-PAY-001',
-        'region'    => 'Dar es Salaam',
-        'amount'    => 3000,
-        'date'      => '2026-12-10',
-        'status'    => 'paid',
-    ],
-    [
-        'id'        => 2,
-        'code'      => 'PAY-002',
-        'name'      => 'Dattaraj · Agent Collection',
-        'leaseCode' => 'LEASE-TEST-001',
-        'saleCode'  => '',
-        'channel'   => 'M-Pesa',
-        'reference' => 'TEST-PAY-002',
-        'region'    => 'Dar es Salaam',
-        'amount'    => 2000,
-        'date'      => '2026-12-10',
-        'status'    => 'paid',
-    ],
-    [
-        'id'        => 3,
-        'code'      => 'PAY-003',
-        'name'      => 'Hassan Mwinyi · Pending Receipt',
-        'leaseCode' => 'LSE-2026-002',
-        'saleCode'  => '',
-        'channel'   => 'Airtel Money',
-        'reference' => 'AIR-2026-991',
-        'region'    => 'Arusha',
-        'amount'    => 240000,
-        'date'      => '2026-12-14',
-        'status'    => 'received',
-    ],
-];
-
+$base          = '../../';
+$title         = 'Payments and receipts';
+$activePage    = 'payments';
+$crumb         = 'Finance';
+$isListing     = true;
+$bannerImage   = $base . 'assets/images/person2.webp';
+$actionsHtml   = '<a class="light-action" id="addPaymentBtn" href="new.php">＋ Record payment</a>';
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -57,13 +13,13 @@ include '../../includes/workspace-start.php';
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="payments-count"><?= count($payments) ?></small></h3>
+    <h3>Records <small class="muted" id="payments-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="paymentFilterForm" onsubmit="return false;">
     <div class="filter-search">
       <label>Search name, ID or reference
-        <input type="search" id="filterSearch" placeholder="Search name, ID or reference">
+        <input type="search" id="filterSearch" placeholder="Search external reference">
       </label>
       <button type="submit" class="light-action" id="filterApplySearch">Search</button>
       <button type="button" class="light-action" id="filterClearTop" hidden>Clear filters</button>
@@ -75,38 +31,32 @@ include '../../includes/workspace-start.php';
         <label>Status
           <select id="filterStatus">
             <option value="">All statuses</option>
+            <option value="pending" <?= $initialStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
             <option value="received" <?= $initialStatus === 'received' ? 'selected' : '' ?>>Received</option>
             <option value="paid" <?= $initialStatus === 'paid' ? 'selected' : '' ?>>Paid</option>
+            <option value="rejected" <?= $initialStatus === 'rejected' ? 'selected' : '' ?>>Rejected</option>
           </select>
         </label>
-        <label>Region
+        <label id="regionFilterWrap">Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
-        <label>Category
+        <label>Payment channel
           <select id="filterChannel">
-            <option value="">All types</option>
-            <option value="M-Pesa">M-Pesa</option>
-            <option value="Airtel Money">Airtel Money</option>
-            <option value="Mixx by Yas">Mixx by Yas</option>
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cash">Cash</option>
+            <option value="">All channels</option>
+            <option value="mpesa">M-Pesa</option>
+            <option value="airtel_money">Airtel Money</option>
+            <option value="mixx_by_yas">Mixx by Yas</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="cash">Cash</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -132,92 +82,203 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($payments as $pay):
-          $badgeClass = $pay['status'] === 'received' ? 'warn' : '';
-          $linkedRef = $pay['leaseCode'] ?: $pay['saleCode'];
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($pay['status']) ?>"
-            data-region="<?= htmlspecialchars($pay['region']) ?>"
-            data-channel="<?= htmlspecialchars($pay['channel']) ?>"
-            data-date="<?= htmlspecialchars($pay['date']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($pay['code'] . ' ' . $pay['name'] . ' ' . $linkedRef . ' ' . $pay['reference'] . ' ' . $pay['channel'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($pay['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($pay['name']) ?></strong></td>
-            <td class="ref-cell"><?= htmlspecialchars($linkedRef) ?></td>
-            <td><?= htmlspecialchars($pay['channel']) ?></td>
-            <td class="ref-cell"><?= htmlspecialchars($pay['reference']) ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $pay['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($pay['date']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars(ucfirst($pay['status'])) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $pay['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $pay['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $pay['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $pay['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="paymentsBody">
+        <tr><td colspan="9" class="muted">Loading payments...</td></tr>
       </tbody>
     </table>
   </div>
+
+  <div class="pagination-bar" id="paymentsPagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
-    const q = $('#filterSearch').val().trim().toLowerCase();
-    const st = $('#filterStatus').val();
-    const rg = $('#filterRegion').val();
-    const ch = $('#filterChannel').val();
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const user = KV.getUser() || {};
+  const isDriver = (user.roleSlug || '') === 'driver';
+  const channelLabels = {
+    mpesa: 'M-Pesa',
+    airtel_money: 'Airtel Money',
+    mixx_by_yas: 'Mixx by Yas',
+    bank_transfer: 'Bank Transfer',
+    cash: 'Cash'
+  };
+  let currentPage = 1;
+
+  if (isDriver) {
+    $('#regionFilterWrap').prop('hidden', true);
+  }
+
+  function renderRows(rows) {
+    if (!rows.length) {
+      $('#paymentsBody').html('<tr><td colspan="9" class="muted">No payment records found.</td></tr>');
+      return;
+    }
+    const html = rows.map(function (pay) {
+      const st = String(pay.status || 'received').toLowerCase();
+      const badgeCls = (st === 'received' || st === 'pending') ? 'warn' : (st === 'rejected' ? 'fail' : '');
+      const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
+      const code = 'PAY-' + String(pay.id).padStart(4, '0');
+      const linkedRef = pay.lease_number || pay.lease?.lease_number || pay.invoice_number || pay.invoice?.invoice_number || '—';
+      const channelKey = pay.payment_method || pay.channel || '';
+      const channelTxt = channelLabels[channelKey] || pay.channel || channelKey || '—';
+      const nameTxt = pay.name || (pay.driver?.name ? (pay.driver.name + ' · Payment') : code);
+      const dateRaw = pay.payment_date || (pay.submitted_at ? String(pay.submitted_at).slice(0, 10) : '');
+      const dateTxt = dateRaw ? KV.formatDate(String(dateRaw).slice(0, 10)) : '—';
+      const amtTxt = pay.amount != null ? ('TZS ' + Number(pay.amount).toLocaleString()) : '—';
+
+      let actions = '<a class="row-open" href="view.php?id=' + esc(pay.id) + '">Open</a>';
+      if (!isDriver) {
+        if (st === 'pending' || st === 'received') {
+          actions += '<a class="row-open row-action-icon" href="new.php?id=' + esc(pay.id) + '" title="Edit" aria-label="Edit">✎</a>';
+        }
+        actions += '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(pay.id) + '" title="Download PDF">PDF</button>';
+      }
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(code) + '</td>'
+        + '<td><strong class="record-name">' + esc(nameTxt) + '</strong></td>'
+        + '<td class="ref-cell">' + esc(linkedRef) + '</td>'
+        + '<td>' + esc(channelTxt) + '</td>'
+        + '<td class="ref-cell">' + esc(pay.reference || '—') + '</td>'
+        + '<td class="number-cell">' + esc(amtTxt) + '</td>'
+        + '<td class="date-cell">' + esc(dateTxt) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(stLabel) + '</span></td>'
+        + '<td class="actions">' + actions + '</td>'
+        + '</tr>';
+    }).join('');
+    $('#paymentsBody').html(html);
+  }
+
+  function loadList(page) {
     const from = $('#filterFrom').val();
     const to = $('#filterTo').val();
-
     if (from && to && from > to) {
       $('#filterError').text('From date must be before To date.');
       return;
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#paymentsTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!ch || $tr.data('channel') === ch)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
+    const q = $('#filterSearch').val().trim();
+    const st = $('#filterStatus').val();
+    const rg = $('#filterRegion').val();
+    const ch = $('#filterChannel').val();
     const activeCount = [st, rg, ch, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#payments-count').text(visible);
+
+    currentPage = page || 1;
+
+    if (isDriver) {
+      $.ajax({
+        url: apiBase + '/driver/payments',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: { page: currentPage }
+      }).done(function (res) {
+        let rows = res?.data || [];
+        if (q) {
+          const ql = q.toLowerCase();
+          rows = rows.filter(function (r) {
+            return [r.id, r.reference, r.lease_number, r.payment_method, r.amount].join(' ').toLowerCase().indexOf(ql) !== -1;
+          });
+        }
+        if (st) rows = rows.filter(function (r) { return String(r.status || '').toLowerCase() === st; });
+        if (ch) rows = rows.filter(function (r) { return String(r.payment_method || '').toLowerCase() === ch; });
+        if (from) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) >= from; });
+        if (to) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) <= to; });
+
+        const paged = KV.paginateArray(rows, 1, 10);
+        const meta = (q || st || ch || from || to)
+          ? paged.meta
+          : (res?.meta || { current_page: currentPage, last_page: 1, per_page: 30, total: rows.length });
+        $('#payments-count').text(meta.total ?? rows.length);
+        renderRows((q || st || ch || from || to) ? paged.items : rows);
+        KV.renderPagination('#paymentsPagination', meta, loadList);
+      }).fail(function (xhr) {
+        $('#paymentsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your payments.')) + '</td></tr>');
+      });
+      return;
+    }
+
+    const params = { per_page: 10, page: currentPage };
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (ch) params.channel = ch;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $.ajax({
+      url: apiBase + '/workspace/payments',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      const rows = res?.data || [];
+      const meta = res?.meta || { current_page: 1, last_page: 1, per_page: 10, total: rows.length };
+      $('#payments-count').text(meta.total ?? rows.length);
+      renderRows(rows);
+      KV.renderPagination('#paymentsPagination', meta, loadList);
+    }).fail(function (xhr) {
+      $('#paymentsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load payments.')) + '</td></tr>');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterChannel, #filterFrom, #filterTo').val('');
-    applyFilters();
+  if (!isDriver) {
+    $.ajax({
+      url: apiBase + '/workspace/options',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', res?.data?.regions || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
   }
 
-  $('#paymentFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterChannel, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('Receipt PDF export is available after API integration.');
+  $('#paymentFilterForm').on('submit', function (e) { e.preventDefault(); loadList(1); });
+  let searchTimer;
+  $('#filterSearch').on('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { loadList(1); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterChannel, #filterFrom, #filterTo').on('change', function () { loadList(1); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion, #filterChannel').val('').trigger('change.select2');
+    $('#filterFrom, #filterTo').val('');
+    loadList(1);
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/workspace/payments/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('PDF download failed');
+        return r.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'payment-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () { KV.notify('Could not download PDF.', 'warning'); });
+  });
+
+  loadList(1);
 });
 </script>
 </body>
 </html>
-

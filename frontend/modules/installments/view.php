@@ -1,54 +1,14 @@
 <?php
 $base          = '../../';
-$installmentId = isset($_GET['id']) ? (int) $_GET['id'] : 4;
+$installmentId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $activeTab     = $_GET['tab'] ?? 'overview';
 $activePage    = 'installments';
 $crumb         = 'Finance';
-
-$installments = [
-    1 => [
-        'id'           => 1,
-        'code'         => 'DUE-001',
-        'name'         => 'Dattaraj · 1/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'sequence'     => 1,
-        'amount'       => 1000,
-        'due'          => '2026-12-08',
-        'expectedDate' => '2026-12-08',
-        'paid_at'      => '2026-12-10 04:10',
-        'status'       => 'paid',
-        'notes'        => 'Allocated from TEST-PAY-001.',
-        'audit'        => [
-            ['date' => '2026-12-10 04:10', 'actor' => 'Agency Owner', 'action' => 'installment.paid', 'before' => 'Open', 'after' => 'Paid', 'notes' => 'Payment TEST-PAY-001 approved'],
-        ],
-    ],
-    4 => [
-        'id'           => 4,
-        'code'         => 'DUE-004',
-        'name'         => 'Dattaraj · 4/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'sequence'     => 4,
-        'amount'       => 1000,
-        'due'          => '2026-12-11',
-        'expectedDate' => '2026-12-11',
-        'paid_at'      => '—',
-        'status'       => 'overdue',
-        'notes'        => 'Past due date.',
-        'audit'        => [
-            ['date' => '2026-12-12 00:05', 'actor' => 'System', 'action' => 'installment.overdue', 'before' => 'Open', 'after' => 'Overdue', 'notes' => 'Due date passed'],
-        ],
-    ],
-];
-
-$installmentRecord = $installments[$installmentId] ?? $installments[4];
-$title             = $installmentRecord['name'];
+$title         = 'Instalment details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . '<a class="primary" href="new.php?id=' . (int) $installmentRecord['id'] . '">Edit</a>';
-
-$flow = ['open', 'overdue', 'paid'];
-$flowLabels = ['open' => 'Open', 'overdue' => 'Overdue', 'paid' => 'Paid'];
-$currentIdx = array_search($installmentRecord['status'], $flow, true);
+    . '<a class="light-action" id="recordPaymentBtn" href="../payments/new.php" hidden>＋ Record payment</a>'
+    . ($installmentId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $installmentId . '">Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -56,84 +16,111 @@ include '../../includes/workspace-start.php';
 <section class="panel">
   <div class="ops-card-head">
     <div>
-      <strong><?= htmlspecialchars($installmentRecord['code']) ?></strong> ·
-      <span class="badge <?= in_array($installmentRecord['status'], ['open', 'overdue'], true) ? 'warn' : '' ?>" id="recordStatusBadge">
-        <?= htmlspecialchars(ucfirst($installmentRecord['status'])) ?>
-      </span>
+      <strong id="recordCode">—</strong> ·
+      <span class="badge" id="recordStatusBadge">Loading...</span>
     </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Record sections">
     <button type="button" role="tab" data-tab="overview" class="<?= $activeTab === 'overview' ? 'current' : '' ?>">Overview</button>
-    <button type="button" role="tab" data-tab="documents" class="<?= $activeTab === 'documents' ? 'current' : '' ?>">Documents and photos</button>
     <button type="button" role="tab" data-tab="workflow" class="<?= $activeTab === 'workflow' ? 'current' : '' ?>">Approval workflow</button>
-    <button type="button" role="tab" data-tab="audit" class="<?= $activeTab === 'audit' ? 'current' : '' ?>">Audit history</button>
   </div>
 
   <div class="tab-body" data-tab-panel="overview" <?= $activeTab !== 'overview' ? 'hidden' : '' ?>>
     <section class="record-section">
       <h2>Core details</h2>
-      <dl class="record-facts">
-        <div><dt>Name</dt><dd><?= htmlspecialchars($installmentRecord['name']) ?></dd></div>
-        <div><dt>Lease agreement</dt><dd><?= htmlspecialchars($installmentRecord['leaseCode']) ?></dd></div>
-        <div><dt>Instalment number</dt><dd><?= (int) $installmentRecord['sequence'] ?></dd></div>
-        <div><dt>Amount (TZS)</dt><dd>TZS <?= number_format((float) $installmentRecord['amount']) ?></dd></div>
-        <div><dt>Due date</dt><dd><?= htmlspecialchars($installmentRecord['due']) ?></dd></div>
-        <div><dt>Expected date</dt><dd><?= htmlspecialchars($installmentRecord['expectedDate']) ?></dd></div>
-        <div><dt>Paid at</dt><dd><?= htmlspecialchars($installmentRecord['paid_at']) ?></dd></div>
-      </dl>
+      <dl class="record-facts" id="coreFacts"></dl>
     </section>
 
-    <?php if (!empty($installmentRecord['notes'])): ?>
-      <section class="record-section" style="margin-top:18px;">
-        <h2>Notes / Reason</h2>
-        <p class="record-notes"><?= htmlspecialchars($installmentRecord['notes']) ?></p>
-      </section>
-    <?php endif; ?>
-  </div>
-
-  <div class="tab-body" data-tab-panel="documents" <?= $activeTab !== 'documents' ? 'hidden' : '' ?>>
-    <h3>Attachment</h3>
-    <div class="doc-list"><p class="muted">No attachments</p></div>
+    <section class="record-section" id="notesSection" style="margin-top:18px;" hidden>
+      <h2>Notes / Reason</h2>
+      <p class="record-notes" id="notesText"></p>
+    </section>
   </div>
 
   <div class="tab-body" data-tab-panel="workflow" <?= $activeTab !== 'workflow' ? 'hidden' : '' ?>>
     <section class="decision-panel">
       <div class="decision-heading"><h2 tabindex="-1">Record progress</h2></div>
-      <ol class="record-progress">
-        <?php foreach ($flow as $idx => $stepKey):
-          $cls = $installmentRecord['status'] === $stepKey ? 'current' : ($currentIdx !== false && $idx < $currentIdx ? 'passed' : '');
-        ?>
-          <li class="<?= $cls ?>"><?= htmlspecialchars($flowLabels[$stepKey]) ?></li>
-        <?php endforeach; ?>
-      </ol>
+      <ol class="record-progress" id="recordProgress"></ol>
+      <p class="notice">Instalment status is updated automatically when a linked payment is approved in Payments and receipts.</p>
     </section>
-  </div>
-
-  <div class="tab-body" data-tab-panel="audit" <?= $activeTab !== 'audit' ? 'hidden' : '' ?>>
-    <div class="tablebox">
-      <table>
-        <thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Before</th><th>After</th><th>Notes</th></tr></thead>
-        <tbody>
-          <?php foreach ($installmentRecord['audit'] as $ev): ?>
-            <tr>
-              <td class="audit-cell"><?= htmlspecialchars($ev['date']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['actor']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['action']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['before']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['after']) ?></td>
-              <td class="audit-cell"><?= htmlspecialchars($ev['notes']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
   </div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const installmentId = <?= (int) $installmentId ?>;
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const user = KV.getUser() || {};
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  if ((user.roleSlug || '') === 'driver') {
+    location.replace('list.php');
+    return;
+  }
+
+  function fact(label, val, isLong) {
+    return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
+  }
+
+  function normStatus(row) {
+    const st = String(row.status || 'due').toLowerCase();
+    if (st === 'paid') return 'paid';
+    if (st === 'due' && row.due_date && String(row.due_date).slice(0, 10) < todayIso) return 'overdue';
+    return 'open';
+  }
+
+  function renderRecord(d) {
+    const st = normStatus(d);
+    const badgeCls = st === 'paid' ? '' : 'warn';
+    const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
+    const code = 'DUE-' + String(d.id).padStart(4, '0');
+    const leaseId = d.lease_id || d.lease?.id || '';
+
+    $('.ops-heading h1').text(d.name || code);
+    document.title = (d.name || code) + ' · KasiEV';
+    $('#recordCode').text(code);
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(stLabel);
+    $('#editBtn').prop('hidden', st === 'paid');
+    if (st !== 'paid' && leaseId) {
+      $('#recordPaymentBtn').attr('href', '../payments/new.php?lease_id=' + encodeURIComponent(leaseId) + '&amount=' + encodeURIComponent(d.amount || '')).prop('hidden', false);
+    }
+
+    const driverName = d.lease?.driver?.user?.name || '';
+    const vehicleReg = d.lease?.vehicle?.registration_number || '';
+
+    $('#coreFacts').html([
+      fact('Name', d.name),
+      fact('Lease agreement', d.lease?.lease_number || (leaseId ? ('#' + leaseId) : '')),
+      fact('Driver', driverName),
+      fact('Vehicle', vehicleReg),
+      fact('Instalment number', d.installment_number != null ? String(d.installment_number) : ''),
+      fact('Amount (TZS)', d.amount != null ? ('TZS ' + Number(d.amount).toLocaleString()) : ''),
+      fact('Due date', d.due_date ? KV.formatDate(String(d.due_date).slice(0, 10)) : ''),
+      fact('Expected date', d.expected_date ? KV.formatDate(String(d.expected_date).slice(0, 10)) : ''),
+      fact('Paid at', d.paid_at ? KV.formatDate(String(d.paid_at).slice(0, 10)) : '')
+    ].join(''));
+
+    if (d.notes) {
+      $('#notesSection').removeAttr('hidden');
+      $('#notesText').text(d.notes);
+    } else {
+      $('#notesSection').attr('hidden', true);
+    }
+
+    const flow = ['open', 'overdue', 'paid'];
+    const labels = { open: 'Open', overdue: 'Overdue', paid: 'Paid' };
+    const idx = flow.indexOf(st);
+    $('#recordProgress').html(flow.map(function (s, i) {
+      const cls = st === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
+      return '<li class="' + cls + '">' + esc(labels[s]) + '</li>';
+    }).join(''));
+  }
+
   $('[role="tab"]').on('click', function () {
     const tab = this.dataset.tab;
     $('[role="tab"]').removeClass('current');
@@ -141,8 +128,20 @@ $(function () {
     $('[data-tab-panel]').attr('hidden', true);
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
+
+  if (!installmentId) return;
+  $.ajax({
+    url: apiBase + '/workspace/installments/' + installmentId,
+    method: 'GET',
+    dataType: 'json',
+    headers: authHeaders
+  }).done(function (res) {
+    if (res && res.data) renderRecord(res.data);
+  }).fail(function (xhr) {
+    $('#recordStatusBadge').text('Error');
+    KV.notify(KV.errorMessage(xhr, 'Failed to load instalment record.'), 'warning');
+  });
 });
 </script>
 </body>
 </html>
-

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 $base   = $base   ?? '';
 $title  = $title  ?? 'Workspace';
 $public = $public ?? false;
@@ -14,6 +15,7 @@ $public = $public ?? false;
 <?php foreach (['style', 'polish', 'editorial', 'workspace'] as $css): ?>
 <link rel="stylesheet" href="<?= $base ?>assets/css/<?= $css ?>.css">
 <?php endforeach; ?>
+<script>window.KV_CONFIG = <?= json_encode($kvConfig ?? [], JSON_UNESCAPED_SLASHES) ?>;</script>
 <script src="<?= $base ?>assets/js/auth.js" data-base="<?= $base ?>" data-public="<?= $public ? '1' : '0' ?>"></script>
 </head>
 <body>

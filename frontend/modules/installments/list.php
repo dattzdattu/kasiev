@@ -1,82 +1,26 @@
 <?php
-$base        = '../../';
-$title       = 'Instalment schedule';
-$activePage  = 'installments';
-$crumb       = 'Finance';
-$isListing   = true;
-$bannerImage = $base . 'assets/images/person2.webp';
-$actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
-
-/* Static demo data (aligned with reference fields + kasiev.installments) */
-$installments = [
-    [
-        'id'           => 1,
-        'code'         => 'DUE-001',
-        'name'         => 'Dattaraj · 1/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'driverName'   => 'Dattaraj',
-        'region'       => 'Dar es Salaam',
-        'sequence'     => 1,
-        'amount'       => 1000,
-        'due'          => '2026-12-08',
-        'expectedDate' => '2026-12-08',
-        'status'       => 'paid',
-    ],
-    [
-        'id'           => 2,
-        'code'         => 'DUE-002',
-        'name'         => 'Dattaraj · 2/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'driverName'   => 'Dattaraj',
-        'region'       => 'Dar es Salaam',
-        'sequence'     => 2,
-        'amount'       => 1000,
-        'due'          => '2026-12-09',
-        'expectedDate' => '2026-12-09',
-        'status'       => 'paid',
-    ],
-    [
-        'id'           => 4,
-        'code'         => 'DUE-004',
-        'name'         => 'Dattaraj · 4/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'driverName'   => 'Dattaraj',
-        'region'       => 'Dar es Salaam',
-        'sequence'     => 4,
-        'amount'       => 1000,
-        'due'          => '2026-12-11',
-        'expectedDate' => '2026-12-11',
-        'status'       => 'overdue',
-    ],
-    [
-        'id'           => 7,
-        'code'         => 'DUE-007',
-        'name'         => 'Dattaraj · 7/10',
-        'leaseCode'    => 'LEASE-TEST-001',
-        'driverName'   => 'Dattaraj',
-        'region'       => 'Dar es Salaam',
-        'sequence'     => 7,
-        'amount'       => 1000,
-        'due'          => '2026-12-14',
-        'expectedDate' => '2026-12-14',
-        'status'       => 'open',
-    ],
-];
-
+$base          = '../../';
+$title         = 'Instalment schedule';
+$activePage    = 'installments';
+$crumb         = 'Finance';
+$isListing     = true;
+$bannerImage   = $base . 'assets/images/person2.webp';
+$actionsHtml   = '<a class="light-action" id="addInstallmentBtn" href="new.php">＋ Add record</a>';
 $initialStatus = $_GET['status'] ?? '';
+$initialLease  = isset($_GET['lease_id']) ? (int) $_GET['lease_id'] : 0;
 
 include '../../includes/workspace-start.php';
 ?>
 
 <section class="panel listing-panel">
   <div class="heading">
-    <h3>Records <small class="muted" id="installments-count"><?= count($installments) ?></small></h3>
+    <h3>Records <small class="muted" id="installments-count">0</small></h3>
   </div>
 
   <form class="filterform compact-filter" id="installmentFilterForm" onsubmit="return false;">
     <div class="filter-search">
       <label>Search name, ID or reference
-        <input type="search" id="filterSearch" placeholder="Search name, ID or reference">
+        <input type="search" id="filterSearch" placeholder="Search lease number or instalment">
       </label>
       <button type="submit" class="light-action" id="filterApplySearch">Search</button>
       <button type="button" class="light-action" id="filterClearTop" hidden>Clear filters</button>
@@ -93,24 +37,16 @@ include '../../includes/workspace-start.php';
             <option value="paid" <?= $initialStatus === 'paid' ? 'selected' : '' ?>>Paid</option>
           </select>
         </label>
-        <label>Region
+        <label id="regionFilterWrap">Region
           <select id="filterRegion">
             <option value="">All regions</option>
-            <option value="Dar es Salaam">Dar es Salaam</option>
-            <option value="Dodoma">Dodoma</option>
-            <option value="Arusha">Arusha</option>
-            <option value="Mwanza">Mwanza</option>
-            <option value="Morogoro">Morogoro</option>
-            <option value="Tanga">Tanga</option>
-            <option value="Mbeya">Mbeya</option>
-            <option value="Kilimanjaro">Kilimanjaro</option>
           </select>
         </label>
         <label>From date
-          <input type="date" id="filterFrom">
+          <input type="date" id="filterFrom" placeholder="DD-MMM-YYYY">
         </label>
         <label>To date
-          <input type="date" id="filterTo">
+          <input type="date" id="filterTo" placeholder="DD-MMM-YYYY">
         </label>
       </div>
       <div class="row">
@@ -135,87 +71,217 @@ include '../../includes/workspace-start.php';
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach ($installments as $inst):
-          $badgeClass = in_array($inst['status'], ['open', 'overdue'], true) ? 'warn' : '';
-        ?>
-          <tr
-            data-status="<?= htmlspecialchars($inst['status']) ?>"
-            data-region="<?= htmlspecialchars($inst['region']) ?>"
-            data-date="<?= htmlspecialchars($inst['due']) ?>"
-            data-search="<?= htmlspecialchars(strtolower($inst['code'] . ' ' . $inst['name'] . ' ' . $inst['leaseCode'] . ' ' . $inst['driverName'])) ?>"
-          >
-            <td class="ref-cell"><?= htmlspecialchars($inst['code']) ?></td>
-            <td><strong class="record-name"><?= htmlspecialchars($inst['name']) ?></strong></td>
-            <td class="ref-cell"><?= htmlspecialchars($inst['leaseCode']) ?></td>
-            <td class="number-cell"><?= (int) $inst['sequence'] ?></td>
-            <td class="number-cell">TZS <?= number_format((float) $inst['amount']) ?></td>
-            <td class="date-cell"><?= htmlspecialchars($inst['due']) ?></td>
-            <td class="row-status"><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars(ucfirst($inst['status'])) ?></span></td>
-            <td class="actions">
-              <a class="row-open" href="view.php?id=<?= (int) $inst['id'] ?>">Open</a>
-              <a class="row-open row-action-icon" href="new.php?id=<?= (int) $inst['id'] ?>" title="Edit" aria-label="Edit">✎</a>
-              <button type="button" class="row-open" data-act="pdf" data-id="<?= (int) $inst['id'] ?>" title="Download PDF">PDF</button>
-              <a class="row-open" href="view.php?id=<?= (int) $inst['id'] ?>&tab=audit" title="More">⋯</a>
-            </td>
-          </tr>
-        <?php endforeach; ?>
+      <tbody id="installmentsBody">
+        <tr><td colspan="8" class="muted">Loading instalment schedule...</td></tr>
       </tbody>
     </table>
   </div>
+
+  <div class="pagination-bar" id="installmentsPagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
-  function applyFilters() {
+  const token = KV.getToken();
+  const apiBase = KV.apiBase;
+  const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
+  const esc = KV.escapeHtml;
+  const user = KV.getUser() || {};
+  const isDriver = (user.roleSlug || '') === 'driver';
+  const initialLeaseId = <?= (int) $initialLease ?>;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  let currentPage = 1;
+  let driverRows = [];
+  let driverLeaseNumber = '';
+
+  if (isDriver) {
+    $('#addInstallmentBtn')
+      .text('＋ Pay due amount')
+      .attr('href', '../payments/new.php');
+    $('#regionFilterWrap').prop('hidden', true);
+  }
+
+  function normStatus(row) {
+    const st = String(row.status || 'due').toLowerCase();
+    if (st === 'paid') return 'paid';
+    if (st === 'missed' || st === 'overdue') return 'overdue';
+    if (st === 'due' && row.due_date && String(row.due_date).slice(0, 10) < todayIso) return 'overdue';
+    return 'open';
+  }
+
+  function renderRows(rows) {
+    if (!rows.length) {
+      $('#installmentsBody').html('<tr><td colspan="8" class="muted">No instalment records found.</td></tr>');
+      return;
+    }
+    const html = rows.map(function (inst) {
+      const st = normStatus(inst);
+      const badgeCls = st === 'paid' ? '' : 'warn';
+      const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
+      const code = 'DUE-' + String(inst.id).padStart(4, '0');
+      const leaseCode = inst.lease?.lease_number || inst.lease_number || (isDriver ? driverLeaseNumber : '') || '—';
+      const driverName = inst.lease?.driver?.user?.name || (isDriver ? (user.name || '') : '');
+      const label = inst.name || ((driverName ? driverName + ' · ' : '') + '#' + (inst.installment_number || inst.sequence || inst.id));
+      const amt = inst.amount != null ? ('TZS ' + Number(inst.amount).toLocaleString()) : '—';
+      const dueTxt = inst.due_date ? KV.formatDate(String(inst.due_date).slice(0, 10)) : '—';
+
+      let actions = '';
+      if (isDriver) {
+        actions = st === 'paid'
+          ? '<span class="muted">Settled</span>'
+          : '<a class="row-open" href="../payments/new.php?amount=' + encodeURIComponent(inst.amount || '') + '">Pay</a>';
+      } else {
+        actions = '<a class="row-open" href="view.php?id=' + esc(inst.id) + '">Open</a>'
+          + (st !== 'paid' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(inst.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
+          + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(inst.id) + '" title="Download PDF">PDF</button>';
+      }
+
+      return '<tr>'
+        + '<td class="ref-cell">' + esc(code) + '</td>'
+        + '<td><strong class="record-name">' + esc(label) + '</strong></td>'
+        + '<td class="ref-cell">' + esc(leaseCode) + '</td>'
+        + '<td class="number-cell">' + esc(String(inst.installment_number || inst.sequence || '—')) + '</td>'
+        + '<td class="number-cell">' + esc(amt) + '</td>'
+        + '<td class="date-cell">' + esc(dueTxt) + '</td>'
+        + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(stLabel) + '</span></td>'
+        + '<td class="actions">' + actions + '</td>'
+        + '</tr>';
+    }).join('');
+    $('#installmentsBody').html(html);
+  }
+
+  function applyDriverView(page) {
+    currentPage = page || 1;
     const q = $('#filterSearch').val().trim().toLowerCase();
     const st = $('#filterStatus').val();
-    const rg = $('#filterRegion').val();
     const from = $('#filterFrom').val();
     const to = $('#filterTo').val();
 
+    const filtered = driverRows.filter(function (row) {
+      const rowSt = normStatus(row);
+      const d = row.due_date ? String(row.due_date).slice(0, 10) : '';
+      const hay = [row.id, row.installment_number, row.name, row.due_date, row.amount].join(' ').toLowerCase();
+      return (!q || hay.indexOf(q) !== -1)
+        && (!st || rowSt === st)
+        && (!from || d >= from)
+        && (!to || d <= to);
+    });
+
+    const paged = KV.paginateArray(filtered, currentPage, 10);
+    $('#installments-count').text(paged.meta.total);
+    renderRows(paged.items);
+    KV.renderPagination('#installmentsPagination', paged.meta, applyDriverView);
+  }
+
+  function loadList(page) {
+    const from = $('#filterFrom').val();
+    const to = $('#filterTo').val();
     if (from && to && from > to) {
       $('#filterError').text('From date must be before To date.');
       return;
     }
     $('#filterError').text('');
 
-    let visible = 0;
-    $('#installmentsTable tbody tr').each(function () {
-      const $tr = $(this);
-      const d = $tr.data('date') || '';
-      const show = (!q || ($tr.data('search') || '').indexOf(q) !== -1)
-        && (!st || $tr.data('status') === st)
-        && (!rg || $tr.data('region') === rg)
-        && (!from || d >= from)
-        && (!to || d <= to);
-      $tr.toggle(show);
-      if (show) visible++;
-    });
-
+    const q = $('#filterSearch').val().trim();
+    const st = $('#filterStatus').val();
+    const rg = $('#filterRegion').val();
     const activeCount = [st, rg, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
-    $('#installments-count').text(visible);
+
+    if (isDriver) {
+      if (driverRows.length) {
+        applyDriverView(page || 1);
+        return;
+      }
+      $.when(
+        $.ajax({ url: apiBase + '/driver/installments', method: 'GET', dataType: 'json', headers: authHeaders }),
+        $.ajax({ url: apiBase + '/driver/lease', method: 'GET', dataType: 'json', headers: authHeaders })
+      ).done(function (instRes, leaseRes) {
+        driverRows = instRes?.[0]?.data || [];
+        driverLeaseNumber = leaseRes?.[0]?.data?.lease_number || '';
+        applyDriverView(page || 1);
+      }).fail(function (xhr) {
+        $('#installmentsBody').html('<tr><td colspan="8" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your instalment schedule.')) + '</td></tr>');
+      });
+      return;
+    }
+
+    currentPage = page || 1;
+    const params = { per_page: 10, page: currentPage };
+    if (initialLeaseId) params.lease_id = initialLeaseId;
+    if (q) params.search = q;
+    if (st) params.status = st;
+    if (rg) params.region = rg;
+    if (from) params.date_from = from;
+    if (to) params.date_to = to;
+
+    $.ajax({
+      url: apiBase + '/workspace/installments',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: params
+    }).done(function (res) {
+      const rows = res?.data || [];
+      const meta = res?.meta || { current_page: 1, last_page: 1, per_page: 10, total: rows.length };
+      $('#installments-count').text(meta.total ?? rows.length);
+      renderRows(rows);
+      KV.renderPagination('#installmentsPagination', meta, loadList);
+    }).fail(function (xhr) {
+      $('#installmentsBody').html('<tr><td colspan="8" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load instalment schedule.')) + '</td></tr>');
+    });
   }
 
-  function clearFilters() {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterFrom, #filterTo').val('');
-    applyFilters();
+  if (!isDriver) {
+    $.ajax({
+      url: apiBase + '/workspace/options',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.fillSelect('#filterRegion', res?.data?.regions || [], {
+        placeholder: 'All regions',
+        value: function (r) { return r.name; },
+        label: function (r) { return r.name; }
+      });
+    });
   }
 
-  $('#installmentFilterForm').on('submit', function (e) { e.preventDefault(); applyFilters(); });
-  $('#filterSearch').on('input', applyFilters);
-  $('#filterStatus, #filterRegion, #filterFrom, #filterTo').on('change', applyFilters);
-  $('#filterClear, #filterClearTop').on('click', clearFilters);
-  $('[data-act="pdf"]').on('click', function () {
-    $('#toast').text('PDF export is available after API integration.');
+  $('#installmentFilterForm').on('submit', function (e) { e.preventDefault(); loadList(1); });
+  let searchTimer;
+  $('#filterSearch').on('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { loadList(1); }, 300);
+  });
+  $('#filterStatus, #filterRegion, #filterFrom, #filterTo').on('change', function () { loadList(1); });
+  $('#filterClear, #filterClearTop').on('click', function () {
+    $('#filterSearch, #filterStatus, #filterRegion').val('').trigger('change.select2');
+    $('#filterFrom, #filterTo').val('');
+    loadList(1);
   });
 
-  applyFilters();
+  $(document).on('click', '[data-act="pdf"]', function () {
+    const id = this.dataset.id;
+    fetch(apiBase + '/workspace/installments/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('PDF download failed');
+        return r.blob();
+      })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'installment-' + id + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch(function () { KV.notify('Could not download PDF.', 'warning'); });
+  });
+
+  loadList(1);
 });
 </script>
 </body>
 </html>
-
