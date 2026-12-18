@@ -175,9 +175,12 @@ include 'frontend/includes/header.php';
             </select>
           </div>
 
-          <label>District
-            <input type="text" name="district" maxlength="120" placeholder="e.g. Ilala">
-          </label>
+          <div class="apply-field">
+            <label for="districtSelect">District</label>
+            <select name="district" id="districtSelect">
+              <option value="">Select district</option>
+            </select>
+          </div>
 
           <label>Ward
             <input type="text" name="ward" maxlength="120" placeholder="e.g. Upanga">
@@ -277,6 +280,19 @@ $(function () {
     });
   });
 
+  $.ajax({
+    url: apiBase + '/districts',
+    method: 'GET',
+    dataType: 'json',
+    headers: { Accept: 'application/json' }
+  }).done(function (res) {
+    KV.fillSelect('#districtSelect', res?.data || [], {
+      placeholder: 'Select district',
+      value: function (d) { return d.name; },
+      label: function (d) { return d.name; }
+    });
+  });
+
   $(form).on('input change', 'input, select, textarea', function () {
     $(this).removeClass('is-invalid');
     $(this).next('.select2-container').removeClass('is-invalid');
@@ -351,7 +367,7 @@ $(function () {
       headers: { Accept: 'application/json' }
     }).done(function (res) {
       form.reset();
-      $('#businessTypeSelect, #regionSelect').val('').trigger('change.select2');
+      $('#businessTypeSelect, #regionSelect, #districtSelect').val('').trigger('change.select2');
       $(form).find('input[type="date"]').each(function () { if (this._flatpickr) this._flatpickr.clear(); });
       $msg.attr('class', 'notice').text(
         (res?.message || 'Agent application submitted.') + ' Once approved by ENERSCI, you can sign in using your email and password.'

@@ -231,10 +231,89 @@
       obs.observe(toastEl, { childList: true, characterData: true, subtree: true });
     }
 
+    KV.refreshNotifications = function () {
+      const token = KV.getToken();
+      if (!token) return;
+      $.ajax({
+        url: KV.apiBase + '/workspace/notifications',
+        method: 'GET',
+        dataType: 'json',
+        headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+        data: { per_page: 10 }
+      }).done(function (res) {
+        const rows = (res && res.data) || [];
+        const unread = Number((res && res.unread_count) || 0);
+        if (unread > 0) {
+          $('#notifBadge').text(unread > 99 ? '99+' : String(unread)).removeAttr('hidden');
+        } else {
+          $('#notifBadge').attr('hidden', true).text('0');
+        }
+        if (!rows.length) {
+          $('#notifList').html('<div class="notif-empty">No notifications yet.</div>');
+          return;
+        }
+        const esc = KV.escapeHtml;
+        const html = rows.map(function (n) {
+          const d = n.data || {};
+          const cls = n.read_at ? 'notif-item' : 'notif-item unread';
+          return '<button type="button" class="' + cls + '" data-notif-id="' + esc(n.id) + '">'
+            + '<strong>' + esc(d.title || 'Notification') + '</strong>'
+            + '<span>' + esc(d.message || '') + '</span>'
+            + '</button>';
+        }).join('');
+        $('#notifList').html(html);
+      });
+    };
+
     $(function () {
       KV.initSelect2(document);
       KV.initDates(document);
       KV.styleRequiredStars(document);
+      KV.refreshNotifications();
+
+      $('#notifBellBtn').on('click', function (e) {
+        e.stopPropagation();
+        const $menu = $('#notifMenu');
+        if ($menu.attr('hidden') !== undefined) {
+          $menu.removeAttr('hidden');
+          KV.refreshNotifications();
+        } else {
+          $menu.attr('hidden', true);
+        }
+      });
+
+      $(document).on('click', function (e) {
+        if (!$(e.target).closest('#notifWrap').length) {
+          $('#notifMenu').attr('hidden', true);
+        }
+      });
+
+      $(document).on('click', '.notif-item[data-notif-id]', function () {
+        const id = this.dataset.notifId;
+        const token = KV.getToken();
+        if (!id || !token) return;
+        $.ajax({
+          url: KV.apiBase + '/workspace/notifications/' + encodeURIComponent(id) + '/read',
+          method: 'PATCH',
+          dataType: 'json',
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token }
+        }).done(function () {
+          KV.refreshNotifications();
+        });
+      });
+
+      $('#notifMarkAllBtn').on('click', function () {
+        const token = KV.getToken();
+        if (!token) return;
+        $.ajax({
+          url: KV.apiBase + '/workspace/notifications/read-all',
+          method: 'POST',
+          dataType: 'json',
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token }
+        }).done(function () {
+          KV.refreshNotifications();
+        });
+      });
 
       $(document).on('click', '#editor .wizard-header span', function () {
         const $form = $(this).closest('#editor');
