@@ -232,11 +232,8 @@ $(function () {
       })
       .then(function (blob) {
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'invoice-' + id + '.pdf';
-        a.click();
-        URL.revokeObjectURL(url);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
       })
       .catch(function () {
         KV.notify('Could not generate PDF.', 'warning');

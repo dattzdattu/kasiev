@@ -318,11 +318,39 @@ $(function () {
     recalcTotals();
   }
 
-  $('#addVehicleLineBtn').on('click', function () { addLineRow(); });
+  $('#addVehicleLineBtn').on('click', function () {
+    clearError();
+    if (vehicleCatalog.length > 0 && $('#quoteLinesBody .quote-line-row').length >= vehicleCatalog.length) {
+      showError('All available vehicles are already added.');
+      return;
+    }
+    addLineRow();
+  });
 
   $(document).on('change', '.line-vehicle', function () {
-    const $opt = $(this).find('option:selected');
+    const selVal = $(this).val() || '';
     const $row = $(this).closest('.quote-line-row');
+    if (selVal) {
+      let isDup = false;
+      const currentEl = this;
+      $('#quoteLinesBody .line-vehicle').each(function () {
+        if (this !== currentEl && $(this).val() === selVal) {
+          isDup = true;
+          return false;
+        }
+      });
+      if (isDup) {
+        $(this).val('').trigger('change.select2');
+        $row.find('.line-model').val('');
+        $row.find('.line-price').val('');
+        $row.attr('data-manufacturer', '');
+        recalcTotals();
+        showError('This vehicle is already selected.', this);
+        return;
+      }
+    }
+
+    const $opt = $(this).find('option:selected');
     const model = $opt.attr('data-model') || '';
     const mfr = $opt.attr('data-manufacturer') || '';
     const price = $opt.attr('data-price');
@@ -477,6 +505,7 @@ $(function () {
         errors.push({ field: form.elements.contract_end_date, msg: 'Due / End date must be on or after Start date.' });
       }
 
+      const seenVehicles = new Set();
       $('#quoteLinesBody .quote-line-row').each(function (i) {
         const $veh = $(this).find('.line-vehicle');
         const $mod = $(this).find('.line-model');
@@ -484,8 +513,11 @@ $(function () {
         const $prc = $(this).find('.line-price');
         const qty = Number($qty.val()) || 0;
         const prc = Number($prc.val()) || 0;
+        const vehVal = $veh.val() || '';
 
-        if (!$veh.val()) errors.push({ field: $veh[0], msg: 'Select a vehicle on line ' + (i + 1) + '.' });
+        if (!vehVal) errors.push({ field: $veh[0], msg: 'Select a vehicle on line ' + (i + 1) + '.' });
+        else if (seenVehicles.has(vehVal)) errors.push({ field: $veh[0], msg: 'This vehicle is already selected on another line.' });
+        else seenVehicles.add(vehVal);
         if (!$mod.val().trim()) errors.push({ field: $mod[0], msg: 'Vehicle model is required on line ' + (i + 1) + '.' });
         if (qty < 1 || qty > 1000) errors.push({ field: $qty[0], msg: 'Quantity must be 1–1000 on line ' + (i + 1) + '.' });
         if (prc <= 0) errors.push({ field: $prc[0], msg: 'Unit price must be positive on line ' + (i + 1) + '.' });
