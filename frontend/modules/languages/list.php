@@ -82,7 +82,10 @@ $(function () {
   }
 
   function scanPages() {
-    const rootPath = location.pathname.split('/frontend/')[0] + '/';
+    const frontendPathIndex = location.pathname.indexOf('/frontend/');
+    const rootPath = frontendPathIndex !== -1
+      ? location.pathname.slice(0, frontendPathIndex) + '/frontend/'
+      : new URL('../../', location.href).pathname;
     const pages = [rootPath + 'index.php', rootPath + 'login.php', rootPath + 'agent-apply.php', rootPath + 'driver-apply.php', rootPath + 'driver-enrollment.php'];
     document.querySelectorAll('#ops-sidebar a[href*="/modules/"]').forEach(function (link) { pages.push(new URL(link.href).pathname); });
     const found = new Map();
@@ -154,7 +157,7 @@ $(function () {
   $(document).on('click', '[data-save-row]', function () {
     const row = $(this).closest('tr'); const values = {};
     row.find('[data-locale]').each(function () { values[this.dataset.locale] = this.value; });
-    request({ url: api + '/admin/translations/' + row.data('key-id'), method: 'PATCH', contentType: 'application/json', data: JSON.stringify({ translations: values }) }).done(function () { message('Translations saved.'); refreshOverview(); }).fail(function (xhr) { message(KV.errorMessage(xhr, 'Could not save these translations.'), true); });
+    request({ url: api + '/admin/translations/' + row.data('key-id'), method: 'PATCH', contentType: 'application/json', data: JSON.stringify({ translations: values }) }).done(function () { message('Translations saved.'); refreshOverview(); if (KV.refreshTranslations) KV.refreshTranslations(); }).fail(function (xhr) { message(KV.errorMessage(xhr, 'Could not save these translations.'), true); });
   });
   refreshOverview();
 });

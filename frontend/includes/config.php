@@ -8,8 +8,8 @@ define('APP_ENV', 'local'); // local, stage, prod
 
 if (APP_ENV === 'stage') {
     // for stage
-    $siteUrl    = '';
-    $apiCallUrl = '';
+    $siteUrl    = 'https://kasiev.freehosting.dev/';
+    $apiCallUrl = 'https://kasiev-be-v6r0.ethiodeploy.xyz/api/v1';
     $mediaPath  = '';
 } elseif (APP_ENV === 'prod') {
     // for prod

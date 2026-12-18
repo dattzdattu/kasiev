@@ -97,6 +97,18 @@
     select.value = KV.locale;
   }
 
+  function currentModule() {
+    const segments = location.pathname.split('/').filter(Boolean);
+    const modulesIndex = segments.lastIndexOf('modules');
+    if (modulesIndex !== -1 && segments[modulesIndex + 1]) return segments[modulesIndex + 1];
+
+    const page = segments[segments.length - 1] || '';
+    if (page === 'login.php') return 'login';
+    if (page === 'agent-apply.php') return 'agent-registration';
+    if (page === 'driver-apply.php' || page === 'driver-enrollment.php') return 'driver-registration';
+    return 'landing';
+  }
+
   function fetchTranslations() {
     const requestId = ++translationRequest;
     return fetch(api + '/languages', { headers: { Accept: 'application/json' } })
@@ -106,13 +118,16 @@
         languages = response.data || [];
         updateLanguageMenu();
         const locale = encodeURIComponent(KV.locale);
-        return fetch(api + '/translations?locale=' + locale, { headers: { Accept: 'application/json' } });
+        const module = encodeURIComponent(currentModule());
+        return fetch(api + '/translations?locale=' + locale + '&module=' + module, { headers: { Accept: 'application/json' } });
       })
       .then(function (response) { if (!response || requestId !== translationRequest) return null; if (!response.ok) throw new Error('Translations unavailable'); return response.json(); })
       .then(function (response) { if (response && requestId === translationRequest) databaseTranslations = response.data.translations || {}; })
       .catch(function () {})
       .then(function () { if (requestId === translationRequest) apply(document.body); });
   }
+
+  KV.refreshTranslations = fetchTranslations;
 
   function persistLanguage(locale) {
     KV.locale = locale;
