@@ -158,3 +158,145 @@
     padding: 18px;
   }
 }
+
+/* Compact the sign-in page and keep it usable on short and narrow screens. */
+body:has(.login-page) {
+  overflow: hidden;
+}
+
+.login-page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.login-access.access-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(12px, 2vw, 24px) 3vw 12px;
+}
+
+.login-access .access-shell {
+  max-width: min(760px, 100%);
+}
+
+.login-page > .site-top {
+  padding-block: 5px;
+}
+
+.login-page .site-top .brand {
+  width: 140px;
+}
+
+.login-access .access-links {
+  width: 100%;
+  max-width: min(760px, 100%);
+}
+
+.login-access .access-story {
+  min-height: clamp(200px, 34vh, 260px);
+  padding: clamp(16px, 2vw, 24px);
+}
+
+.login-access .access-story h2 {
+  font-size: clamp(10px, calc(2.1vw - 10px), 17px);
+}
+
+.login-access .access-card {
+  padding: clamp(16px, 2vw, 22px);
+}
+
+.login-access .access-card h1 {
+  font-size: clamp(11px, calc(2vw - 10px), 16px);
+}
+
+.login-access .access-card input,
+.login-access .access-card select {
+  min-height: 34px;
+  padding: 6px 9px;
+}
+
+.login-access #loginForm .row .primary,
+.login-access .access-links button,
+.login-access .access-links a {
+  min-height: 30px;
+  padding: 5px 9px;
+}
+
+@media (max-width: 680px) {
+  .login-access .access-story {
+    min-height: 128px;
+    padding: 13px 15px;
+  }
+
+  .login-access .access-story h2 {
+    font-size: clamp(10px, calc(5vw - 10px), 13px);
+  }
+
+  .login-access .access-card {
+    padding: 15px;
+  }
+
+  .login-access .access-links {
+    justify-content: center;
+  }
+}
+
+@media (max-height: 620px) {
+  .login-access.access-page {
+    align-content: start;
+  }
+
+  .login-access .access-story {
+    min-height: 165px;
+  }
+}
+
+@media (max-height: 560px) {
+  .login-access.access-page {
+    padding-block: 8px;
+  }
+
+  .login-access .access-story {
+    min-height: 90px;
+    padding: 9px 14px;
+  }
+
+  .login-access .access-story h2 {
+    margin: 4px 0 6px;
+  }
+
+  .login-access .access-story-links span {
+    padding: 3px 5px;
+  }
+
+  .login-access .access-card {
+    padding: 10px 14px;
+  }
+
+  .login-access .access-card .muted {
+    margin-bottom: 6px;
+  }
+
+  .login-access .access-card .fields {
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .login-access .access-card input,
+  .login-access .access-card select {
+    min-height: 30px;
+    padding-block: 4px;
+  }
+
+  .login-access .access-links {
+    margin-block: 5px;
+    padding-block: 4px;
+  }
+}

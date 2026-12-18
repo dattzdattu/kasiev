@@ -4,7 +4,7 @@ $title = 'Sign In';
 $public = true;
 include 'frontend/includes/header.php';
 ?>
-<div id="app">
+<div id="app" class="login-page">
     <header class="top site-top">
         <a href="index.php" aria-label="KasiEV">
             <img class="brand" src="frontend/assets/images/brand.webp" alt="Kasi EV, powered by ENERSCI Ltd">
@@ -60,6 +60,9 @@ include 'frontend/includes/header.php';
             <a class="inline" href="driver-apply.php" style="color:#fff;text-decoration:none;">Sajili dereva</a>
         </nav>
     </main>
+</div>
+<div class="app-loading-overlay" id="loginLoadingOverlay" role="status" aria-live="polite" aria-atomic="true" aria-label="Signing in" hidden>
+  <div class="app-loading-card"><span class="app-loading-spinner" aria-hidden="true"></span><span>Signing in...</span></div>
 </div>
 <div id="toast" role="status"></div>
 <?php include 'frontend/includes/footer.php'; ?>

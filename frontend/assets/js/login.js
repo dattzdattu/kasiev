@@ -3,6 +3,8 @@ $(function () {
   const form = document.getElementById('loginForm');
   const $message = $('#formMessage');
   const $submitBtn = $(form).find('button.primary');
+  const $loadingOverlay = $('#loginLoadingOverlay');
+  let redirecting = false;
 
   function showError(text, field) {
     $message.attr('class', 'notice danger').text(text);
@@ -26,6 +28,8 @@ $(function () {
     }
 
     $submitBtn.prop('disabled', true);
+    $loadingOverlay.removeAttr('hidden').addClass('is-visible');
+    $(form).attr('aria-busy', 'true');
 
     KV.login(email, password)
       .done(function (res) {
@@ -35,6 +39,7 @@ $(function () {
           return;
         }
         KV.setAuth(payload.token, payload.user);
+        redirecting = true;
         location.href = 'frontend/modules/dashboard/index.php';
       })
       .fail(function (xhr) {
@@ -50,7 +55,11 @@ $(function () {
         }
       })
       .always(function () {
+        if (redirecting) return;
         $submitBtn.prop('disabled', false);
+        $(form).removeAttr('aria-busy');
+        $loadingOverlay.removeClass('is-visible');
+        window.setTimeout(function () { $loadingOverlay.attr('hidden', true); }, 220);
       });
   });
 });
