@@ -139,27 +139,8 @@ include '../../includes/workspace-start.php';
     const isDriver = user.roleSlug === 'driver';
     let step = 0;
 
-    const driverTopics = {
-      support: [
-        { id: 'payments', name: 'Payments' },
-        { id: 'lease', name: 'Lease' },
-        { id: 'issue', name: 'Issue' },
-        { id: 'other', name: 'Other' }
-      ],
-      incident: [
-        { id: 'breakdown', name: 'Breakdown' },
-        { id: 'accident', name: 'Accident' },
-        { id: 'theft', name: 'Theft' }
-      ]
-    };
-
     function syncDriverFields() {
       const t = $('#driverTypeSelect').val() || 'support';
-      KV.fillSelect('#driverTopicSelect', driverTopics[t] || [], {
-        placeholder: 'Select topic',
-        value: function (x) { return x.id; },
-        label: function (x) { return x.name; }
-      });
       $('.driver-incident-field').prop('hidden', t !== 'incident');
     }
 
@@ -168,6 +149,18 @@ include '../../includes/workspace-start.php';
       $('.driver-field').prop('hidden', false);
       $('#driverTypeSelect').on('change', syncDriverFields);
       syncDriverFields();
+      $.ajax({
+        url: apiBase + '/driver/support-categories',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        KV.fillSelect('#driverTopicSelect', res?.data || [], {
+          placeholder: 'Select topic',
+          value: function (x) { return x.name; },
+          label: function (x) { return x.name; }
+        });
+      });
     } else if (!isEdit) {
       $('#resolvedDateField').prop('hidden', true);
     }

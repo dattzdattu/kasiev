@@ -48,7 +48,8 @@ include 'frontend/includes/header.php';
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 14px;
   }
-  .apply-grid label {
+  .apply-grid label,
+  .apply-grid .apply-field {
     display: block;
     font-size: .84rem;
     font-weight: 600;
@@ -56,11 +57,24 @@ include 'frontend/includes/header.php';
     margin: 0;
   }
   .apply-grid label input,
-  .apply-grid label select,
+  .apply-grid label select:not(.select2-hidden-accessible),
+  .apply-grid .apply-field select:not(.select2-hidden-accessible),
   .apply-grid label textarea,
-  .apply-grid label .select2-container {
+  .apply-grid label .select2-container,
+  .apply-grid .apply-field .select2-container {
     margin-top: 5px;
     width: 100%;
+  }
+  .apply-grid label select.select2-hidden-accessible,
+  .apply-grid .apply-field select.select2-hidden-accessible {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    pointer-events: none !important;
   }
   .apply-grid .span-all {
     grid-column: 1 / -1;
@@ -112,11 +126,12 @@ include 'frontend/includes/header.php';
       <form id="driverApplyForm" novalidate enctype="multipart/form-data">
         <div class="apply-section-title" style="margin-top:0;">Sponsor &amp; personal details</div>
         <div class="apply-grid">
-          <label>Sponsor Agent <span class="req-star">*</span>
+          <div class="apply-field">
+            <label for="agencySelect">Sponsor Agent <span class="req-star">*</span></label>
             <select name="agency_id" id="agencySelect" required>
               <option value="">Select sponsor agent</option>
             </select>
-          </label>
+          </div>
 
           <label>Full name <span class="req-star">*</span>
             <input type="text" name="name" maxlength="180" required placeholder="e.g. Juma Amani">
@@ -130,23 +145,25 @@ include 'frontend/includes/header.php';
             <input type="tel" name="contact" maxlength="30" required placeholder="+255712345678">
           </label>
 
-          <label>Region
+          <div class="apply-field">
+            <label for="regionSelect">Region</label>
             <select name="region_id" id="regionSelect">
               <option value="">Select region</option>
             </select>
-          </label>
+          </div>
 
           <label>Date of birth
             <input type="date" name="date_of_birth" placeholder="DD-MMM-YYYY">
           </label>
 
-          <label>Gender
-            <select name="gender">
+          <div class="apply-field">
+            <label for="genderSelect">Gender</label>
+            <select name="gender" id="genderSelect">
               <option value="">Select gender</option>
               <option value="male">Male</option>
               <option value="female">Female</option>
             </select>
-          </label>
+          </div>
         </div>
 
         <div class="apply-section-title">Licence &amp; emergency contact</div>

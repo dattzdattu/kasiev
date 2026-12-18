@@ -36,7 +36,7 @@ include 'frontend/includes/header.php';
 <div class="row">
 <a class="ghost" href="driver-apply.php" style="display:inline-flex;align-items:center;text-decoration:none;">Sajili dereva</a>
 <button type="button" class="mint" data-act="go" data-route="#login" title="">Ingia →</button>
-<button type="button" class="ghost" data-act="go" data-route="#apply" title="">Omba kuwa wakala</button>
+<a class="ghost" href="agent-apply.php" style="display:inline-flex;align-items:center;text-decoration:none;">Omba kuwa wakala</a>
 </div>
 </section>
 </div>
