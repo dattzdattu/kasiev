@@ -81,8 +81,7 @@
       });
     }
 
-    applySidebarPermissions();
-    if (KV.getToken() && !Array.isArray((KV.getUser() || {}).permissions)) {
+    if (KV.getToken()) {
       KV.me().done(function (res) {
         if (res && res.data) {
           KV.setAuth(KV.getToken(), res.data);

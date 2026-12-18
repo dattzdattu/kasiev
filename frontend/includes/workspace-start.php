@@ -10,40 +10,34 @@ $isDashboard = $isDashboard ?? false;
 $guideHtml   = $guideHtml ?? '';
 $bannerImage = $bannerImage ?? ($base . 'assets/images/hero.webp');
 
-include __DIR__ . '/header.php';
+require_once __DIR__ . '/config.php';
+$moduleApiUrl = rtrim($kvConfig['apiBase'] ?? '', '/') . '/public/workspace/modules';
+$moduleResponse = false;
+if ($moduleApiUrl !== '/public/workspace/modules') {
+    $moduleContext = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "Accept: application/json\r\n",
+            'timeout' => 3,
+            'ignore_errors' => true,
+        ],
+    ]);
+    $moduleResponse = @file_get_contents($moduleApiUrl, false, $moduleContext);
+}
+$modulePayload = is_string($moduleResponse) ? json_decode($moduleResponse, true) : null;
+$workspaceModules = $modulePayload['data']['modules'] ?? [];
+if (! is_array($workspaceModules)) {
+    $workspaceModules = [];
+}
+$moduleGroups = [];
+foreach ($workspaceModules as $workspaceModule) {
+    if (! is_array($workspaceModule) || empty($workspaceModule['menu']) || empty($workspaceModule['href'])) {
+        continue;
+    }
+    $moduleGroups[$workspaceModule['menu']][] = $workspaceModule;
+}
 
-$navGroups = [
-    'Commercial' => [
-        ['key' => 'agents',   'label' => 'Agent applications', 'href' => $base . 'modules/agents/list.php',   'icon' => '◎'],
-        ['key' => 'vehicles', 'label' => 'Vehicle inventory',  'href' => $base . 'modules/vehicles/list.php', 'icon' => '◈'],
-        ['key' => 'quotes',   'label' => 'Quotations',         'href' => $base . 'modules/quotes/list.php',   'icon' => '▤'],
-        ['key' => 'sales',    'label' => 'Sales orders',       'href' => $base . 'modules/sales/list.php',    'icon' => '▣'],
-        ['key' => 'invoices', 'label' => 'Invoices',           'href' => $base . 'modules/invoices/list.php', 'icon' => '◩'],
-    ],
-    'Leasing' => [
-        ['key' => 'drivers',    'label' => 'Drivers and verification', 'href' => $base . 'modules/drivers/list.php',    'icon' => '♙'],
-        ['key' => 'agreements', 'label' => 'Lease agreements',         'href' => $base . 'modules/agreements/list.php', 'icon' => '▧'],
-        ['key' => 'handovers',  'label' => 'Vehicle handovers',        'href' => $base . 'modules/handovers/list.php',  'icon' => '⇄'],
-        ['key' => 'clearance',  'label' => 'Clearance and ownership',  'href' => $base . 'modules/clearance/list.php',  'icon' => '✓'],
-        ['key' => 'contracts',  'label' => 'ENERSCI–Agent contracts',  'href' => $base . 'modules/contracts/list.php',  'icon' => '▤'],
-    ],
-    'Finance' => [
-        ['key' => 'installments',   'label' => 'Instalment schedule',   'href' => $base . 'modules/installments/list.php',   'icon' => '◷'],
-        ['key' => 'payments',       'label' => 'Payments and receipts', 'href' => $base . 'modules/payments/list.php',       'icon' => '▰'],
-        ['key' => 'reconciliation', 'label' => 'Reconciliation',        'href' => $base . 'modules/reconciliation/list.php', 'icon' => '≋'],
-        ['key' => 'arrears',        'label' => 'Arrears and recovery',  'href' => $base . 'modules/arrears/list.php',        'icon' => '⚑'],
-    ],
-    'Reports' => [
-        ['key' => 'reports', 'label' => 'Reports', 'href' => $base . 'modules/reports/list.php', 'icon' => '↗', 'permission' => 'manage_organisations'],
-    ],
-    'Administration' => [
-        ['key' => 'support', 'label' => 'Support tickets', 'href' => $base . 'modules/support/list.php', 'icon' => '◌'],
-        ['key' => 'masters', 'label' => 'Master data',     'href' => $base . 'modules/masters/list.php', 'icon' => '▤'],
-        ['key' => 'users',   'label' => 'Users',           'href' => $base . 'modules/users/list.php',   'icon' => '♙'],
-        ['key' => 'audit',   'label' => 'Audit trail',     'href' => $base . 'modules/audit/list.php',   'icon' => '≡'],
-        ['key' => 'access-control', 'label' => 'Access controls', 'href' => $base . 'modules/access-control/list.php', 'icon' => '⚙', 'permission' => 'manage_organisations'],
-    ],
-];
+include __DIR__ . '/header.php';
 
 $mainClass = 'content ops-content'
     . ($isEditor ? ' ops-edit' : '')
@@ -63,7 +57,7 @@ $mainClass = 'content ops-content'
   </div>
 </div>
 <div class="layout ops-layout">
-  <aside class="side" id="ops-sidebar" aria-label="Main navigation">
+  <aside class="side" id="ops-sidebar" aria-label="Main navigation" data-active-page="<?= htmlspecialchars($activePage) ?>" data-frontend-base="<?= htmlspecialchars($base) ?>">
     <a href="<?= $base ?>modules/dashboard/index.php" aria-label="KasiEV">
       <img class="brand" src="<?= $base ?>assets/images/brand.webp" alt="KasiEV">
     </a>
@@ -73,22 +67,28 @@ $mainClass = 'content ops-content'
       href="<?= $base ?>modules/dashboard/index.php"
     >◫ &nbsp; Dashboard</a>
 
-    <?php foreach ($navGroups as $groupName => $items):
-      $groupOpen = false;
-      foreach ($items as $it) {
-        if ($it['key'] === $activePage) { $groupOpen = true; break; }
+    <?php foreach ($moduleGroups as $groupName => $groupModules):
+      $groupIsOpen = false;
+      foreach ($groupModules as $groupModule) {
+          if (($groupModule['key'] ?? '') === $activePage) {
+              $groupIsOpen = true;
+              break;
+          }
       }
     ?>
-      <details <?= $groupOpen ? 'open' : '' ?>>
-        <summary><?= htmlspecialchars($groupName) ?></summary>
-        <?php foreach ($items as $item): ?>
-          <a
-            class="side-link <?= $activePage === $item['key'] ? 'active' : '' ?>"
-            <?= isset($item['permission'])
-                ? 'data-perm-code="' . htmlspecialchars($item['permission']) . '"'
-                : 'data-perm-module="' . htmlspecialchars($item['key']) . '"' ?>
-            href="<?= htmlspecialchars($item['href']) ?>"
-          ><?= $item['icon'] ?> &nbsp; <?= htmlspecialchars($item['label']) ?></a>
+      <details <?= $groupIsOpen ? 'open' : '' ?>>
+          <summary data-i18n-text="<?= htmlspecialchars($groupName, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($groupName, ENT_QUOTES, 'UTF-8') ?></summary>
+        <?php foreach ($groupModules as $workspaceModule):
+          $moduleKey = (string) ($workspaceModule['key'] ?? '');
+          $requiredPermission = (string) ($workspaceModule['required_permission'] ?? '');
+          $moduleUrl = rtrim($base, '/') . '/' . ltrim((string) $workspaceModule['href'], '/');
+          $modulePermissionAttribute = $requiredPermission === ''
+              ? 'data-perm-module="' . htmlspecialchars($moduleKey, ENT_QUOTES, 'UTF-8') . '"'
+              : 'data-perm-code="' . htmlspecialchars($requiredPermission, ENT_QUOTES, 'UTF-8') . '"';
+        ?>
+          <a class="side-link <?= $moduleKey === $activePage ? 'active' : '' ?>"
+             <?= $modulePermissionAttribute ?>
+             href="<?= htmlspecialchars($moduleUrl, ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true"><?= htmlspecialchars((string) ($workspaceModule['icon'] ?? '•'), ENT_QUOTES, 'UTF-8') ?></span> &nbsp; <span data-i18n-text="<?= htmlspecialchars((string) ($workspaceModule['label'] ?? $moduleKey), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) ($workspaceModule['label'] ?? $moduleKey), ENT_QUOTES, 'UTF-8') ?></span></a>
         <?php endforeach; ?>
       </details>
     <?php endforeach; ?>
