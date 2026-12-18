@@ -69,6 +69,7 @@ include '../../includes/workspace-start.php';
       </tbody>
     </table>
   </div>
+  <div class="table-pagination" id="pagination"></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
@@ -78,6 +79,7 @@ include '../../includes/workspace-start.php';
     const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + KV.getToken() };
     const esc = KV.escapeHtml;
     let typesLoaded = false;
+    let currentPage = 1;
 
     function badgeClassFor(status) {
       return status === 'rejected' ? 'fail' : '';
@@ -103,10 +105,11 @@ include '../../includes/workspace-start.php';
       });
     }
 
-    function renderRows(rows, total) {
+    function renderRows(rows, meta) {
       if (!rows.length) {
         $('#auditBody').html('<tr><td colspan="9" class="muted">No records found.</td></tr>');
         $('#audit-count').text('0');
+        KV.renderPagination('#pagination', meta || { current_page: 1, last_page: 1, total: 0 });
         return;
       }
 
@@ -128,7 +131,12 @@ include '../../includes/workspace-start.php';
       }).join('');
 
       $('#auditBody').html(html);
-      $('#audit-count').text(total != null ? total : rows.length);
+      const total = meta && meta.total != null ? meta.total : rows.length;
+      $('#audit-count').text(total);
+      KV.renderPagination('#pagination', meta || null, function (p) {
+        currentPage = p;
+        loadAudit();
+      });
     }
 
     function loadAudit() {
@@ -147,7 +155,7 @@ include '../../includes/workspace-start.php';
       $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
       $('#filterClearTop').prop('hidden', !q && activeCount === 0);
 
-      const params = { per_page: 100 };
+      const params = { page: currentPage, per_page: 10 };
       if (q) params.search = q;
       if (en) params.category = en;
       if (from) params.from = from;
@@ -164,23 +172,25 @@ include '../../includes/workspace-start.php';
       }).done(function (res) {
         const rows = (res && res.data) || [];
         loadTypes(rows);
-        renderRows(rows, res && res.meta ? res.meta.total : null);
+        renderRows(rows, res && res.meta ? res.meta : null);
       }).fail(function (xhr) {
         $('#auditBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load audit trail.')) + '</td></tr>');
         $('#audit-count').text('0');
+        KV.renderPagination('#pagination', null);
       });
     }
 
-    $('#auditFilterForm').on('submit', function (e) { e.preventDefault(); loadAudit(); });
+    $('#auditFilterForm').on('submit', function (e) { e.preventDefault(); currentPage = 1; loadAudit(); });
     $('#filterSearch').on('input', function () {
       clearTimeout(loadAudit._t);
-      loadAudit._t = setTimeout(loadAudit, 300);
+      loadAudit._t = setTimeout(function () { currentPage = 1; loadAudit(); }, 300);
     });
-    $('#filterEntity, #filterFrom, #filterTo').on('change', loadAudit);
+    $('#filterEntity, #filterFrom, #filterTo').on('change', function () { currentPage = 1; loadAudit(); });
     $('#filterClear, #filterClearTop').on('click', function () {
       $('#filterSearch, #filterEntity, #filterFrom, #filterTo').val('').trigger('change.select2');
       if ($('#filterFrom')[0]?._flatpickr) $('#filterFrom')[0]._flatpickr.clear();
       if ($('#filterTo')[0]?._flatpickr) $('#filterTo')[0]._flatpickr.clear();
+      currentPage = 1;
       loadAudit();
     });
 

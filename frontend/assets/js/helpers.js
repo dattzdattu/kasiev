@@ -37,6 +37,16 @@
     return user.permissions.includes(String(module) + '.' + String(action || 'read'));
   };
 
+  KV.isSuperadmin = function () {
+    const user = KV.getUser();
+    return Boolean(user && user.roleSlug === 'superadmin');
+  };
+
+  KV.isDriver = function () {
+    const user = KV.getUser();
+    return Boolean(user && user.roleSlug === 'driver');
+  };
+
   KV.escapeHtml = function (str) {
     return String(str ?? '').replace(/[&<>"']/g, function (ch) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];

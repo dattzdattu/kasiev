@@ -193,14 +193,17 @@ include '../../includes/workspace-start.php';
       else el.value = iso || '';
     }
 
+    const agencyRoleSlugs = ['agent-admin-owner', 'agent-manager', 'collection-agent', 'driver'];
+
     function roleNeedsAgency() {
-      return canPickAgency && form.elements.role.value && form.elements.role.value !== 'superadmin';
+      return canPickAgency && agencyRoleSlugs.includes(form.elements.role.value);
     }
 
     function syncOrganizationField() {
-      const show = canPickAgency;
+      const needsAgency = roleNeedsAgency();
+      const show = canPickAgency && needsAgency;
+      const disabled = !show || isEdit;
       $('#organizationField').prop('hidden', !show);
-      const disabled = !show || form.elements.role.value === 'superadmin' || isEdit;
       $('#organizationSelect').prop('disabled', disabled).trigger('change.select2');
     }
 
