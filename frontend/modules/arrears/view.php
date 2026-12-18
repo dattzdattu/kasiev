@@ -37,6 +37,11 @@ include '../../includes/workspace-start.php';
       <dl class="record-facts" id="extraFacts"></dl>
     </section>
 
+    <section class="record-section" id="assigneeSection" style="margin-top:18px;" hidden>
+      <h2>Assigned collector</h2>
+      <dl class="record-facts" id="assigneeFacts"></dl>
+    </section>
+
     <section class="record-section" id="notesSection" style="margin-top:18px;" hidden>
       <h2>Notes / Reason</h2>
       <p class="record-notes" id="notesText"></p>
@@ -56,6 +61,14 @@ include '../../includes/workspace-start.php';
       </div>
 
       <ol class="record-progress" id="recordProgress"></ol>
+      <div id="assigneePicker" hidden style="margin-top:12px;">
+        <label for="arrearsAssignee">Collector</label>
+        <select id="arrearsAssignee" style="display:block;max-width:360px;width:100%;margin:6px 0 10px;">
+          <option value="">Select a collector</option>
+        </select>
+        <button type="button" class="light-action decision-primary" id="confirmAssignment">Assign collector</button>
+        <button type="button" class="light-action" id="cancelAssignment">Cancel</button>
+      </div>
       <p id="transitionMessage" role="alert"></p>
     </section>
   </div>
@@ -92,6 +105,7 @@ $(function () {
     $('#coreFacts').html([
       fact('Name', a.name),
       fact('Lease agreement', leaseTxt),
+      fact('Overdue installment', a.installment ? ('Installment ' + a.installment.installment_number) : ''),
       fact('Amount (TZS)', a.amount != null ? ('TZS ' + Number(a.amount).toLocaleString()) : ''),
       fact('Due date', a.due_date ? KV.formatDate(String(a.due_date).slice(0, 10)) : ''),
       fact('Contact', a.contact)
@@ -103,6 +117,17 @@ $(function () {
       fact('Next contact', a.next_contact ? KV.formatDate(String(a.next_contact).slice(0, 10)) : ''),
       fact('Reason', a.reason, true)
     ].join(''));
+
+    if (a.assignee_name) {
+      $('#assigneeSection').removeAttr('hidden');
+      $('#assigneeFacts').html(fact('Collector', a.assignee_name));
+    } else {
+      $('#assigneeSection').attr('hidden', true);
+    }
+    const $assigneeSelect = $('#arrearsAssignee').empty().append('<option value="">Select a collector</option>');
+    (a.eligible_assignees || []).forEach(function (collector) {
+      $assigneeSelect.append($('<option>').val(collector.id).text(collector.name));
+    });
 
     if (a.notes) {
       $('#notesSection').removeAttr('hidden');
@@ -175,6 +200,14 @@ $(function () {
     const action = this.dataset.action;
     $msg.attr('class', '').text('');
 
+    if (action === 'assigned') {
+      $('#assigneePicker').removeAttr('hidden');
+      if (!$('#arrearsAssignee option').length || $('#arrearsAssignee option').length === 1) {
+        $msg.attr('class', 'notice').text('No active collectors are available in this agency.');
+      }
+      return;
+    }
+
     $.ajax({
       url: apiBase + '/workspace/arrears/' + arrearsId + '/status',
       method: 'POST',
@@ -188,6 +221,34 @@ $(function () {
     }).fail(function (xhr) {
       $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not update arrears status.'));
     });
+  });
+
+  $('#confirmAssignment').on('click', function () {
+    const assigneeId = $('#arrearsAssignee').val();
+    if (!assigneeId) {
+      $msg.attr('class', 'notice danger').text('Select a collector to assign this follow-up.');
+      return;
+    }
+    $(this).prop('disabled', true);
+    $.ajax({
+      url: apiBase + '/workspace/arrears/' + arrearsId + '/status',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ action: 'assigned', assigned_to_user_id: Number(assigneeId) })
+    }).done(function (res) {
+      $('#assigneePicker').attr('hidden', true);
+      KV.notify(res?.message || 'Collector assigned.', 'success');
+      loadRecord();
+    }).fail(function (xhr) {
+      $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not assign collector.'));
+    }).always(() => $('#confirmAssignment').prop('disabled', false));
+  });
+
+  $('#cancelAssignment').on('click', function () {
+    $('#assigneePicker').attr('hidden', true);
+    $msg.attr('class', '').text('');
   });
 
   $.ajax({

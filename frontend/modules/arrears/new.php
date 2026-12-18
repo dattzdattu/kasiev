@@ -34,26 +34,31 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
 
-        <label>Name *
-          <input type="text" name="name" maxlength="150" required>
-        </label>
-
-        <label>Lease agreement *
-          <select name="leaseRef" id="leaseSelect" required <?= $isEdit ? 'disabled' : '' ?>>
-            <option value="">Select lease agreement</option>
+        <label>Overdue installment *
+          <select id="installmentSelect" required <?= $isEdit ? 'disabled' : '' ?>>
+            <option value="">Select overdue installment</option>
           </select>
+          <input type="hidden" name="installment_id">
         </label>
 
-        <label>Amount (TZS) *
-          <input type="number" name="amount" min="1" max="999999999999" step="0.01" required>
+        <label>Lease agreement
+          <input type="text" id="leaseDisplay" readonly>
         </label>
 
-        <label>Due date *
-          <input type="date" name="due" required placeholder="DD-MMM-YYYY" value="<?= htmlspecialchars(date('Y-m-d')) ?>">
+        <label>Amount (TZS)
+          <input type="number" name="amount" min="1" max="999999999999" step="0.01" required readonly>
         </label>
 
-        <label>Contact *
-          <input type="tel" name="contact" maxlength="30" required placeholder="+255700000000">
+        <label>Installment due date
+          <input type="date" name="due" required readonly>
+        </label>
+
+        <label>Driver name
+          <input type="text" name="name" maxlength="150" required readonly>
+        </label>
+
+        <label>Contact
+          <input type="tel" name="contact" maxlength="30" required readonly>
         </label>
       </div>
     </section>
@@ -129,6 +134,7 @@ $(function () {
   const $msg = $('#formMessage');
   let step = 0;
   let allLeases = [];
+  let allOverdueInstallments = [];
 
   function markInvalid(field) {
     if (!field) return;
@@ -168,16 +174,32 @@ $(function () {
     else el.value = iso || '';
   }
 
-  function filterLeasesByAgency(agencyId, selectedLeaseId) {
-    const filtered = agencyId
-      ? allLeases.filter(function (l) { return String(l.agency_id) === String(agencyId); })
-      : allLeases;
-    KV.fillSelect('#leaseSelect', filtered, {
-      placeholder: 'Select lease agreement',
-      value: function (l) { return l.id; },
-      label: function (l) { return l.lease_number + (l.driver_name ? ' · ' + l.driver_name : ''); },
-      selected: selectedLeaseId || ''
+  function applyInstallment(installmentId) {
+    const installment = allOverdueInstallments.find(function (item) { return String(item.id) === String(installmentId); });
+    form.elements.installment_id.value = installment ? installment.id : '';
+    form.elements.name.value = installment?.driver_name || '';
+    form.elements.amount.value = installment?.amount || '';
+    setDateVal(form.elements.due, installment?.due_date || '');
+    form.elements.contact.value = installment?.contact || '';
+    $('#leaseDisplay').val(installment ? installment.lease_number : '');
+  }
+
+  function filterInstallmentsByAgency(agencyId, selectedLeaseId) {
+    const filtered = allOverdueInstallments.filter(function (item) {
+      return !agencyId || String(item.agency_id) === String(agencyId);
     });
+    const selectedInstallment = selectedLeaseId
+      ? filtered.find(function (item) { return String(item.lease_id) === String(selectedLeaseId); })
+      : null;
+    KV.fillSelect('#installmentSelect', filtered, {
+      placeholder: filtered.length ? 'Select overdue installment' : 'No overdue installments available',
+      value: function (item) { return item.id; },
+      label: function (item) {
+        return item.lease_number + ' - Installment ' + item.installment_number + ' - ' + item.driver_name + ' - due ' + KV.formatDate(item.due_date) + ' - TZS ' + Number(item.amount).toLocaleString();
+      },
+      selected: selectedInstallment?.id || ''
+    });
+    applyInstallment(selectedInstallment?.id || '');
   }
 
   function populateForm(a) {
@@ -193,18 +215,25 @@ $(function () {
 
     const agencyId = a.agency_id || '';
     if (agencyId) $('#agencySelect').val(String(agencyId)).trigger('change.select2');
-    filterLeasesByAgency(agencyId, a.lease_id || '');
+    $('#leaseDisplay').val(allLeases.find(function (lease) { return String(lease.id) === String(a.lease_id); })?.lease_number || '');
+    form.elements.installment_id.value = a.installment_id || '';
+    const installmentLabel = a.installment
+      ? 'Installment ' + a.installment.installment_number + ' - ' + KV.formatDate(String(a.installment.due_date).slice(0, 10))
+      : 'Legacy arrears record';
+    $('#installmentSelect').empty().append($('<option>').val(a.installment_id || '').text(installmentLabel));
   }
 
   $.ajax({
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { include_overdue_installments: 1 }
   }).done(function (res) {
     const d = res?.data || {};
     const agencies = d.agencies || [];
     allLeases = d.leases || [];
+    allOverdueInstallments = d.overdue_installments || [];
 
     let defaultAgency = agencies.length === 1 ? agencies[0].id : '';
     if (presetLeaseId) {
@@ -221,7 +250,7 @@ $(function () {
     if (!isEdit && agencies.length === 1) {
       $('#agencyField').prop('hidden', true);
     }
-    filterLeasesByAgency(defaultAgency, presetLeaseId || '');
+    filterInstallmentsByAgency(defaultAgency, presetLeaseId || '');
   }).always(function () {
     if (isEdit) {
       $.ajax({
@@ -238,7 +267,11 @@ $(function () {
   });
 
   $('#agencySelect').on('change', function () {
-    if (!isEdit) filterLeasesByAgency(this.value, '');
+    if (!isEdit) filterInstallmentsByAgency(this.value, '');
+  });
+
+  $('#installmentSelect').on('change', function () {
+    applyInstallment(this.value);
   });
 
   function validateStep(currentStep) {
@@ -247,7 +280,7 @@ $(function () {
     if (currentStep === 0) {
       if (!isEdit && !form.elements.agency_id.value) errors.push({ field: form.elements.agency_id, msg: 'Agency is required.' });
       if (!form.elements.name.value.trim()) errors.push({ field: form.elements.name, msg: 'Name is required.' });
-      if (!form.elements.leaseRef.value) errors.push({ field: form.elements.leaseRef, msg: 'Lease agreement is required.' });
+      if (!isEdit && !form.elements.installment_id.value) errors.push({ field: document.getElementById('installmentSelect'), msg: 'Select an overdue installment.' });
       const amt = Number(form.elements.amount.value);
       if (!amt || amt <= 0) errors.push({ field: form.elements.amount, msg: 'Amount (TZS) must be greater than 0.' });
       if (!form.elements.due.value) errors.push({ field: form.elements.due, msg: 'Due date is required.' });
@@ -276,7 +309,8 @@ $(function () {
   function renderReview() {
     const items = [
       ['Name', form.elements.name.value.trim() || '—'],
-      ['Lease agreement', form.elements.leaseRef.selectedOptions[0]?.text || '—'],
+      ['Lease agreement', $('#leaseDisplay').val() || '—'],
+      ['Overdue installment', $('#installmentSelect option:selected').text() || '—'],
       ['Amount (TZS)', form.elements.amount.value ? ('TZS ' + Number(form.elements.amount.value).toLocaleString()) : '—'],
       ['Due date', form.elements.due.value ? KV.formatDate(form.elements.due.value) : '—'],
       ['Contact', form.elements.contact.value.trim() || '—'],
@@ -315,12 +349,8 @@ $(function () {
     if (isEdit) fd.append('_method', 'PATCH');
     else {
       fd.append('agency_id', form.elements.agency_id.value);
-      fd.append('leaseRef', form.elements.leaseRef.value);
+      fd.append('installment_id', form.elements.installment_id.value);
     }
-    fd.append('name', form.elements.name.value.trim());
-    fd.append('amount', form.elements.amount.value);
-    fd.append('due', form.elements.due.value);
-    fd.append('contact', form.elements.contact.value.trim());
     fd.append('priority', form.elements.priority.value || 'Medium');
     if (form.elements.reminder.value.trim()) fd.append('reminder', form.elements.reminder.value.trim());
     if (form.elements.nextContact.value) fd.append('nextContact', form.elements.nextContact.value);
