@@ -7,6 +7,8 @@ $isListing     = true;
 $bannerImage   = $base . 'assets/images/person1.webp';
 $actionsHtml   = '<a class="light-action" href="new.php">＋ Add record</a>';
 $initialStatus = $_GET['status'] ?? '';
+$initialAssignment = $_GET['assignment'] ?? '';
+$initialFollowUp = $_GET['follow_up'] ?? '';
 
 include '../../includes/workspace-start.php';
 ?>
@@ -25,7 +27,7 @@ include '../../includes/workspace-start.php';
       <button type="button" class="light-action" id="filterClearTop" hidden>Clear filters</button>
     </div>
 
-    <details class="more-filters" <?= $initialStatus ? 'open' : '' ?>>
+    <details class="more-filters" <?= ($initialStatus || $initialAssignment || $initialFollowUp) ? 'open' : '' ?>>
       <summary id="filterSummary">Filters<?= $initialStatus ? ' · 1' : '' ?></summary>
       <div class="filtergrid">
         <label>Status
@@ -34,6 +36,19 @@ include '../../includes/workspace-start.php';
             <option value="open" <?= $initialStatus === 'open' ? 'selected' : '' ?>>Open</option>
             <option value="assigned" <?= $initialStatus === 'assigned' ? 'selected' : '' ?>>Assigned</option>
             <option value="complete" <?= $initialStatus === 'complete' ? 'selected' : '' ?>>Completed</option>
+          </select>
+        </label>
+        <label>Assignment
+          <select id="filterAssignment">
+            <option value="">All assignments</option>
+            <option value="unassigned" <?= $initialAssignment === 'unassigned' ? 'selected' : '' ?>>Unassigned</option>
+            <option value="assigned" <?= $initialAssignment === 'assigned' ? 'selected' : '' ?>>Assigned to collector</option>
+          </select>
+        </label>
+        <label>Collector follow-up
+          <select id="filterFollowUp">
+            <option value="">Any date</option>
+            <option value="due" <?= $initialFollowUp === 'due' ? 'selected' : '' ?>>Due today or overdue</option>
           </select>
         </label>
         <label>Region
@@ -144,7 +159,9 @@ $(function () {
     const st = $('#filterStatus').val();
     const rg = $('#filterRegion').val();
     const pr = $('#filterPriority').val();
-    const activeCount = [st, rg, pr, from, to].filter(Boolean).length;
+    const assignment = $('#filterAssignment').val();
+    const followUp = $('#filterFollowUp').val();
+    const activeCount = [st, rg, pr, assignment, followUp, from, to].filter(Boolean).length;
     $('#filterSummary').text(activeCount ? 'Filters · ' + activeCount : 'Filters');
     $('#filterClearTop').prop('hidden', !q && activeCount === 0);
 
@@ -152,6 +169,8 @@ $(function () {
     const params = { per_page: 10, page: currentPage };
     if (q) params.search = q;
     if (st) params.status = st;
+    if (assignment) params.assignment = assignment;
+    if (followUp) params.follow_up = followUp;
     if (rg) params.region = rg;
     if (pr) params.priority = pr;
     if (from) params.date_from = from;
@@ -198,9 +217,9 @@ $(function () {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { loadList(1); }, 300);
   });
-  $('#filterStatus, #filterRegion, #filterPriority, #filterFrom, #filterTo').on('change', function () { loadList(1); });
+  $('#filterStatus, #filterAssignment, #filterFollowUp, #filterRegion, #filterPriority, #filterFrom, #filterTo').on('change', function () { loadList(1); });
   $('#filterClear, #filterClearTop').on('click', function () {
-    $('#filterSearch, #filterStatus, #filterRegion, #filterPriority').val('').trigger('change.select2');
+    $('#filterSearch, #filterStatus, #filterAssignment, #filterFollowUp, #filterRegion, #filterPriority').val('').trigger('change.select2');
     $('#filterFrom, #filterTo').val('');
     loadList(1);
   });

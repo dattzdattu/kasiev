@@ -2789,6 +2789,367 @@ select.select2-hidden-accessible,
   margin-top: 0;
 }
 
+.ops-dashboard:not(.agency-dashboard) .agent-queue-strip,
+.ops-dashboard:not(.agency-dashboard) .agent-summary-panel,
+.ops-dashboard:not(.agency-dashboard) #agentRecentActivity {
+  display: none;
+}
+
+.ops-dashboard.agency-dashboard .ops-overview {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    "confirmed confirmed review review pending pending"
+    "attention attention attention activity activity activity"
+    "overdue overdue ontime ontime due due"
+    "trend trend trend trend trend trend";
+  align-items: stretch;
+  gap: 10px;
+}
+
+.ops-dashboard.agency-dashboard #confirmedTodayPanel { grid-area: confirmed; }
+.ops-dashboard.agency-dashboard #awaitingReviewPanel { grid-area: review; }
+.ops-dashboard.agency-dashboard #pendingPaymentsPanel { grid-area: pending; }
+.ops-dashboard.agency-dashboard #agentAdminQueueStrip { grid-area: attention; }
+.ops-dashboard.agency-dashboard #dashQueue { grid-area: activity; }
+.ops-dashboard.agency-dashboard #overdueDriversPanel { grid-area: overdue; }
+.ops-dashboard.agency-dashboard #onTimeDriversPanel { grid-area: ontime; }
+.ops-dashboard.agency-dashboard #dueSoonPanel { grid-area: due; }
+.ops-dashboard.agency-dashboard .trend-panel { grid-area: trend; }
+
+.ops-dashboard.agency-dashboard #dashQueueContent {
+  display: none;
+}
+
+.ops-dashboard.agency-dashboard #agentRecentActivity {
+  display: block;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-strip {
+  padding: 10px 12px;
+  border-color: #dfe6ef;
+  border-radius: 9px;
+  box-shadow: 0 2px 6px #17294208;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-strip .ops-card-head {
+  margin-bottom: 7px;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-strip .ops-card-head h2 {
+  font-size: 12px;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-strip .ops-card-head > span {
+  padding: 3px 6px;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-item {
+  display: flex;
+  flex: 0 1 240px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #e0e7ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #42566f;
+  font-size: 11px;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-item:hover {
+  border-color: #cbd8e5;
+  background: #f2f6fa;
+  color: #12243a;
+  box-shadow: 0 2px 6px #1729420b;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-item strong {
+  display: grid;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid #d6e2ed;
+  border-radius: 6px;
+  background: #edf3f8;
+  color: #214d73;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-dashboard.agency-dashboard .agent-queue-empty {
+  color: #68798d;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .ops-overview > .panel {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.ops-dashboard.agency-dashboard .ops-recent {
+  display: none;
+}
+
+.ops-dashboard.agency-dashboard .ops-card-head {
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ops-dashboard.agency-dashboard .ops-card-head h2,
+.ops-dashboard.agency-dashboard .queue-panel h2 {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.ops-dashboard.agency-dashboard .ops-card-head .inline {
+  flex: 0 0 auto;
+  padding: 3px 5px;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .agent-mini-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ops-dashboard.agency-dashboard .agent-mini-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .agent-mini-table th,
+.ops-dashboard.agency-dashboard .agent-mini-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid #e8edf3;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.ops-dashboard.agency-dashboard .agent-mini-table th {
+  color: #65758a;
+  font-size: 10px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.ops-dashboard.agency-dashboard .agent-mini-table th.number-cell,
+.ops-dashboard.agency-dashboard .agent-mini-table td.number-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-dashboard.agency-dashboard .agent-table-link {
+  color: #214d73;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ops-dashboard.agency-dashboard .agent-table-link:hover {
+  color: #12243a;
+  text-decoration: underline;
+}
+
+.ops-dashboard.agency-dashboard .agent-review-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 3px 7px;
+  border: 1px solid #cbd7e4;
+  border-radius: 5px;
+  background: #f2f6fa;
+  color: #12243a;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ops-dashboard.agency-dashboard .agent-review-link:hover {
+  border-color: #12243a;
+  background: #12243a;
+  color: #fff;
+}
+
+.ops-dashboard.agency-dashboard .agent-panel-metrics {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin: 0 0 7px;
+  color: #65758a;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .agent-panel-metrics strong {
+  color: #172b45;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-dashboard.agency-dashboard .agent-panel-metrics strong:last-child {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.ops-dashboard.agency-dashboard .agent-panel-note {
+  display: block;
+  margin-top: 6px;
+  color: #6b7a8c;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-list {
+  display: grid;
+  gap: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-item {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 2px;
+  border-bottom: 1px solid #e8edf3;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color .14s ease;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-item:hover {
+  background: #f6f9fc;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-item:hover .agent-activity-copy strong {
+  color: #214d73;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-mark {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  background: #edf3f8;
+  color: #235c73;
+  font-size: 11px;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-copy strong,
+.ops-dashboard.agency-dashboard .agent-activity-copy small,
+.ops-dashboard.agency-dashboard .agent-activity-item time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-copy strong {
+  color: #263b55;
+  font-size: 11px;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-copy small,
+.ops-dashboard.agency-dashboard .agent-activity-item time {
+  color: #6b7a8c;
+  font-size: 10px;
+}
+
+.ops-dashboard.agency-dashboard .agent-activity-item time {
+  padding: 3px 5px;
+  border: 1px solid #e1e8f0;
+  border-radius: 5px;
+  background: #f8fafc;
+}
+
+.ops-dashboard.agency-dashboard .trend-total {
+  font-size: 15px;
+}
+
+.ops-dashboard.agency-dashboard .ops-trend,
+.ops-dashboard.agency-dashboard .trend-point {
+  min-height: 87px;
+  height: 87px;
+}
+
+.ops-dashboard.agency-dashboard .trend-point {
+  padding-bottom: 18px;
+}
+
+.ops-dashboard.agency-dashboard .trend-point i {
+  bottom: 18px;
+  width: min(70%, 16px);
+  height: calc(var(--bar-height) * .55);
+}
+
+.ops-dashboard.agency-dashboard .trend-point span {
+  font-size: 10px;
+}
+
+@media (max-width: 1150px) {
+  .ops-dashboard.agency-dashboard .ops-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "confirmed review"
+      "pending pending"
+      "attention activity"
+      "overdue ontime"
+      "due due"
+      "trend trend";
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-dashboard.agency-dashboard .ops-overview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "confirmed"
+      "review"
+      "pending"
+      "attention"
+      "activity"
+      "overdue"
+      "ontime"
+      "due"
+      "trend";
+  }
+}
+
 @media (max-width: 760px) {
   .ops-dashboard .ops-heading h1 {
     font-size: max(10px, calc(21px - 3px));

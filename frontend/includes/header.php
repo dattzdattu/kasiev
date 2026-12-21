@@ -13,7 +13,7 @@ $public = $public ?? false;
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <?php foreach (['style', 'polish', 'editorial', 'workspace'] as $css): ?>
-<link rel="stylesheet" href="<?= $base ?>assets/css/<?= $css ?>.css">
+<link rel="stylesheet" href="<?= $base ?>assets/css/<?= $css ?>.css?v=<?= (int) filemtime(__DIR__ . '/../assets/css/' . $css . '.css') ?>">
 <?php endforeach; ?>
 <script>window.KV_CONFIG = <?= json_encode($kvConfig ?? [], JSON_UNESCAPED_SLASHES) ?>;</script>
 <script src="<?= $base ?>assets/js/auth.js" data-base="<?= $base ?>" data-public="<?= $public ? '1' : '0' ?>"></script>
