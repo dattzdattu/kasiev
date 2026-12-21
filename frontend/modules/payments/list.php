@@ -1,7 +1,8 @@
 <?php
 $base          = '../../';
-$title         = 'Payments and receipts';
-$activePage    = 'payments';
+$isPaymentHistoryPage = isset($_GET['history']) && $_GET['history'] === '1';
+$title         = $isPaymentHistoryPage ? 'Payment History' : 'Payments and receipts';
+$activePage    = $isPaymentHistoryPage ? 'payment-history' : 'payments';
 $crumb         = 'Finance';
 $isListing     = true;
 $bannerImage   = $base . 'assets/images/person2.webp';
@@ -103,6 +104,7 @@ $(function () {
   const esc = KV.escapeHtml;
   const user = KV.getUser() || {};
   const isDriver = (user.roleSlug || '') === 'driver';
+  const showDriverHistory = isDriver && new URLSearchParams(location.search).get('history') === '1';
   const channelLabels = {
     mpesa: 'M-Pesa',
     airtel_money: 'Airtel Money',
@@ -121,7 +123,7 @@ $(function () {
     history.replaceState(null, '', location.pathname);
   }
 
-  if (isDriver) {
+  if (isDriver && showDriverHistory) {
     $('#regionFilterWrap').prop('hidden', true);
     $('#paymentsTable, #paymentsPagination').prop('hidden', true);
     $('#driverPaymentHistory').prop('hidden', false);
@@ -222,7 +224,7 @@ $(function () {
 
     currentPage = page || 1;
 
-    if (isDriver) {
+    if (isDriver && showDriverHistory) {
       $('#driverPaymentHistory').html('<p class="muted">Loading payment history…</p>');
       $.ajax({
         url: apiBase + '/driver/payments',
@@ -259,6 +261,35 @@ $(function () {
         }).fail(function (xhr) {
           $('#driverPaymentHistory').html('<p class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load payment history.')) + '</p>');
         });
+      }).fail(function (xhr) {
+        $('#paymentsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your payments.')) + '</td></tr>');
+      });
+      return;
+    }
+
+    if (isDriver) {
+      $.ajax({
+        url: apiBase + '/driver/payments',
+        method: 'GET',
+        dataType: 'json',
+        headers: authHeaders,
+        data: { page: currentPage, per_page: 30 }
+      }).done(function (res) {
+        let rows = res?.data || [];
+        if (q) {
+          const ql = q.toLowerCase();
+          rows = rows.filter(function (r) { return [r.id, r.reference, r.lease_number, r.payment_method, r.amount].join(' ').toLowerCase().indexOf(ql) !== -1; });
+        }
+        if (st) rows = rows.filter(function (r) { return String(r.status || '').toLowerCase() === st; });
+        if (ch) rows = rows.filter(function (r) { return String(r.payment_method || '').toLowerCase() === ch; });
+        if (from) rows = rows.filter(function (r) { return String(r.received_date || r.submitted_at || '').slice(0, 10) >= from; });
+        if (to) rows = rows.filter(function (r) { return String(r.received_date || r.submitted_at || '').slice(0, 10) <= to; });
+        const paged = KV.paginateArray(rows, 1, 10);
+        const filtered = Boolean(q || st || ch || from || to);
+        const meta = filtered ? paged.meta : (res?.meta || { current_page: currentPage, last_page: 1, per_page: 30, total: rows.length });
+        $('#payments-count').text(meta.total ?? rows.length);
+        renderRows(filtered ? paged.items : rows);
+        KV.renderPagination('#paymentsPagination', meta, loadList);
       }).fail(function (xhr) {
         $('#paymentsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your payments.')) + '</td></tr>');
       });
