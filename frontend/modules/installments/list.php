@@ -99,6 +99,9 @@ $(function () {
     || (Array.isArray(user.memberships) && user.memberships.some(function (membership) {
       return Number(membership.agency_id || membership.agency?.id || 0) > 0;
     }) && !roleSlugs.includes('superadmin') && !roleSlugs.includes('support-officer') && !roleSlugs.includes('driver'));
+  const isAgencyCollectionStaff = roleSlugs.some(function (slug) {
+    return ['agent-admin-owner', 'agent-manager', 'collection-agent'].includes(slug);
+  });
   const initialLeaseId = <?= (int) $initialLease ?>;
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
   let currentPage = 1;
@@ -114,6 +117,8 @@ $(function () {
     $('.listing-panel > .heading h3').text('Your instalments');
     $('.listing-panel > .heading').after('<p class="muted driver-installment-intro">Review what is due and pay one instalment at a time. Payments always start with the oldest due instalment.</p><div class="driver-installment-summary" id="driverInstallmentSummary"></div><nav class="driver-installment-tabs" aria-label="Instalment list"><button type="button" class="current" data-driver-list-tab="due">Due now</button><button type="button" data-driver-list-tab="upcoming">Upcoming</button><button type="button" data-driver-list-tab="paid">Completed</button></nav>');
     $('#installmentsTable thead tr').html('<th>Instalment</th><th>Lease agreement</th><th>Amount (TZS)</th><th>Due date</th><th>Status</th><th>Actions</th>');
+  } else if (isAgencyCollectionStaff) {
+    $('#addInstallmentBtn').prop('hidden', true);
   }
 
   function normStatus(row) {

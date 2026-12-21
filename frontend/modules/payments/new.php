@@ -37,6 +37,12 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
 
+        <label id="driverField" hidden>Driver *
+          <select name="driver_id" id="driverSelect">
+            <option value="">Select driver</option>
+          </select>
+        </label>
+
         <label id="nameField">Name *
           <input type="text" name="name" maxlength="150" required>
         </label>
@@ -150,6 +156,15 @@ $(function () {
   const $msg = $('#formMessage');
   const user = KV.getUser() || {};
   const isDriver = (user.roleSlug || '') === 'driver';
+  const roleSlugs = [user.roleSlug || ''];
+  (Array.isArray(user.memberships) ? user.memberships : []).forEach(function (membership) {
+    (Array.isArray(membership.roles) ? membership.roles : []).forEach(function (role) {
+      roleSlugs.push(role.slug || '');
+    });
+  });
+  const isStaffCollectingForDriver = !isDriver && roleSlugs.some(function (slug) {
+    return ['agent-admin-owner', 'agent-manager', 'collection-agent'].includes(slug);
+  });
   let step = 0;
   let allLeases = [];
   let allInvoices = [];
@@ -158,6 +173,9 @@ $(function () {
   let paymentStatus = '';
   let paymentConfirmed = false;
   let localPaymentSimulation = false;
+  let allDrivers = [];
+  let selectedDriverInstallments = [];
+  let selectedDriverLease = null;
 
   if (isDriver && isEdit) {
     location.replace('list.php');
@@ -194,6 +212,34 @@ $(function () {
   function clearError() {
     $msg.attr('class', '').text('');
     $(form).find('.is-invalid').removeClass('is-invalid');
+  }
+
+  function loadLeaseInstallments(leaseId, page, rows) {
+    return $.ajax({
+      url: apiBase + '/workspace/installments',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { lease_id: leaseId, per_page: 100, page: page }
+    }).then(function (res) {
+      rows.push.apply(rows, res?.data || []);
+      const lastPage = Number(res?.meta?.last_page || 1);
+      return page < lastPage ? loadLeaseInstallments(leaseId, page + 1, rows) : rows;
+    });
+  }
+
+  function selectedPaymentAllocation() {
+    let remainingCents = Math.round(Number(form.elements.amount.value || 0) * 100);
+    const allocations = [];
+    selectedDriverInstallments.forEach(function (installment) {
+      if (remainingCents <= 0) return;
+      const balanceCents = Math.max(0, Math.round((Number(installment.amount || 0) - Number(installment.paid_amount || 0)) * 100));
+      const appliedCents = Math.min(remainingCents, balanceCents);
+      if (appliedCents <= 0) return;
+      allocations.push({ number: installment.installment_number, appliedCents: appliedCents, cleared: appliedCents === balanceCents });
+      remainingCents -= appliedCents;
+    });
+    return allocations;
   }
 
   function setDateVal(el, iso) {
@@ -293,13 +339,16 @@ $(function () {
       }
 
       const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
-      const dueTotal = installments.reduce(function (sum, item) {
+      const dueBalanceFromApi = Number(res?.due_balance);
+      const dueTotal = res?.due_balance != null && Number.isFinite(dueBalanceFromApi)
+        ? dueBalanceFromApi
+        : installments.reduce(function (sum, item) {
         const dueDate = String(item.due_date || '').slice(0, 10);
         if (item.status === 'paid' || dueDate > todayIso) return sum;
         return sum + Number(item.amount_remaining != null ? item.amount_remaining : item.amount || 0);
       }, 0);
       $('#amountInput').attr('max', dueTotal.toFixed(2));
-      form.elements.amount.value = Number(presetAmount > 0 ? presetAmount : dueTotal).toFixed(2);
+      form.elements.amount.value = dueTotal.toFixed(2);
       $('#guidanceText').text('Enter any amount up to TZS ' + dueTotal.toLocaleString() + '. We apply it to the oldest due instalment first. Instalment #'+installmentDetails.installment_number+' is next.');
 
       if (paymentId) {
@@ -311,6 +360,20 @@ $(function () {
     });
   } else {
     $('#channelSelect option[value="pesapal"]').prop('hidden', true);
+    if (isStaffCollectingForDriver) {
+      $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #payerField, #settledDateField').prop('hidden', true);
+      $('#driverField').prop('hidden', false);
+      $('#driverSelect').prop('required', true);
+      $('#refReqMark').prop('hidden', true);
+      form.elements.reference.required = false;
+      $('.wizard-page[data-page="0"] h2').text('Driver and payment details');
+      $('.wizard-page[data-page="1"] h2').text('Receipt (optional)');
+      $('.wizard-page[data-page="2"] h2').text('Payment review');
+      $('.wizard-header span').eq(1).html('<b>2</b>Receipt');
+      $('.wizard-header span').eq(2).html('<b>3</b>Review');
+      $('#attachmentField').appendTo($('.wizard-page[data-page="1"] .fields'));
+      $('#guidanceText').text('Select the driver, then enter the amount collected. The payment is applied to the oldest overdue installment first.');
+    }
     if (!isEdit && presetAmount > 0) {
       form.elements.amount.value = presetAmount;
     }
@@ -324,6 +387,15 @@ $(function () {
       const agencies = d.agencies || [];
       allLeases = d.leases || [];
       allInvoices = d.invoices || [];
+      allDrivers = d.drivers || [];
+
+      if (isStaffCollectingForDriver) {
+        KV.fillSelect('#driverSelect', allDrivers, {
+          placeholder: 'Select driver',
+          value: function (driver) { return driver.id; },
+          label: function (driver) { return (driver.name || 'Driver') + (driver.driver_number ? ' · ' + driver.driver_number : ''); }
+        });
+      }
 
       let defaultAgency = agencies.length === 1 ? agencies[0].id : '';
       if (presetLeaseId) {
@@ -369,6 +441,45 @@ $(function () {
         $(form.elements.leaseRef).val('').trigger('change.select2');
       }
     });
+    $('#driverSelect').on('change', function () {
+      const driverId = Number(this.value || 0);
+      selectedDriverLease = allLeases.find(function (lease) {
+        return Number(lease.driver_id) === driverId && lease.status === 'active';
+      }) || null;
+      selectedDriverInstallments = [];
+      installmentDetails = null;
+      $('#amountInput').val('').removeAttr('max');
+      if (!driverId) return;
+      if (!selectedDriverLease) {
+        showError('This driver does not have an active lease.');
+        return;
+      }
+      loadLeaseInstallments(selectedDriverLease.id, 1, []).done(function (installments) {
+        const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
+        selectedDriverInstallments = installments.filter(function (item) {
+          return item.status !== 'paid' && String(item.due_date || '').slice(0, 10) <= todayIso;
+        }).sort(function (left, right) {
+          const dateOrder = String(left.due_date || '').localeCompare(String(right.due_date || ''));
+          return dateOrder || Number(left.installment_number || 0) - Number(right.installment_number || 0);
+        });
+        selectedDriverInstallments = selectedDriverInstallments.filter(function (item) {
+          return Number(item.amount || 0) > Number(item.paid_amount || 0);
+        });
+        installmentDetails = selectedDriverInstallments[0] || null;
+        const dueTotal = selectedDriverInstallments.reduce(function (sum, item) {
+          return sum + Math.max(0, Number(item.amount || 0) - Number(item.paid_amount || 0));
+        }, 0);
+        $('#amountInput').attr('max', dueTotal.toFixed(2)).val(dueTotal > 0 ? dueTotal.toFixed(2) : '');
+        if (!installmentDetails) {
+          showError('This driver has no overdue or due-today balance.');
+          return;
+        }
+        clearError();
+        $('#guidanceText').text('Enter up to TZS ' + dueTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '. The amount applies oldest overdue installments first, then today’s installment.');
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not load this driver’s due installments.'));
+      });
+    });
   }
 
   function validateStep(currentStep) {
@@ -377,28 +488,36 @@ $(function () {
 
     if (currentStep === 0) {
       if (!isDriver) {
-        if (!isEdit && !form.elements.agency_id.value) errors.push({ field: form.elements.agency_id, msg: 'Agency is required.' });
-        if (!form.elements.name.value.trim()) errors.push({ field: form.elements.name, msg: 'Name is required.' });
+        if (isStaffCollectingForDriver && !form.elements.driver_id.value) errors.push({ field: form.elements.driver_id, msg: 'Select a driver.' });
+        if (isStaffCollectingForDriver && !installmentDetails) errors.push({ field: form.elements.driver_id, msg: 'Select a driver with an overdue or due-today installment.' });
+        if (!isEdit && !isStaffCollectingForDriver && !form.elements.agency_id.value) errors.push({ field: form.elements.agency_id, msg: 'Agency is required.' });
+        if (!isStaffCollectingForDriver && !form.elements.name.value.trim()) errors.push({ field: form.elements.name, msg: 'Name is required.' });
         const hasLease = !!form.elements.leaseRef.value;
         const hasSale = !!form.elements.saleRef.value;
-        if (!isEdit && ((!hasLease && !hasSale) || (hasLease && hasSale))) {
+        if (!isStaffCollectingForDriver && !isEdit && ((!hasLease && !hasSale) || (hasLease && hasSale))) {
           errors.push({ field: form.elements.leaseRef, msg: 'Choose either a Lease agreement or a Sales invoice (not both).' });
         }
-        if (!form.elements.date.value) errors.push({ field: form.elements.date, msg: 'Date is required.' });
+        if (!isStaffCollectingForDriver && !form.elements.date.value) errors.push({ field: form.elements.date, msg: 'Date is required.' });
       }
       const amt = Number(form.elements.amount.value);
       if (!amt || amt <= 0) errors.push({ field: form.elements.amount, msg: 'Amount (TZS) must be greater than 0.' });
-      if (isDriver && amt > Number(form.elements.amount.max || 0)) errors.push({ field: form.elements.amount, msg: 'Amount cannot be more than the overdue and due today balance.' });
+      const maxAmount = Number(form.elements.amount.max || 0);
+      if ((isDriver || isStaffCollectingForDriver) && maxAmount > 0 && amt > maxAmount) {
+        errors.push({
+          field: form.elements.amount,
+          msg: 'Amount cannot be more than the overdue and due today balance of TZS ' + maxAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '.'
+        });
+      }
       if (!form.elements.payment_method.value) errors.push({ field: form.elements.payment_method, msg: 'Payment channel is required.' });
     }
 
     if (currentStep === 1) {
-      if (!isDriver && !form.elements.reference.value.trim()) {
+      if (!isDriver && !isStaffCollectingForDriver && !form.elements.reference.value.trim()) {
         errors.push({ field: form.elements.reference, msg: 'External reference is required.' });
       }
     }
 
-    if ((currentStep === 2 && !isDriver) || (currentStep === 1 && isDriver)) {
+    if ((currentStep === 2 && !isDriver && !isStaffCollectingForDriver) || (currentStep === 1 && (isDriver || isStaffCollectingForDriver))) {
       const file = form.elements.attachment.files[0];
       if (file) {
         const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -422,6 +541,15 @@ $(function () {
       ['Amount (TZS)', form.elements.amount.value ? ('TZS ' + Number(form.elements.amount.value).toLocaleString()) : '—'],
       ['Payment channel', channelTxt],
       ['External reference', form.elements.reference.value.trim() || '—']
+    ] : isStaffCollectingForDriver ? [
+      ['Driver', form.elements.driver_id.selectedOptions[0]?.text || '—'],
+      ['Lease', selectedDriverLease ? selectedDriverLease.lease_number : '—'],
+      ['Installments covered', selectedPaymentAllocation().map(function (item) {
+        return '#' + item.number + ' · TZS ' + (item.appliedCents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (item.cleared ? '' : ' (partial)');
+      }).join(', ') || '—'],
+      ['Amount (TZS)', form.elements.amount.value ? ('TZS ' + Number(form.elements.amount.value).toLocaleString()) : '—'],
+      ['Payment channel', channelTxt],
+      ['Reference', form.elements.reference.value.trim() || '—']
     ] : [
       ['Name', form.elements.name.value.trim() || '—'],
       ['Lease / Invoice', (form.elements.leaseRef.value ? form.elements.leaseRef.selectedOptions[0]?.text : form.elements.saleRef.selectedOptions[0]?.text) || '—'],
@@ -538,6 +666,31 @@ $(function () {
     e.preventDefault();
     if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
     const $btn = $('#wizardSave').prop('disabled', true);
+
+    if (isStaffCollectingForDriver) {
+      const fd = new FormData();
+      fd.append('amount', form.elements.amount.value);
+      fd.append('payment_method', form.elements.payment_method.value);
+      if (form.elements.reference.value.trim()) fd.append('reference', form.elements.reference.value.trim());
+      if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
+      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
+      $.ajax({
+        url: apiBase + '/agency/drivers/' + encodeURIComponent(form.elements.driver_id.value) + '/payments/record',
+        method: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
+        dataType: 'json',
+        headers: authHeaders
+      }).done(function (res) {
+        KV.notify(res?.message || 'Payment recorded for the driver.', 'success');
+        setTimeout(function () { location.href = 'list.php'; }, 800);
+      }).fail(function (xhr) {
+        showError(KV.errorMessage(xhr, 'Could not record payment for this driver.'));
+        $btn.prop('disabled', false);
+      });
+      return;
+    }
 
     if (isDriver) {
       if (!paymentConfirmed || !paymentId) {

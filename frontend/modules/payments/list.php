@@ -104,7 +104,7 @@ $(function () {
   const esc = KV.escapeHtml;
   const user = KV.getUser() || {};
   const isDriver = (user.roleSlug || '') === 'driver';
-  const showDriverHistory = isDriver && new URLSearchParams(location.search).get('history') === '1';
+  const showPaymentHistory = <?= $isPaymentHistoryPage ? 'true' : 'false' ?> || new URLSearchParams(location.search).get('history') === '1';
   const channelLabels = {
     mpesa: 'M-Pesa',
     airtel_money: 'Airtel Money',
@@ -115,6 +115,18 @@ $(function () {
   };
   let currentPage = 1;
 
+  if (showPaymentHistory) {
+    const requiredPermission = isDriver ? 'view_own_payment_history' : 'view_agency_payment_history';
+    const historyLink = Array.from(document.querySelectorAll('#ops-sidebar .side-link')).find(function (link) {
+      return link.dataset.permCode === requiredPermission && link.href.indexOf('/modules/payments/history.php') !== -1;
+    });
+    if (historyLink) {
+      historyLink.classList.add('active');
+      const menuGroup = historyLink.closest('details');
+      if (menuGroup) menuGroup.open = true;
+    }
+  }
+
   if (new URLSearchParams(location.search).get('pesapal') === 'returned') {
     KV.notify('Pesapal returned you to KasiEV. Payment status will appear in your records after confirmation.', 'info');
     history.replaceState(null, '', location.pathname);
@@ -123,11 +135,12 @@ $(function () {
     history.replaceState(null, '', location.pathname);
   }
 
-  if (isDriver && showDriverHistory) {
+  if (showPaymentHistory) {
     $('#regionFilterWrap').prop('hidden', true);
     $('#paymentsTable, #paymentsPagination').prop('hidden', true);
+    $('#paymentsTable').closest('.tablebox').prop('hidden', true);
     $('#driverPaymentHistory').prop('hidden', false);
-    $('.listing-panel .heading h3').contents().first()[0].textContent = 'Payment history ';
+    $('.listing-panel .heading h3').contents().first()[0].textContent = 'Payment History ';
   }
 
   function paymentHistory(rows) {
@@ -139,28 +152,41 @@ $(function () {
       const key = date && !isNaN(date) ? date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') : 'undated';
       const month = date && !isNaN(date) ? date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Date not provided';
       if (!groups[key]) groups[key] = { label: month, rows: [] };
-      groups[key].rows.push({ pay: pay, day: day });
+      const allocations = Array.isArray(pay.installment_allocation) && pay.installment_allocation.length
+        ? pay.installment_allocation
+        : [null];
+      allocations.forEach(function (allocation) {
+        groups[key].rows.push({ pay: pay, day: day, allocation: allocation });
+      });
     });
     const keys = Object.keys(groups).sort().reverse();
     if (!keys.length) return '<div class="muted">No payment history found.</div>';
     return '<style>.payment-month{border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff;overflow:hidden}.payment-month summary{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;padding:15px 18px;list-style:none}.payment-month summary::-webkit-details-marker{display:none}.payment-month summary:after{content:"＋";color:var(--brand,#28577c);font-weight:700}.payment-month[open] summary:after{content:"−"}.payment-month summary span{color:var(--muted);font-size:13px}.payment-month .tablebox{border:0;border-radius:0;margin:0}</style>' + keys.map(function (key, index) {
       const group = groups[key];
-      const total = group.rows.reduce(function (sum, item) { return sum + Number(item.pay.amount || 0); }, 0);
+      const total = group.rows.reduce(function (sum, item) {
+        return sum + Number(item.allocation ? item.allocation.amount_applied : item.pay.amount || 0);
+      }, 0);
       const items = group.rows.map(function (item) {
         const pay = item.pay;
+        const allocation = item.allocation;
         const status = String(pay.status || 'pending').toLowerCase();
-        const confirmed = status === 'paid' || status === 'confirmed';
-        const label = confirmed ? 'Confirmed' : (status === 'rejected' || status === 'failed' ? 'Failed' : 'Pending');
-        const badge = confirmed ? '' : (label === 'Failed' ? 'fail' : 'warn');
+        const statusLabels = { paid: 'Confirmed', confirmed: 'Confirmed', received: 'Received', pending: 'Pending', rejected: 'Rejected', failed: 'Failed' };
+        const label = statusLabels[status] || (status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Pending');
+        const badge = status === 'paid' || status === 'confirmed' ? '' : (status === 'rejected' || status === 'failed' ? 'fail' : 'warn');
         const methodKey = pay.payment_method || pay.channel || pay.method || '';
         const method = channelLabels[methodKey] || methodKey || '—';
-        const receipt = confirmed && pay.attachment?.available
+        const receipt = pay.attachment?.available
           ? '<button type="button" class="row-open" data-receipt="' + esc(pay.id) + '">View / download</button>'
           : '<span class="muted">—</span>';
         const dateText = item.day ? KV.formatDate(item.day) : '—';
-        return '<tr><td class="date-cell">' + esc(dateText) + '</td><td class="number-cell">TZS ' + esc(Number(pay.amount || 0).toLocaleString()) + '</td><td>' + esc(method) + '</td><td class="row-status"><span class="badge ' + badge + '">' + esc(label) + '</span></td><td class="actions">' + receipt + '</td></tr>';
+        const driverName = pay.driver?.name || pay.driver?.user?.name || pay.payer || pay.name || (isDriver ? (user.name || 'You') : '-');
+        const installmentText = allocation
+          ? 'Instalment #' + allocation.installment_number + (allocation.due_date ? ' · Due ' + KV.formatDate(String(allocation.due_date).slice(0, 10)) : '')
+          : '-';
+        const amount = allocation ? allocation.amount_applied : pay.amount;
+        return '<tr><td><strong>' + esc(driverName) + '</strong></td><td>' + esc(installmentText) + '</td><td class="date-cell">' + esc(dateText) + '</td><td class="number-cell">TZS ' + esc(Number(amount || 0).toLocaleString()) + '</td><td>' + esc(method) + '</td><td class="ref-cell">' + esc(pay.reference || '-') + '</td><td class="row-status"><span class="badge ' + badge + '">' + esc(label) + '</span></td><td class="actions">' + receipt + '</td></tr>';
       }).join('');
-      return '<details class="payment-month" ' + (index === 0 ? 'open' : '') + '><summary><strong>' + esc(group.label) + '</strong><span>' + group.rows.length + ' payment' + (group.rows.length === 1 ? '' : 's') + ' · TZS ' + esc(total.toLocaleString()) + '</span></summary><div class="tablebox aligned-table"><table><thead><tr><th>Payment date</th><th class="number-cell">Amount</th><th>Payment method</th><th>Status</th><th>Receipt</th></tr></thead><tbody>' + items + '</tbody></table></div></details>';
+      return '<details class="payment-month" ' + (index === 0 ? 'open' : '') + '><summary><strong>' + esc(group.label) + '</strong><span>' + group.rows.length + ' instalment payment' + (group.rows.length === 1 ? '' : 's') + ' · TZS ' + esc(total.toLocaleString()) + '</span></summary><div class="tablebox aligned-table"><table><thead><tr><th>Driver</th><th>Instalment</th><th>Payment date</th><th class="number-cell">Amount</th><th>Payment method</th><th>Reference</th><th>Status</th><th>Receipt</th></tr></thead><tbody>' + items + '</tbody></table></div></details>';
     }).join('');
   }
 
@@ -224,10 +250,11 @@ $(function () {
 
     currentPage = page || 1;
 
-    if (isDriver && showDriverHistory) {
+    if (showPaymentHistory) {
+      const historyUrl = apiBase + (isDriver ? '/driver/payments' : '/workspace/payments');
       $('#driverPaymentHistory').html('<p class="muted">Loading payment history…</p>');
       $.ajax({
-        url: apiBase + '/driver/payments',
+        url: historyUrl,
         method: 'GET',
         dataType: 'json',
         headers: authHeaders,
@@ -237,7 +264,7 @@ $(function () {
         const lastPage = Number(res?.meta?.last_page || 1);
         const requests = [];
         for (let p = 2; p <= lastPage; p++) {
-          requests.push($.ajax({ url: apiBase + '/driver/payments', method: 'GET', dataType: 'json', headers: authHeaders, data: { page: p, per_page: 100 } }));
+          requests.push($.ajax({ url: historyUrl, method: 'GET', dataType: 'json', headers: authHeaders, data: { page: p, per_page: 100 } }));
         }
         $.when.apply($, requests).done(function () {
           if (requests.length) {
@@ -247,16 +274,22 @@ $(function () {
         if (q) {
           const ql = q.toLowerCase();
           rows = rows.filter(function (r) {
-            return [r.id, r.reference, r.lease_number, r.payment_method, r.amount].join(' ').toLowerCase().indexOf(ql) !== -1;
+            return [r.id, r.reference, r.lease_number, r.driver?.name, r.driver?.user?.name, r.payer, r.payment_method, r.amount].join(' ').toLowerCase().indexOf(ql) !== -1;
           });
         }
-        if (st) rows = rows.filter(function (r) { return String(r.status || '').toLowerCase() === st; });
+        if (st) {
+          const historyStatus = st === 'awaiting_review' ? 'received' : st;
+          rows = rows.filter(function (r) { return String(r.status || '').toLowerCase() === historyStatus; });
+        }
         if (ch) rows = rows.filter(function (r) { return String(r.payment_method || '').toLowerCase() === ch; });
-        if (from) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) >= from; });
-        if (to) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) <= to; });
+        if (from) rows = rows.filter(function (r) { return String(r.received_date || r.settled_date || r.payment_date || r.reviewed_at || r.submitted_at || '').slice(0, 10) >= from; });
+        if (to) rows = rows.filter(function (r) { return String(r.received_date || r.settled_date || r.payment_date || r.reviewed_at || r.submitted_at || '').slice(0, 10) <= to; });
 
         rows.sort(function (a, b) { return String(b.received_date || b.settled_date || b.payment_date || b.reviewed_at || b.submitted_at || '').localeCompare(String(a.received_date || a.settled_date || a.payment_date || a.reviewed_at || a.submitted_at || '')); });
-        $('#payments-count').text(rows.length);
+        const historyRowCount = rows.reduce(function (count, payment) {
+          return count + (Array.isArray(payment.installment_allocation) && payment.installment_allocation.length ? payment.installment_allocation.length : 1);
+        }, 0);
+        $('#payments-count').text(historyRowCount);
         $('#driverPaymentHistory').html(paymentHistory(rows));
         }).fail(function (xhr) {
           $('#driverPaymentHistory').html('<p class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load payment history.')) + '</p>');

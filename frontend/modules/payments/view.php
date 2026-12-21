@@ -64,7 +64,17 @@ include '../../includes/workspace-start.php';
       <ol class="record-progress" id="recordProgress"></ol>
 
       <div id="decision-inline" hidden>
-        <div class="fields" style="margin-top:12px;">
+        <section class="record-section payment-allocation-preview" id="paymentAllocationPreview" hidden>
+          <h2>Installments this payment covers</h2>
+          <p class="muted" id="paymentAllocationSummary">The payment is applied to the oldest unpaid installment first. Future installments are not included.</p>
+          <div class="tablebox aligned-table">
+            <table>
+              <thead><tr><th>Installment</th><th>Due date</th><th class="number-cell">Remaining before payment</th><th class="number-cell">Applied from receipt</th><th>Status</th></tr></thead>
+              <tbody id="paymentAllocationBody"><tr><td colspan="5" class="muted">Select “Review installments” to see the allocation.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="fields" id="paymentReviewFields" style="margin-top:12px;">
           <label class="span">Review note (required when rejecting)
             <textarea id="reviewNote" rows="2" maxlength="2000" placeholder="Enter confirmation or rejection note..."></textarea>
           </label>
@@ -86,6 +96,7 @@ $(function () {
   const $msg = $('#transitionMessage');
   const user = KV.getUser() || {};
   const isDriver = (user.roleSlug || '') === 'driver';
+  let currentPayment = null;
   const channelLabels = {
     mpesa: 'M-Pesa',
     airtel_money: 'Airtel Money',
@@ -99,7 +110,148 @@ $(function () {
     return '<div class="' + (isLong ? 'long-fact' : '') + '"><dt>' + esc(label) + '</dt><dd>' + esc(val || '—') + '</dd></div>';
   }
 
+  function loadWorkspaceInstallments(leaseId, page, rows) {
+    return $.ajax({
+      url: apiBase + '/workspace/installments',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders,
+      data: { lease_id: leaseId, per_page: 100, page: page }
+    }).then(function (res) {
+      const pageRows = res?.data || [];
+      rows.push.apply(rows, pageRows);
+      const lastPage = Number(res?.meta?.last_page || 1);
+      return page < lastPage ? loadWorkspaceInstallments(leaseId, page + 1, rows) : rows;
+    });
+  }
+
+  function allocationRows(payment, installments) {
+    const savedAllocation = Array.isArray(payment.installment_allocation) ? payment.installment_allocation : [];
+    if (savedAllocation.length) {
+      return {
+        items: savedAllocation.map(function (record) {
+          const remainingCents = Math.round(Number(record.balance_before || 0) * 100);
+          const appliedCents = Math.round(Number(record.amount_applied || 0) * 100);
+          return {
+            installment: {
+              id: record.installment_id,
+              installment_number: record.installment_number,
+              due_date: record.due_date
+            },
+            remainingCents: remainingCents,
+            appliedCents: appliedCents,
+            balanceAfterCents: Math.round(Number(record.balance_after || 0) * 100),
+            isCleared: record.status === 'paid'
+          };
+        }),
+        unappliedCents: 0,
+        historical: true
+      };
+    }
+
+    const cutoffDate = String(payment.due_through || '').slice(0, 10);
+    let remainingPaymentCents = Math.round(Number(payment.amount || 0) * 100);
+    const dueRows = (installments || []).filter(function (installment) {
+      const dueDate = String(installment.due_date || '').slice(0, 10);
+      return installment.status !== 'paid'
+        && dueDate
+        && (!cutoffDate || dueDate <= cutoffDate)
+        && Math.round(Number(installment.amount || 0) * 100) > Math.round(Number(installment.paid_amount || 0) * 100);
+    }).sort(function (left, right) {
+      const dateOrder = String(left.due_date || '').localeCompare(String(right.due_date || ''));
+      return dateOrder || Number(left.installment_number || 0) - Number(right.installment_number || 0);
+    });
+
+    const allocations = [];
+    dueRows.forEach(function (installment) {
+      if (remainingPaymentCents <= 0) return;
+      const amountCents = Math.round(Number(installment.amount || 0) * 100);
+      const paidCents = Math.round(Number(installment.paid_amount || 0) * 100);
+      const remainingCents = Math.max(0, amountCents - paidCents);
+      const appliedCents = Math.min(remainingPaymentCents, remainingCents);
+      if (appliedCents <= 0) return;
+      allocations.push({
+        installment: installment,
+        remainingCents: remainingCents,
+        appliedCents: appliedCents,
+        balanceAfterCents: remainingCents - appliedCents,
+        isCleared: appliedCents === remainingCents
+      });
+      remainingPaymentCents -= appliedCents;
+    });
+
+    return { items: allocations, unappliedCents: remainingPaymentCents };
+  }
+
+  function renderAllocationPreview(payment, installments) {
+    const allocation = allocationRows(payment, installments);
+    const items = allocation.items;
+    if (!items.length) {
+      $('#paymentAllocationBody').html('<tr><td colspan="5" class="muted">No unpaid installments through the payment due date were found.</td></tr>');
+      $('#paymentAllocationSummary').text('No eligible overdue or due installments were found for this receipt.');
+      return;
+    }
+
+    $('#paymentAllocationBody').html(items.map(function (item) {
+      const installment = item.installment;
+      const statusLabel = item.isCleared ? 'Cleared' : 'Partially covered';
+      const statusClass = item.isCleared ? '' : 'warn';
+      return '<tr>'
+        + '<td>Instalment #' + esc(String(installment.installment_number || installment.sequence || installment.id)) + '</td>'
+        + '<td class="date-cell">' + esc(installment.due_date ? KV.formatDate(String(installment.due_date).slice(0, 10)) : '—') + '</td>'
+        + '<td class="number-cell">TZS ' + esc((item.remainingCents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '</td>'
+        + '<td class="number-cell">TZS ' + esc((item.appliedCents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '</td>'
+        + '<td><span class="badge ' + statusClass + '">' + statusLabel + '</span></td>'
+        + '</tr>';
+    }).join(''));
+
+    const clearedCount = items.filter(function (item) { return item.isCleared; }).length;
+    const summary = 'This receipt applies to ' + items.length + ' instalment' + (items.length === 1 ? '' : 's')
+      + ' in due-date order. ' + clearedCount + ' will be fully cleared.';
+    $('#paymentAllocationSummary').text(allocation.historical
+      ? 'Saved payment history: this receipt applied to ' + items.length + ' instalment' + (items.length === 1 ? '' : 's') + '. The balances shown are from the time the payment was confirmed.'
+      : allocation.unappliedCents > 0
+      ? summary + ' TZS ' + (allocation.unappliedCents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' could not be matched to the eligible balance.'
+      : summary + ' Future installments are not included.');
+  }
+
+  function showAllocationPreview(payment) {
+    const paidHistory = String(payment.status || '').toLowerCase() === 'paid';
+    const savedAllocation = Array.isArray(payment.installment_allocation) ? payment.installment_allocation : [];
+    const buttonLabel = paidHistory ? 'View installment history' : 'Review installments';
+    const $button = $('[data-allocation-preview]').prop('disabled', true).text(paidHistory ? 'Loading history...' : 'Loading installments...');
+    $('#paymentAllocationPreview').removeAttr('hidden');
+    $('#paymentAllocationSummary').text(paidHistory ? 'Loading saved payment history...' : 'Loading installment allocation...');
+    $('#paymentAllocationBody').html('<tr><td colspan="5" class="muted">Loading...</td></tr>');
+
+    if (paidHistory && !savedAllocation.length) {
+      $('#paymentAllocationBody').html('<tr><td colspan="5" class="muted">Historical installment details were not saved for this older payment.</td></tr>');
+      $('#paymentAllocationSummary').text('This payment was confirmed before installment history was recorded.');
+      $button.prop('disabled', false).text(buttonLabel);
+      return;
+    }
+
+    if (paidHistory) {
+      renderAllocationPreview(payment, []);
+      $button.prop('disabled', false).text(buttonLabel);
+      return;
+    }
+
+    const request = isDriver
+      ? $.ajax({ url: apiBase + '/driver/installments', method: 'GET', dataType: 'json', headers: authHeaders }).then(function (res) { return res?.data || []; })
+      : loadWorkspaceInstallments(payment.lease_id, 1, []);
+    request.done(function (installments) {
+      renderAllocationPreview(payment, installments);
+    }).fail(function (xhr) {
+      $('#paymentAllocationBody').html('<tr><td colspan="5" class="muted">' + esc(KV.errorMessage(xhr, 'Could not load installment allocation.')) + '</td></tr>');
+      $('#paymentAllocationSummary').text('The installment allocation could not be loaded.');
+    }).always(function () {
+      $button.prop('disabled', false).text(buttonLabel);
+    });
+  }
+
   function renderRecord(p) {
+    currentPayment = p;
     const st = String(p.status || 'received').toLowerCase();
     const badgeCls = (st === 'received' || st === 'pending') ? 'warn' : (st === 'rejected' ? 'fail' : '');
     const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
@@ -198,13 +350,23 @@ $(function () {
 
     let btns = '';
     const readyForAgencyReview = p.payment_method !== 'pesapal' || Boolean(p.driver_submitted_at);
-    if (!isDriver && ['pending', 'received'].includes(st) && readyForAgencyReview) {
-      btns = '<button type="button" class="light-action decision-primary" data-action="approve">Confirm payment</button>'
+    const canPreviewAllocation = ['pending', 'received', 'paid'].includes(st) && Boolean(p.lease_id && p.installment_id);
+    const canReviewPayment = ['pending', 'received'].includes(st);
+    if (canPreviewAllocation) {
+      const allocationAction = st === 'paid' ? 'View installment history' : 'Review installments';
+      btns = '<button type="button" class="light-action" data-allocation-preview>' + allocationAction + '</button>';
+    }
+    if (!isDriver && canReviewPayment && canPreviewAllocation && readyForAgencyReview) {
+      btns += '<button type="button" class="light-action decision-primary" data-action="approve">Confirm payment</button>'
            + '<button type="button" class="light-action" data-action="reject">Reject</button>';
+      $('#decision-inline').removeAttr('hidden');
+    } else if (canPreviewAllocation) {
       $('#decision-inline').removeAttr('hidden');
     } else {
       $('#decision-inline').attr('hidden', true);
     }
+    $('#paymentReviewFields').prop('hidden', !canReviewPayment || isDriver);
+    $('#transitionMessage').prop('hidden', !canReviewPayment || isDriver);
     $('#decisionActions').html(btns);
   }
 
@@ -249,6 +411,10 @@ $(function () {
     $(this).addClass('current');
     $('[data-tab-panel]').attr('hidden', true);
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
+  });
+
+  $(document).on('click', '[data-allocation-preview]', function () {
+    if (currentPayment) showAllocationPreview(currentPayment);
   });
 
   $(document).on('click', '[data-action]', function () {
