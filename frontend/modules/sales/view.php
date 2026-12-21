@@ -7,8 +7,10 @@ $crumb        = 'Commercial';
 $title        = 'Sales order details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . ($salesOrderId > 0 ? '<a class="light-action" href="../invoices/new.php?sales_order_id=' . (int) $salesOrderId . '">＋ Create invoice</a>' : '')
-    . ($salesOrderId > 0 ? '<a class="primary" href="new.php?id=' . (int) $salesOrderId . '">Edit</a>' : '');
+    . ($salesOrderId > 0 ? '<a class="light-action" id="createInvoiceBtn" href="../invoices/new.php?sales_order_id=' . (int) $salesOrderId . '">＋ Create invoice</a>' : '')
+    . ($salesOrderId > 0 ? '<button type="button" class="light-action" id="completeOrderBtn" hidden>✓ Mark completed</button>' : '')
+    . ($salesOrderId > 0 ? '<button type="button" class="light-action" id="cancelOrderBtn" hidden>✕ Cancel order</button>' : '')
+    . ($salesOrderId > 0 ? '<a class="primary" id="editOrderBtn" href="new.php?id=' . (int) $salesOrderId . '">Edit</a>' : '');
 
 include '../../includes/workspace-start.php';
 ?>
@@ -115,8 +117,12 @@ $(function () {
   }
 
   function renderRecord(o) {
-    const status = o.status || 'completed';
-    const badgeCls = (status === 'draft' || status === 'pending') ? 'warn' : (status === 'cancelled' ? 'fail' : '');
+    const status = o.status || 'confirmed';
+    const badgeCls = (status === 'confirmed' || status === 'draft' || status === 'pending') ? 'warn' : (status === 'cancelled' ? 'fail' : '');
+
+    $('#completeOrderBtn, #cancelOrderBtn').prop('hidden', status !== 'confirmed');
+    $('#createInvoiceBtn').prop('hidden', status === 'cancelled');
+    $('#editOrderBtn').prop('hidden', status === 'cancelled');
 
     $('.ops-heading h1').text(o.name || o.order_number || ('Sales Order #' + o.id));
     document.title = (o.name || o.order_number) + ' · KasiEV';
@@ -203,8 +209,8 @@ $(function () {
       $('#attachmentList').html('<p class="muted">No attachments</p>');
     }
 
-    const flow = ['draft', 'confirmed', 'completed'];
-    const labels = { draft: 'Draft', confirmed: 'Confirmed', completed: 'Completed' };
+    const flow = status === 'cancelled' ? ['confirmed', 'cancelled'] : ['confirmed', 'completed'];
+    const labels = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
     const idx = flow.indexOf(status);
     $('#recordProgress').html(flow.map(function (s, i) {
       const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
@@ -220,7 +226,7 @@ $(function () {
     $('[data-tab-panel="' + tab + '"]').removeAttr('hidden');
   });
 
-  if (salesOrderId) {
+  function loadSalesOrder() {
     $.ajax({
       url: apiBase + '/admin/vehicle-sales-orders/' + salesOrderId,
       method: 'GET',
@@ -232,6 +238,41 @@ $(function () {
       $('#recordStatusBadge').text('Error');
       KV.notify(KV.errorMessage(xhr, 'Failed to load sales order.'), 'warning');
     });
+  }
+
+  $('#completeOrderBtn').on('click', function () {
+    $.ajax({
+      url: apiBase + '/admin/vehicle-sales-orders/' + salesOrderId + '/complete',
+      method: 'POST',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      KV.notify(res?.message || 'Sales order marked as completed.', 'success');
+      if (res && res.data) renderRecord(res.data); else loadSalesOrder();
+    }).fail(function (xhr) {
+      KV.notify(KV.errorMessage(xhr, 'Could not complete sales order.'), 'warning');
+    });
+  });
+
+  $('#cancelOrderBtn').on('click', function () {
+    const reason = prompt('Reason for cancelling this sales order (optional):') || '';
+    $.ajax({
+      url: apiBase + '/admin/vehicle-sales-orders/' + salesOrderId + '/cancel',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ note: reason })
+    }).done(function (res) {
+      KV.notify(res?.message || 'Sales order cancelled.', 'success');
+      if (res && res.data) renderRecord(res.data); else loadSalesOrder();
+    }).fail(function (xhr) {
+      KV.notify(KV.errorMessage(xhr, 'Could not cancel sales order.'), 'warning');
+    });
+  });
+
+  if (salesOrderId) {
+    loadSalesOrder();
   }
 });
 </script>

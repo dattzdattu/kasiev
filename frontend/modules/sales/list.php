@@ -31,7 +31,6 @@ include '../../includes/workspace-start.php';
         <label>Status
           <select id="filterStatus">
             <option value="">All statuses</option>
-            <option value="draft" <?= $initialStatus === 'draft' ? 'selected' : '' ?>>Draft</option>
             <option value="confirmed" <?= $initialStatus === 'confirmed' ? 'selected' : '' ?>>Confirmed</option>
             <option value="completed" <?= $initialStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
             <option value="cancelled" <?= $initialStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
@@ -95,7 +94,7 @@ $(function () {
   let currentPage = 1;
 
   function badgeClassFor(status) {
-    if (status === 'draft' || status === 'pending') return 'warn';
+    if (status === 'confirmed' || status === 'pending' || status === 'draft') return 'warn';
     if (status === 'cancelled') return 'fail';
     return '';
   }
