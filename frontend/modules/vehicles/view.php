@@ -110,6 +110,7 @@ $(function () {
       fact('Name', v.name),
       fact('Manufacturer', v.manufacturer),
       fact('Vehicle model', v.model),
+      fact('Vehicle category', v.category),
       fact('Model year', v.year != null ? String(v.year) : ''),
       fact('Chassis / VIN', v.vin),
       fact('Registration plate', v.registration_number),

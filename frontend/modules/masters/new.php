@@ -8,6 +8,7 @@ $masterTypes = [
     'support-categories'    => 'Support categories',
     'vehicle-manufacturers' => 'Vehicle manufacturers',
     'vehicle-models'        => 'Vehicle models',
+    'vehicle-categories'    => 'Vehicle categories',
 ];
 $rawType      = str_replace('_', '-', $_GET['type'] ?? 'regions');
 $selectedType = array_key_exists($rawType, $masterTypes) ? $rawType : 'regions';
@@ -124,6 +125,11 @@ $(function () {
       label: 'Model name *',
       placeholder: 'e.g. MM City E2',
       guidance: 'Select an active vehicle manufacturer and enter the vehicle model name.'
+    },
+    'vehicle-categories': {
+      label: 'Category name *',
+      placeholder: 'e.g. 3-Wheeler Cargo',
+      guidance: 'Configure vehicle categories (e.g. 2-Wheeler, 3-Wheeler, Cargo). Active categories appear in vehicle forms and filters.'
     }
   };
 

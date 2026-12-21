@@ -47,7 +47,11 @@ include '../../includes/workspace-start.php';
             <tr>
               <th>Vehicle</th>
               <th>Model</th>
-              <th class="number-cell">Quantity</th>
+              <th>Category</th>
+              <th>Chassis / VIN</th>
+              <th>Plate No</th>
+              <th>Color</th>
+              <th>Battery serial</th>
               <th class="number-cell">Unit price (TZS)</th>
               <th class="number-cell">Amount (TZS)</th>
             </tr>
@@ -133,15 +137,20 @@ $(function () {
     $('#itemsBody').html(items.length
       ? items.map(function (it) {
           const lineTotal = (Number(it.quantity) || 0) * (Number(it.unit_price) || 0);
+          const cleanName = String(it.name || it.model || '').split(' · ')[0];
           return '<tr>'
-            + '<td><strong>' + esc(it.name || it.model) + '</strong></td>'
+            + '<td><strong>' + esc(cleanName) + '</strong></td>'
             + '<td>' + esc(it.model || '—') + '</td>'
-            + '<td class="number-cell">' + esc(String(it.quantity)) + '</td>'
+            + '<td>' + esc(it.category || '—') + '</td>'
+            + '<td class="ref-cell">' + esc(it.vin || '—') + '</td>'
+            + '<td class="ref-cell">' + esc(it.registration_number || '—') + '</td>'
+            + '<td>' + esc(it.color || '—') + '</td>'
+            + '<td class="ref-cell">' + esc(it.battery_serial || '—') + '</td>'
             + '<td class="number-cell">' + esc(fmtTzs(it.unit_price)) + '</td>'
             + '<td class="number-cell"><strong>' + esc(fmtTzs(lineTotal)) + '</strong></td>'
             + '</tr>';
         }).join('')
-      : '<tr><td colspan="5" class="muted">No items</td></tr>');
+      : '<tr><td colspan="9" class="muted">No items</td></tr>');
 
     const subtotal = Number(inv.subtotal || 0);
     const discount = Number(inv.discount_amount || 0);

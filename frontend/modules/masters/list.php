@@ -12,6 +12,7 @@ $masterTypes = [
     'support-categories'    => 'Support categories',
     'vehicle-manufacturers' => 'Vehicle manufacturers',
     'vehicle-models'        => 'Vehicle models',
+    'vehicle-categories'    => 'Vehicle categories',
 ];
 
 $rawType      = str_replace('_', '-', $_GET['type'] ?? 'regions');

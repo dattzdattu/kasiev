@@ -99,16 +99,27 @@ include '../../includes/workspace-start.php';
         <button type="button" class="light-action" id="addVehicleLineBtn">＋ Add vehicle</button>
       </div>
 
-      <div class="tablebox aligned-table">
+<style>
+  .lines-scroll { overflow-x: auto; }
+  .lines-scroll .quote-lines-table { min-width: 1320px; }
+  .lines-scroll .quote-lines-table th,
+  .lines-scroll .quote-lines-table td { white-space: nowrap; }
+  .lines-scroll .quote-lines-table input { min-width: 0; width: 100%; }
+</style>
+      <div class="tablebox aligned-table lines-scroll">
         <table class="quote-lines-table" id="invoiceLinesTable">
           <thead>
             <tr>
-              <th>Vehicle name *</th>
-              <th style="width:150px;">Model *</th>
-              <th style="width:95px;">Quantity *</th>
-              <th style="width:165px;">Unit price (TZS) *</th>
-              <th class="number-cell" style="width:150px;">Amount (TZS)</th>
-              <th style="width:54px;"></th>
+              <th style="width:180px;min-width:180px;">Vehicle name *</th>
+              <th style="width:140px;min-width:140px;">Model *</th>
+              <th style="width:135px;min-width:135px;">Category</th>
+              <th style="width:185px;min-width:185px;">Chassis / VIN</th>
+              <th style="width:115px;min-width:115px;">Plate No</th>
+              <th style="width:100px;min-width:100px;">Color</th>
+              <th style="width:175px;min-width:175px;">Battery serial</th>
+              <th style="width:140px;min-width:140px;">Unit price (TZS) *</th>
+              <th class="number-cell" style="width:130px;min-width:130px;">Amount (TZS)</th>
+              <th style="width:48px;min-width:48px;"></th>
             </tr>
           </thead>
           <tbody id="invoiceLinesBody"></tbody>
@@ -236,9 +247,8 @@ $(function () {
   function recalcTotals() {
     let subtotal = 0;
     $('#invoiceLinesBody .quote-line-row').each(function () {
-      const qty = Math.max(0, Number($(this).find('.line-qty').val()) || 0);
       const price = Math.max(0, Number($(this).find('.line-price').val()) || 0);
-      const lineTotal = qty * price;
+      const lineTotal = price;
       subtotal += lineTotal;
       $(this).find('.line-amount').text(fmtTzs(lineTotal));
     });
@@ -259,10 +269,16 @@ $(function () {
     let html = '<option value="">Select vehicle</option>';
     vehicleCatalog.forEach(function (v) {
       const label = v.name + (v.registration_number ? ' · ' + v.registration_number : '');
-      seen.add(label);
-      const sel = selectedName === label ? ' selected' : '';
-      html += '<option value="' + esc(label) + '"'
+      const val = v.name || label;
+      seen.add(val);
+      const sel = (selectedName === val || selectedName === label) ? ' selected' : '';
+      html += '<option value="' + esc(val) + '"'
         + ' data-model="' + esc(v.model || '') + '"'
+        + ' data-category="' + esc(v.category || '') + '"'
+        + ' data-vin="' + esc(v.vin || '') + '"'
+        + ' data-plate="' + esc(v.registration_number || '') + '"'
+        + ' data-color="' + esc(v.color || '') + '"'
+        + ' data-battery="' + esc(v.battery_serial || '') + '"'
         + ' data-price="' + esc(v.amount != null ? v.amount : 0) + '"'
         + sel + '>' + esc(label) + '</option>';
     });
@@ -272,12 +288,24 @@ $(function () {
     return html;
   }
 
+  function findCatalogVehicle(it) {
+    const cleanName = String(it.name || '').split(' · ')[0].trim();
+    return vehicleCatalog.find(function (v) {
+      return (cleanName && v.name === cleanName) || (it.model && v.model === it.model);
+    }) || {};
+  }
+
   function addLineRow(preset) {
     const p = preset || {};
+    const cleanName = String(p.name || '').split(' · ')[0].trim();
     const rowHtml = '<tr class="quote-line-row">'
-      + '<td><select class="line-vehicle" required>' + buildVehicleOptions(p.name || '') + '</select></td>'
-      + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Auto-filled model"></td>'
-      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="' + esc(p.quantity != null ? p.quantity : 1) + '"></td>'
+      + '<td><select class="line-vehicle" required>' + buildVehicleOptions(cleanName) + '</select></td>'
+      + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Model"></td>'
+      + '<td><input type="text" class="line-category" maxlength="120" readonly value="' + esc(p.category || '') + '" placeholder="Category"></td>'
+      + '<td><input type="text" class="line-vin" maxlength="80" readonly value="' + esc(p.vin || '') + '" placeholder="Chassis / VIN"></td>'
+      + '<td><input type="text" class="line-plate" maxlength="40" readonly value="' + esc(p.registration_number || '') + '" placeholder="Plate No"></td>'
+      + '<td><input type="text" class="line-color" maxlength="50" readonly value="' + esc(p.color || '') + '" placeholder="Color"></td>'
+      + '<td><input type="text" class="line-battery" maxlength="150" readonly value="' + esc(p.battery_serial || '') + '" placeholder="Battery serial"></td>'
       + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
       + '<td class="number-cell line-amount">TZS 0</td>'
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
@@ -302,9 +330,15 @@ $(function () {
     const items = o.items || [];
     if (items.length) {
       items.forEach(function (it) {
+        const fallback = findCatalogVehicle(it);
         addLineRow({
-          name: it.name || it.model,
+          name: String(it.name || it.model || '').split(' · ')[0].trim(),
           model: it.model || '',
+          category: it.category || fallback.category || '',
+          vin: it.vin || fallback.vin || '',
+          registration_number: it.registration_number || fallback.registration_number || '',
+          color: it.color || fallback.color || '',
+          battery_serial: it.battery_serial || fallback.battery_serial || '',
           quantity: it.quantity || 1,
           unit_price: it.unit_price || 0
         });
@@ -325,9 +359,13 @@ $(function () {
   $(document).on('change', '.line-vehicle', function () {
     const $opt = $(this).find('option:selected');
     const $row = $(this).closest('.quote-line-row');
-    const model = $opt.attr('data-model') || '';
+    $row.find('.line-model').val($opt.attr('data-model') || '');
+    $row.find('.line-category').val($opt.attr('data-category') || '');
+    $row.find('.line-vin').val($opt.attr('data-vin') || '');
+    $row.find('.line-plate').val($opt.attr('data-plate') || '');
+    $row.find('.line-color').val($opt.attr('data-color') || '');
+    $row.find('.line-battery').val($opt.attr('data-battery') || '');
     const price = $opt.attr('data-price');
-    $row.find('.line-model').val(model);
     if (price !== undefined && price !== '') {
       $row.find('.line-price').val(price);
     }
@@ -411,7 +449,20 @@ $(function () {
     $('#invoiceLinesBody').empty();
     const items = inv.items || [];
     if (items.length) {
-      items.forEach(function (it) { addLineRow(it); });
+      items.forEach(function (it) {
+        const fallback = findCatalogVehicle(it);
+        addLineRow({
+          name: it.name || it.model,
+          model: it.model || '',
+          category: it.category || fallback.category || '',
+          vin: it.vin || fallback.vin || '',
+          registration_number: it.registration_number || fallback.registration_number || '',
+          color: it.color || fallback.color || '',
+          battery_serial: it.battery_serial || fallback.battery_serial || '',
+          quantity: it.quantity || 1,
+          unit_price: it.unit_price || 0
+        });
+      });
     } else {
       addLineRow();
     }
@@ -443,7 +494,12 @@ $(function () {
       items.push({
         name: $(this).find('.line-vehicle').val() || '',
         model: $(this).find('.line-model').val().trim(),
-        quantity: Number($(this).find('.line-qty').val()) || 0,
+        category: $(this).find('.line-category').val().trim(),
+        vin: $(this).find('.line-vin').val().trim(),
+        registration_number: $(this).find('.line-plate').val().trim(),
+        color: $(this).find('.line-color').val().trim(),
+        battery_serial: $(this).find('.line-battery').val().trim(),
+        quantity: 1,
         unit_price: Number($(this).find('.line-price').val()) || 0
       });
     });
@@ -475,11 +531,11 @@ $(function () {
       $('#invoiceLinesBody .quote-line-row').each(function (i) {
         const $veh = $(this).find('.line-vehicle');
         const $mod = $(this).find('.line-model');
-        const $qty = $(this).find('.line-qty');
+        const $vin = $(this).find('.line-vin');
         const $prc = $(this).find('.line-price');
         if (!$veh.val()) errors.push({ field: $veh[0], msg: 'Select a vehicle on line ' + (i + 1) + '.' });
         if (!$mod.val().trim()) errors.push({ field: $mod[0], msg: 'Vehicle model is required on line ' + (i + 1) + '.' });
-        if ((Number($qty.val()) || 0) < 1) errors.push({ field: $qty[0], msg: 'Quantity must be at least 1 on line ' + (i + 1) + '.' });
+        if (!$vin.val().trim()) errors.push({ field: $vin[0], msg: 'Chassis / VIN is required on line ' + (i + 1) + '.' });
         if ((Number($prc.val()) || 0) <= 0) errors.push({ field: $prc[0], msg: 'Unit price must be positive on line ' + (i + 1) + '.' });
       });
     }
@@ -564,6 +620,11 @@ $(function () {
     items.forEach(function (it, i) {
       fd.append('items[' + i + '][name]', it.name);
       fd.append('items[' + i + '][model]', it.model);
+      if (it.category) fd.append('items[' + i + '][category]', it.category);
+      if (it.vin) fd.append('items[' + i + '][vin]', it.vin);
+      if (it.registration_number) fd.append('items[' + i + '][registration_number]', it.registration_number);
+      if (it.color) fd.append('items[' + i + '][color]', it.color);
+      if (it.battery_serial) fd.append('items[' + i + '][battery_serial]', it.battery_serial);
       fd.append('items[' + i + '][quantity]', String(it.quantity));
       fd.append('items[' + i + '][unit_price]', String(it.unit_price));
     });
