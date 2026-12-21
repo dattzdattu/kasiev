@@ -2848,54 +2848,23 @@ select.select2-hidden-accessible,
   font-size: 10px;
 }
 
-.ops-dashboard.agency-dashboard .agent-queue-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.ops-dashboard.agency-dashboard .agent-queue-activity-item {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
 }
 
-.ops-dashboard.agency-dashboard .agent-queue-item {
-  display: flex;
-  flex: 0 1 240px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-  padding: 7px 10px;
-  border: 1px solid #e0e7ef;
-  border-radius: 7px;
-  background: #fff;
-  color: #42566f;
-  font-size: 11px;
-  line-height: 1.35;
-  text-decoration: none;
-  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
-}
-
-.ops-dashboard.agency-dashboard .agent-queue-item:hover {
-  border-color: #cbd8e5;
-  background: #f2f6fa;
-  color: #12243a;
-  box-shadow: 0 2px 6px #1729420b;
-}
-
-.ops-dashboard.agency-dashboard .agent-queue-item strong {
+.ops-dashboard.agency-dashboard .agent-queue-count {
   display: grid;
-  flex: 0 0 25px;
-  width: 25px;
+  min-width: 25px;
   height: 25px;
+  padding: 0 6px;
   place-items: center;
-  border: 1px solid #d6e2ed;
+  border: 1px solid #e1e8f0;
   border-radius: 6px;
-  background: #edf3f8;
-  color: #214d73;
+  background: #f8fafc;
+  color: #40566f;
   font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.ops-dashboard.agency-dashboard .agent-queue-empty {
-  color: #68798d;
-  font-size: 10px;
 }
 
 .ops-dashboard.agency-dashboard .ops-overview > .panel {
@@ -2930,12 +2899,16 @@ select.select2-hidden-accessible,
 }
 
 .ops-dashboard.agency-dashboard .agent-mini-table-wrap {
+  display: block;
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
 }
 
 .ops-dashboard.agency-dashboard .agent-mini-table {
-  width: 100%;
+  display: table;
+  width: 100% !important;
+  max-width: 100%;
   min-width: 0;
   border-collapse: collapse;
   table-layout: fixed;
@@ -3027,6 +3000,22 @@ select.select2-hidden-accessible,
   border-color: #f0d6ce;
   background: #fff6f2;
   color: #9b4938;
+}
+
+.ops-dashboard.agency-dashboard .agent-due-badge.is-pending {
+  border-color: #eadfbe;
+  background: #fffaf0;
+  color: #80631d;
+}
+
+.ops-dashboard.agency-dashboard .agent-due-badge.is-paid {
+  border-color: #d5e7df;
+  background: #f3f9f6;
+  color: #2b615a;
+}
+
+.ops-dashboard.agency-dashboard .agent-payment-action {
+  white-space: nowrap;
 }
 
 .ops-dashboard.agency-dashboard .agent-panel-metrics {

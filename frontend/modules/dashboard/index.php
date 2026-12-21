@@ -79,7 +79,7 @@ include '../../includes/workspace-start.php';
 <div class="ops-overview">
   <section class="panel agent-queue-strip" id="agentAdminQueueStrip">
     <div class="ops-card-head"><h2>Needs attention</h2><span>Agency work queue</span></div>
-    <div class="agent-queue-items" id="agentAdminQueueItems"><span class="agent-queue-empty">Loading work queue...</span></div>
+    <div class="agent-activity-list" id="agentAdminQueueItems"><p class="muted">Loading work queue...</p></div>
   </section>
 
   <section class="panel trend-panel">
@@ -126,7 +126,7 @@ include '../../includes/workspace-start.php';
   <section class="panel agent-summary-panel" id="awaitingReviewPanel">
     <div class="ops-card-head"><h2>Needs agent confirmation</h2><a class="inline" href="../payments/list.php?status=awaiting_review">View all</a></div>
     <div class="agent-panel-metrics"><strong id="awaitingReviewCount">0</strong><span>payments</span><strong id="awaitingReviewAmount">TZS 0</strong></div>
-    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th>Due</th><th class="number-cell">Amount</th><th>Action</th></tr></thead><tbody id="awaitingReviewBody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody></table></div>
+    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th>Due</th><th class="number-cell">Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="awaitingReviewBody"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table></div>
   </section>
 
   <section class="panel agent-summary-panel" id="dueSoonPanel">
@@ -137,13 +137,13 @@ include '../../includes/workspace-start.php';
   <section class="panel agent-summary-panel" id="confirmedTodayPanel">
     <div class="ops-card-head"><h2>Confirmed by agent today</h2><a class="inline" href="../payments/list.php?status=paid">View all</a></div>
     <div class="agent-panel-metrics"><strong id="confirmedTodayCount">0</strong><span>payments</span><strong id="confirmedTodayAmount">TZS 0</strong></div>
-    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th class="number-cell">Amount</th><th>Date</th></tr></thead><tbody id="confirmedTodayBody"><tr><td colspan="3" class="muted">Loading...</td></tr></tbody></table></div>
+    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th class="number-cell">Amount</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="confirmedTodayBody"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table></div>
   </section>
 
   <section class="panel agent-summary-panel" id="pendingPaymentsPanel">
-    <div class="ops-card-head"><h2>Payment pending</h2><a class="inline" href="../payments/list.php?status=pending">View all</a></div>
-    <div class="agent-panel-metrics"><strong id="pendingPaymentCount">0</strong><span>payments</span><strong id="pendingPaymentAmount">TZS 0</strong></div>
-    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th class="number-cell">Amount</th><th>Submitted</th></tr></thead><tbody id="pendingPaymentsBody"><tr><td colspan="3" class="muted">Loading...</td></tr></tbody></table></div>
+    <div class="ops-card-head"><h2>Overdue + due today</h2><a class="inline" href="../installments/list.php">View all</a></div>
+    <div class="agent-panel-metrics"><strong id="pendingPaymentCount">0</strong><span id="pendingPaymentLabel">installments</span><strong id="pendingPaymentAmount">TZS 0</strong></div>
+    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th class="number-cell">Amount</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody id="pendingPaymentsBody"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table></div>
   </section>
 </div>
 
@@ -297,17 +297,20 @@ $(function () {
     const applications = (workspace && workspace.applications_awaiting_review) || {};
     const drivers = (workspace && workspace.drivers) || {};
     const queueItems = [
-      { label: 'Payments awaiting review', count: queue.payments_awaiting_review || 0, href: '../payments/list.php?status=awaiting_review' },
-      { label: 'Overdue installments', count: queue.overdue_installments || 0, href: '../installments/list.php?status=overdue' },
-      { label: 'Unassigned arrears', count: queue.unassigned_arrears || 0, href: '../arrears/list.php?status=open&assignment=unassigned' },
-      { label: 'Collector follow-ups due', count: queue.collector_follow_ups_due || 0, href: '../arrears/list.php?status=assigned&follow_up=due' },
-      { label: 'Open support items', count: queue.open_support_items || 0, href: '../support/list.php?status=open' },
-      { label: 'Driver applications', count: applications.drivers || 0, href: '../drivers/list.php?status=review' },
-      { label: 'Awaiting verification', count: drivers.awaiting_verification || 0, href: '../drivers/list.php?verification=pending' }
+      { label: 'Payments awaiting review', detail: 'Driver submissions need confirmation', icon: '✓', count: queue.payments_awaiting_review || 0, href: '../payments/list.php?status=awaiting_review' },
+      { label: 'Overdue installments', detail: 'Installments past their due date', icon: '!', count: queue.overdue_installments || 0, href: '../installments/list.php?status=overdue' },
+      { label: 'Unassigned arrears', detail: 'Cases need a collector', icon: '↗', count: queue.unassigned_arrears || 0, href: '../arrears/list.php?status=open&assignment=unassigned' },
+      { label: 'Collector follow-ups due', detail: 'Follow-ups due today or earlier', icon: '↗', count: queue.collector_follow_ups_due || 0, href: '../arrears/list.php?status=assigned&follow_up=due' },
+      { label: 'Open support items', detail: 'Tickets still need attention', icon: '◌', count: queue.open_support_items || 0, href: '../support/list.php?status=open' },
+      { label: 'Driver applications', detail: 'Applications awaiting review', icon: '+', count: applications.drivers || 0, href: '../drivers/list.php?status=review' },
+      { label: 'Awaiting verification', detail: 'Driver records need verification', icon: '✓', count: drivers.awaiting_verification || 0, href: '../drivers/list.php?verification=pending' }
     ].filter(function (item) { return Number(item.count) > 0; });
     $('#agentAdminQueueItems').html(queueItems.length ? queueItems.map(function (item) {
-      return '<a class="agent-queue-item" href="' + item.href + '"><span>' + esc(item.label) + '</span><strong>' + esc(String(item.count)) + '</strong></a>';
-    }).join('') : '<span class="agent-queue-empty">No outstanding agency tasks.</span>');
+      return '<a class="agent-activity-item agent-queue-activity-item" href="' + item.href + '">'
+        + '<span class="agent-activity-mark" aria-hidden="true">' + esc(item.icon) + '</span>'
+        + '<span class="agent-activity-copy"><strong>' + esc(item.label) + '</strong><small>' + esc(item.detail) + '</small></span>'
+        + '<span class="agent-queue-count">' + esc(String(item.count)) + '</span></a>';
+    }).join('') : '<p class="muted">No outstanding agency tasks.</p>');
 
     const overdueDrivers = panels.overdue_drivers || [];
     $('#overdueDriversBody').html(overdueDrivers.length ? overdueDrivers.map(function (row) {
@@ -332,14 +335,18 @@ $(function () {
           ? '<span class="agent-due-badge is-overdue">Overdue</span>'
           : '<span class="agent-due-badge">Due today</span>';
         const action = showReview
-          ? '<button type="button" class="agent-review-link" data-confirm-payment="' + encodeURIComponent(row.id) + '">Approve</button>'
+          ? '<button type="button" class="agent-review-link" data-confirm-payment="' + encodeURIComponent(row.id) + '">Approve</button><a class="agent-review-details" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Details</a>'
           : '<a class="agent-table-link" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Open</a>';
+        const statusLabel = showReview ? 'Awaiting review' : (target === '#confirmedTodayBody' ? 'Paid' : 'Pending');
+        const statusClass = showReview || target === '#pendingPaymentsBody' ? 'is-pending' : 'is-paid';
         return '<tr><td><a class="agent-table-link" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">' + esc(row.driver_name || 'Driver') + '</a></td>'
           + (showReview ? '<td class="date-cell">' + esc(dueDate) + ' ' + dueStatus + '</td>' : '')
           + '<td class="number-cell">' + esc(fmtTzs(row.amount)) + '</td>'
-          + '<td>' + action + (showReview ? '<a class="agent-review-details" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Details</a>' : esc(date)) + '</td>'
+          + (showReview ? '' : '<td class="date-cell">' + esc(date) + '</td>')
+          + '<td><span class="agent-due-badge ' + statusClass + '">' + esc(statusLabel) + '</span></td>'
+          + '<td class="agent-payment-action">' + action + '</td>'
           + '</tr>';
-      }).join('') : '<tr><td colspan="4" class="muted">' + esc(emptyMessage) + '</td></tr>');
+      }).join('') : '<tr><td colspan="5" class="muted">' + esc(emptyMessage) + '</td></tr>');
     }
 
     const awaitingReview = panels.awaiting_review || {};
@@ -362,7 +369,17 @@ $(function () {
     const pendingPayments = panels.pending_payments || {};
     $('#pendingPaymentCount').text(Number(pendingPayments.count || 0).toLocaleString());
     $('#pendingPaymentAmount').text(fmtTzs(pendingPayments.amount));
-    paymentRows(pendingPayments.items, '#pendingPaymentsBody', false);
+    const dueInstallments = pendingPayments.items || [];
+    $('#pendingPaymentsBody').html(dueInstallments.length ? dueInstallments.map(function (row) {
+      const isOverdue = row.due_status === 'overdue';
+      const statusLabel = isOverdue ? 'Overdue' : 'Due today';
+      const statusClass = isOverdue ? 'is-overdue' : '';
+      return '<tr><td><a class="agent-table-link" href="../drivers/view.php?id=' + encodeURIComponent(row.driver_id) + '">' + esc(row.driver_name || 'Driver') + '</a></td>'
+        + '<td class="number-cell">' + esc(fmtTzs(row.amount)) + '</td>'
+        + '<td class="date-cell">' + esc(row.due_date ? KV.formatDate(row.due_date) : '—') + '</td>'
+        + '<td><span class="agent-due-badge ' + statusClass + '">' + statusLabel + '</span></td>'
+        + '<td class="agent-payment-action"><a class="agent-table-link" href="../installments/view.php?id=' + encodeURIComponent(row.id) + '">Open</a></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="muted">No overdue or due-today installments.</td></tr>');
 
     const activity = panels.recent_activity || [];
     $('#agentRecentActivityList').html(activity.length ? activity.map(function (item) {
@@ -458,7 +475,16 @@ $(function () {
       renderTrend(d.monthly_trend || [], 'Collections trend', false);
       renderRecentLeases(d.recent_leases || []);
     }).fail(function (xhr) {
-      $('#dashRecentBody').html('<tr><td colspan="8" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load dashboard.')) + '</td></tr>');
+      const errorMessage = KV.errorMessage(xhr, 'Failed to load dashboard.');
+      const errorText = esc(errorMessage);
+      $('#dashRecentBody').html('<tr><td colspan="8" class="muted">' + errorText + '</td></tr>');
+      $('#awaitingReviewBody, #confirmedTodayBody, #pendingPaymentsBody').html('<tr><td colspan="5" class="muted">' + errorText + '</td></tr>');
+      $('#overdueDriversBody').html('<tr><td colspan="3" class="muted">' + errorText + '</td></tr>');
+      $('#onTimeDriversBody').html('<tr><td colspan="2" class="muted">' + errorText + '</td></tr>');
+      $('#dueSoonBody').html('<tr><td colspan="3" class="muted">' + errorText + '</td></tr>');
+      $('#agentAdminQueueItems').html('<span class="agent-queue-empty">' + errorText + '</span>');
+      $('#agentRecentActivityList').html('<p class="muted">' + errorText + '</p>');
+      KV.notify(errorMessage, 'warning');
       renderQueue([]);
     });
   }
