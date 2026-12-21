@@ -89,6 +89,16 @@ $(function () {
   const esc = KV.escapeHtml;
   const user = KV.getUser() || {};
   const isDriver = (user.roleSlug || '') === 'driver';
+  const roleSlugs = [user.roleSlug || ''];
+  (Array.isArray(user.memberships) ? user.memberships : []).forEach(function (membership) {
+    (Array.isArray(membership.roles) ? membership.roles : []).forEach(function (role) {
+      roleSlugs.push(role.slug || '');
+    });
+  });
+  const isAgencyUser = roleSlugs.includes('agent-admin-owner')
+    || (Array.isArray(user.memberships) && user.memberships.some(function (membership) {
+      return Number(membership.agency_id || membership.agency?.id || 0) > 0;
+    }) && !roleSlugs.includes('superadmin') && !roleSlugs.includes('support-officer') && !roleSlugs.includes('driver'));
   const initialLeaseId = <?= (int) $initialLease ?>;
   const todayIso = new Date().toISOString().slice(0, 10);
   let currentPage = 1;
@@ -116,7 +126,7 @@ $(function () {
       $('#installmentsBody').html('<tr><td colspan="8" class="muted">No instalment records found.</td></tr>');
       return;
     }
-    const html = rows.map(function (inst) {
+    function renderInstallment(inst) {
       const st = normStatus(inst);
       const badgeCls = st === 'paid' ? '' : 'warn';
       const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
@@ -150,7 +160,39 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(stLabel) + '</span></td>'
         + '<td class="actions">' + actions + '</td>'
         + '</tr>';
-    }).join('');
+    }
+
+    let html;
+    if (isAgencyUser) {
+      const groups = new Map();
+      rows.forEach(function (inst) {
+        const driver = inst.lease?.driver || {};
+        const driverId = driver.id || inst.lease?.driver_id || inst.driver_id || ('lease-' + (inst.lease_id || inst.id));
+        if (!groups.has(String(driverId))) {
+          groups.set(String(driverId), {
+            name: driver.user?.name || inst.driver_name || 'Driver',
+            installments: []
+          });
+        }
+        groups.get(String(driverId)).installments.push(inst);
+      });
+
+      html = Array.from(groups.entries()).map(function (entry, index) {
+        const groupId = 'installment-driver-' + index;
+        const group = entry[1];
+        return '<tr class="installment-driver-group-row">'
+          + '<td colspan="8"><button type="button" class="installment-driver-toggle" data-driver-group-toggle="' + groupId + '" aria-expanded="false">'
+          + '<span class="installment-driver-toggle-icon" aria-hidden="true">+</span>'
+          + '<strong>' + esc(group.name) + '</strong>'
+          + '<span class="installment-driver-count">' + group.installments.length + ' instalment' + (group.installments.length === 1 ? '' : 's') + '</span>'
+          + '</button></td></tr>'
+          + group.installments.map(function (inst) {
+            return renderInstallment(inst).replace('<tr>', '<tr class="installment-driver-item" data-driver-group="' + groupId + '" hidden>');
+          }).join('');
+      }).join('');
+    } else {
+      html = rows.map(renderInstallment).join('');
+    }
     $('#installmentsBody').html(html);
   }
 
@@ -218,7 +260,7 @@ $(function () {
     }
 
     currentPage = page || 1;
-    const params = { per_page: 10, page: currentPage };
+    const params = { per_page: isAgencyUser ? 100 : 10, page: currentPage };
     if (initialLeaseId) params.lease_id = initialLeaseId;
     if (q) params.search = q;
     if (st) params.status = st;
@@ -234,7 +276,7 @@ $(function () {
       data: params
     }).done(function (res) {
       const rows = res?.data || [];
-      const meta = res?.meta || { current_page: 1, last_page: 1, per_page: 10, total: rows.length };
+      const meta = res?.meta || { current_page: 1, last_page: 1, per_page: isAgencyUser ? 100 : 10, total: rows.length };
       $('#installments-count').text(meta.total ?? rows.length);
       renderRows(rows);
       KV.renderPagination('#installmentsPagination', meta, loadList);
@@ -259,6 +301,14 @@ $(function () {
   }
 
   $('#installmentFilterForm').on('submit', function (e) { e.preventDefault(); loadList(1); });
+  $(document).on('click', '.installment-driver-toggle', function () {
+    const $toggle = $(this);
+    const groupId = $toggle.attr('data-driver-group-toggle');
+    const isExpanded = $toggle.attr('aria-expanded') === 'true';
+    $toggle.attr('aria-expanded', String(!isExpanded));
+    $toggle.find('.installment-driver-toggle-icon').text(isExpanded ? '+' : '\u2212');
+    $('#installmentsBody tr[data-driver-group="' + groupId + '"]').prop('hidden', isExpanded);
+  });
   let searchTimer;
   $('#filterSearch').on('input', function () {
     clearTimeout(searchTimer);

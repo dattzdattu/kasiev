@@ -157,6 +157,7 @@ $(function () {
   let gatewayStatus = '';
   let paymentStatus = '';
   let paymentConfirmed = false;
+  let localPaymentSimulation = false;
 
   if (isDriver && isEdit) {
     location.replace('list.php');
@@ -423,7 +424,7 @@ $(function () {
     ];
     if (isDriver) {
       items.unshift(['Installment', installmentDetails ? ('#' + installmentDetails.installment_number + ' · ID ' + installmentDetails.id) : '-']);
-      items.push(['Gateway', 'Pesapal']);
+      items.push(['Gateway', localPaymentSimulation ? 'Local test (Pesapal skipped)' : 'Pesapal']);
       items.push(['Gateway status', gatewayStatus || '-']);
       items.push(['Payment status', paymentStatus || '-']);
       items.push(['Reference', form.elements.reference.value.trim() || '-']);
@@ -437,13 +438,16 @@ $(function () {
   function setPaymentReady(payment) {
     gatewayStatus = String(payment.gateway_status || '');
     paymentStatus = String(payment.payment_status || payment.status || '');
+    localPaymentSimulation = payment.local_simulation === true;
     if (payment.reference) form.elements.reference.value = payment.reference;
 
-    if (gatewayStatus.toUpperCase() === 'COMPLETED' || ['paid', 'received'].includes(paymentStatus.toLowerCase())) {
+    if (localPaymentSimulation || gatewayStatus.toUpperCase() === 'COMPLETED' || ['paid', 'received'].includes(paymentStatus.toLowerCase())) {
       paymentConfirmed = true;
       paymentId = Number(payment.payment_id || payment.id || paymentId);
       $('#amountInput, #channelSelect').prop('disabled', true);
-      $('#guidanceText').text('Pesapal confirmed this installment. Continue to add an optional receipt and review the payment.');
+      $('#guidanceText').text(localPaymentSimulation
+        ? 'Local test mode skipped Pesapal. Continue to add an optional receipt and submit the payment for agency review.'
+        : 'Pesapal confirmed this installment. Continue to add an optional receipt and review the payment.');
       setStep(0);
       return true;
     }
