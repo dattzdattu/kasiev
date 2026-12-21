@@ -3619,6 +3619,41 @@ select.select2-hidden-accessible,
   transition: background-color .22s ease, color .22s ease, box-shadow .22s ease, transform .22s ease;
 }
 
+.driver-installment-intro { margin: 0 0 16px; }
+.driver-installment-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.driver-installment-stat { display: grid; gap: 7px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.driver-installment-stat span { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.driver-installment-stat strong { color: #16304a; font-size: 1.12rem; }
+.driver-installment-stat.overdue { border-left: 4px solid #d78523; }
+.driver-installment-stat.today { border-left: 4px solid #3185a1; }
+.driver-installment-stat.pay-now { border-left: 4px solid #21856f; background: #f3fbf8; }
+.driver-installment-stat.balance { border-left: 4px solid #647b95; }
+.driver-installment-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 18px 0 12px; border-bottom: 1px solid var(--line); }
+.driver-installment-tabs button { flex: 0 0 auto; padding: 10px 13px; color: #536983; background: transparent; border: 0; border-bottom: 3px solid transparent; font-weight: 700; }
+.driver-installment-tabs button.current { color: #1f567e; border-bottom-color: #21856f; }
+.driver-icon-action { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 7px; border: 1px solid #cbd9e6; border-radius: 9px; color: #2f6486; background: #f6f9fc; font-size: 1rem; text-decoration: none; }
+.driver-icon-action.driver-icon-pay { color: #fff; background: #21856f; border-color: #21856f; }
+.driver-icon-action.is-disabled { color: #9aa8b5; opacity: .65; }
+.driver-due-code { display: block; margin-top: 3px; color: #74859a; font-size: .73rem; }
+.driver-detail-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.driver-installment-detail { display: flex; align-items: center; gap: 15px; justify-content: space-between; padding: 15px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.driver-installment-detail h3 { margin: 8px 0 3px; font-size: 1rem; }
+.driver-installment-detail p { margin: 0; }
+.driver-installment-detail > strong { margin-left: auto; white-space: nowrap; color: #19344e; }
+.driver-installment-detail.is-focused { border-color: #58a999; box-shadow: 0 0 0 2px #58a99922; }
+.driver-pay-button { padding: 10px 15px; border-radius: 9px; color: #fff; background: #16836b; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.driver-pay-button:hover, .driver-dashboard-pay:hover { background: #116d5a; color: #fff; }
+.driver-pay-note { max-width: 125px; text-align: right; font-size: .78rem; }
+.driver-catchup-note { display: grid; gap: 4px; padding: 13px 15px; border: 1px solid #ead4aa; border-radius: 10px; background: #fff8e9; color: #654719; }
+.driver-empty-state { padding: 22px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+.driver-dashboard-pay { color: #fff !important; background: #16836b !important; border-color: #16836b !important; }
+@media (max-width: 680px) {
+  .driver-installment-summary { grid-template-columns: 1fr; gap: 8px; }
+  .driver-installment-detail { align-items: flex-start; flex-wrap: wrap; }
+  .driver-installment-detail > strong { margin-left: 0; }
+  .driver-pay-button { margin-left: auto; }
+}
+
 .ops-layout .side details[open] > summary {
   color: #fff;
   background: #ffffff0a;

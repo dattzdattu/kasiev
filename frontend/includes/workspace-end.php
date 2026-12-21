@@ -81,6 +81,10 @@
       });
     }
 
+    // Filter the server-rendered menu with the cached session immediately.
+    // Waiting for /auth/me makes every active module flash briefly on refresh.
+    applySidebarPermissions();
+
     if (KV.getToken()) {
       KV.me().done(function (res) {
         if (res && res.data) {

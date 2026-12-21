@@ -490,7 +490,7 @@ $(function () {
   }
 
   function loadDriverDashboard() {
-    $('#dashPrimaryAction').removeAttr('hidden').attr('href', '../installments/list.php').text('Pay due amount');
+    $('#dashPrimaryAction').removeAttr('hidden').attr('href', '../installments/list.php').text('View payment plan').addClass('driver-dashboard-pay');
 
     $.ajax({
       url: apiBase + '/driver/dashboard',
@@ -503,14 +503,23 @@ $(function () {
       const driver = d.driver || {};
 
       renderStats([
-        { label: 'Amount due', value: fmtTzs(d.amount_due), icon: '◈', href: '../installments/list.php' },
+        { label: 'Total to pay now', value: fmtTzs(d.amount_due), icon: '◈', href: '../installments/list.php' },
         { label: 'Due today', value: fmtTzs(d.due_today), icon: '⌖', href: '../installments/list.php' },
-        { label: 'Arrears', value: fmtTzs(d.arrears), icon: '◉', href: '../arrears/list.php' },
+        { label: 'Overdue', value: fmtTzs(d.arrears), icon: '◉', href: '../installments/list.php?status=overdue' },
         { label: 'Remaining balance', value: fmtTzs(d.remaining_balance), icon: '▰', href: '../agreements/list.php' }
       ]);
 
+      $.ajax({ url: apiBase + '/driver/installments', method: 'GET', dataType: 'json', headers: authHeaders }).done(function (installmentResponse) {
+        const firstDue = (installmentResponse?.data || []).find(function (item) { return item.can_pay; });
+        if (firstDue) {
+          $('#dashPrimaryAction').attr('href', '../payments/new.php?installment_id=' + encodeURIComponent(firstDue.id) + '&amount=' + encodeURIComponent(d.amount_due || firstDue.amount_remaining || firstDue.amount || '')).text('Pay due amount · ' + fmtTzs(d.amount_due || firstDue.amount_remaining || firstDue.amount));
+        } else {
+          $('#dashPrimaryAction').attr('href', '../installments/view.php?driver=1').text('View payment plan');
+        }
+      });
+
       renderQueue([
-        { label: 'Paid instalments', status: 'progress', count: (d.paid_installments || 0) + '/' + (d.installment_count || 0), href: '../installments/list.php' },
+        { label: 'Completed instalments', status: 'progress', count: (d.paid_installments || 0) + '/' + (d.installment_count || 0), href: '../installments/view.php?driver=1' },
         { label: 'Next due date', status: 'schedule', count: d.next_due_date ? KV.formatDate(d.next_due_date) : '—', href: '../installments/list.php' }
       ]);
 

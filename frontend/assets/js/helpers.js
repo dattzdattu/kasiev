@@ -144,6 +144,11 @@
   KV.logout = function () {
     const token = KV.getToken();
     const finish = function () {
+      $.ajax({
+        url: String(cfg.siteUrl || '').replace(/\/+$/, '') + '/frontend/includes/auth-session.php',
+        method: 'POST',
+        data: { token: '' }
+      });
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
       location.href = KV.loginUrl;

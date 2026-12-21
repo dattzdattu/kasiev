@@ -12,6 +12,24 @@ $bannerImage = $bannerImage ?? ($base . 'assets/images/hero.webp');
 
 require_once __DIR__ . '/config.php';
 $moduleApiUrl = rtrim($kvConfig['apiBase'] ?? '', '/') . '/public/workspace/modules';
+$serverPermissions = null;
+$serverToken = (string) ($_SESSION['kasiev_api_token'] ?? '');
+if ($serverToken !== '') {
+    $authContext = stream_context_create(['http' => [
+        'method' => 'GET',
+        'header' => "Accept: application/json\r\nAuthorization: Bearer " . $serverToken . "\r\n",
+        'timeout' => 3,
+        'ignore_errors' => true,
+    ]]);
+    $authResponse = @file_get_contents(rtrim($kvConfig['apiBase'] ?? '', '/') . '/auth/me', false, $authContext);
+    $authPayload = is_string($authResponse) ? json_decode($authResponse, true) : null;
+    if (isset($authPayload['data']) && is_array($authPayload['data'])) {
+        $serverPermissions = $authPayload['data']['permissions'] ?? [];
+    } else {
+        unset($_SESSION['kasiev_api_token']);
+        $serverToken = '';
+    }
+}
 $moduleResponse = false;
 if ($moduleApiUrl !== '/public/workspace/modules') {
     $moduleContext = stream_context_create([
@@ -33,6 +51,16 @@ $moduleGroups = [];
 foreach ($workspaceModules as $workspaceModule) {
     if (! is_array($workspaceModule) || empty($workspaceModule['menu']) || empty($workspaceModule['href'])) {
         continue;
+    }
+    if (is_array($serverPermissions)) {
+        $moduleKey = (string) ($workspaceModule['key'] ?? '');
+        $requiredPermission = (string) ($workspaceModule['required_permission'] ?? '');
+        $allowed = in_array('manage_organisations', $serverPermissions, true)
+            || ($requiredPermission !== '' && in_array($requiredPermission, $serverPermissions, true))
+            || ($requiredPermission === '' && in_array($moduleKey . '.read', $serverPermissions, true));
+        if (! $allowed) {
+            continue;
+        }
     }
     $moduleGroups[$workspaceModule['menu']][] = $workspaceModule;
 }

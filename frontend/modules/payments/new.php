@@ -251,7 +251,7 @@ $(function () {
   if (isDriver) {
     $('#channelSelect option').not('[value="pesapal"]').remove();
     $('#channelSelect').val('pesapal').trigger('change.select2');
-    $('#amountInput').prop('readOnly', true);
+    $('#amountInput').prop('readOnly', false).attr({ min: '0.01', step: '0.01' });
     $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #currencyField, #refReqMark, #payerField, #settledDateField, #notesField').prop('hidden', true);
     $('#refReqMark').prop('hidden', true);
     $('#attachmentField').appendTo($('.wizard-page[data-page="1"] .fields')).prop('hidden', false);
@@ -292,8 +292,15 @@ $(function () {
         return;
       }
 
-      form.elements.amount.value = Number(installmentDetails.amount);
-      $('#guidanceText').text('Installment #'+installmentDetails.installment_number+' · due '+KV.formatDate(installmentDetails.due_date)+'. Pay securely through Pesapal.');
+      const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
+      const dueTotal = installments.reduce(function (sum, item) {
+        const dueDate = String(item.due_date || '').slice(0, 10);
+        if (item.status === 'paid' || dueDate > todayIso) return sum;
+        return sum + Number(item.amount_remaining != null ? item.amount_remaining : item.amount || 0);
+      }, 0);
+      $('#amountInput').attr('max', dueTotal.toFixed(2));
+      form.elements.amount.value = Number(presetAmount > 0 ? presetAmount : dueTotal).toFixed(2);
+      $('#guidanceText').text('Enter any amount up to TZS ' + dueTotal.toLocaleString() + '. We apply it to the oldest due instalment first. Instalment #'+installmentDetails.installment_number+' is next.');
 
       if (paymentId) {
         loadPesapalStatus();
@@ -381,6 +388,7 @@ $(function () {
       }
       const amt = Number(form.elements.amount.value);
       if (!amt || amt <= 0) errors.push({ field: form.elements.amount, msg: 'Amount (TZS) must be greater than 0.' });
+      if (isDriver && amt > Number(form.elements.amount.max || 0)) errors.push({ field: form.elements.amount, msg: 'Amount cannot be more than the overdue and due today balance.' });
       if (!form.elements.payment_method.value) errors.push({ field: form.elements.payment_method, msg: 'Payment channel is required.' });
     }
 

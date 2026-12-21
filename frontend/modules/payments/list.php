@@ -91,6 +91,7 @@ include '../../includes/workspace-start.php';
   </div>
 
   <div class="table-pagination" id="paymentsPagination"></div>
+  <div id="driverPaymentHistory" hidden></div>
 </section>
 
 <?php include '../../includes/workspace-end.php'; ?>
@@ -122,6 +123,43 @@ $(function () {
 
   if (isDriver) {
     $('#regionFilterWrap').prop('hidden', true);
+    $('#paymentsTable, #paymentsPagination').prop('hidden', true);
+    $('#driverPaymentHistory').prop('hidden', false);
+    $('.listing-panel .heading h3').contents().first()[0].textContent = 'Payment history ';
+  }
+
+  function paymentHistory(rows) {
+    const groups = {};
+    rows.forEach(function (pay) {
+      const rawDate = pay.received_date || pay.settled_date || pay.payment_date || pay.reviewed_at || pay.driver_submitted_at || pay.submitted_at;
+      const day = rawDate ? String(rawDate).slice(0, 10) : '';
+      const date = day ? new Date(day + 'T00:00:00') : null;
+      const key = date && !isNaN(date) ? date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') : 'undated';
+      const month = date && !isNaN(date) ? date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Date not provided';
+      if (!groups[key]) groups[key] = { label: month, rows: [] };
+      groups[key].rows.push({ pay: pay, day: day });
+    });
+    const keys = Object.keys(groups).sort().reverse();
+    if (!keys.length) return '<div class="muted">No payment history found.</div>';
+    return '<style>.payment-month{border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff;overflow:hidden}.payment-month summary{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;padding:15px 18px;list-style:none}.payment-month summary::-webkit-details-marker{display:none}.payment-month summary:after{content:"＋";color:var(--brand,#28577c);font-weight:700}.payment-month[open] summary:after{content:"−"}.payment-month summary span{color:var(--muted);font-size:13px}.payment-month .tablebox{border:0;border-radius:0;margin:0}</style>' + keys.map(function (key, index) {
+      const group = groups[key];
+      const total = group.rows.reduce(function (sum, item) { return sum + Number(item.pay.amount || 0); }, 0);
+      const items = group.rows.map(function (item) {
+        const pay = item.pay;
+        const status = String(pay.status || 'pending').toLowerCase();
+        const confirmed = status === 'paid' || status === 'confirmed';
+        const label = confirmed ? 'Confirmed' : (status === 'rejected' || status === 'failed' ? 'Failed' : 'Pending');
+        const badge = confirmed ? '' : (label === 'Failed' ? 'fail' : 'warn');
+        const methodKey = pay.payment_method || pay.channel || pay.method || '';
+        const method = channelLabels[methodKey] || methodKey || '—';
+        const receipt = confirmed && pay.attachment?.available
+          ? '<button type="button" class="row-open" data-receipt="' + esc(pay.id) + '">View / download</button>'
+          : '<span class="muted">—</span>';
+        const dateText = item.day ? KV.formatDate(item.day) : '—';
+        return '<tr><td class="date-cell">' + esc(dateText) + '</td><td class="number-cell">TZS ' + esc(Number(pay.amount || 0).toLocaleString()) + '</td><td>' + esc(method) + '</td><td class="row-status"><span class="badge ' + badge + '">' + esc(label) + '</span></td><td class="actions">' + receipt + '</td></tr>';
+      }).join('');
+      return '<details class="payment-month" ' + (index === 0 ? 'open' : '') + '><summary><strong>' + esc(group.label) + '</strong><span>' + group.rows.length + ' payment' + (group.rows.length === 1 ? '' : 's') + ' · TZS ' + esc(total.toLocaleString()) + '</span></summary><div class="tablebox aligned-table"><table><thead><tr><th>Payment date</th><th class="number-cell">Amount</th><th>Payment method</th><th>Status</th><th>Receipt</th></tr></thead><tbody>' + items + '</tbody></table></div></details>';
+    }).join('');
   }
 
   function renderRows(rows) {
@@ -185,14 +223,25 @@ $(function () {
     currentPage = page || 1;
 
     if (isDriver) {
+      $('#driverPaymentHistory').html('<p class="muted">Loading payment history…</p>');
       $.ajax({
         url: apiBase + '/driver/payments',
         method: 'GET',
         dataType: 'json',
         headers: authHeaders,
-        data: { page: currentPage }
+        data: { page: 1, per_page: 100 }
       }).done(function (res) {
         let rows = res?.data || [];
+        const lastPage = Number(res?.meta?.last_page || 1);
+        const requests = [];
+        for (let p = 2; p <= lastPage; p++) {
+          requests.push($.ajax({ url: apiBase + '/driver/payments', method: 'GET', dataType: 'json', headers: authHeaders, data: { page: p, per_page: 100 } }));
+        }
+        $.when.apply($, requests).done(function () {
+          if (requests.length) {
+            const responses = requests.length === 1 ? [arguments[0]] : Array.from(arguments).map(function (x) { return x[0]; });
+            responses.forEach(function (pageRes) { rows = rows.concat(pageRes?.data || []); });
+          }
         if (q) {
           const ql = q.toLowerCase();
           rows = rows.filter(function (r) {
@@ -204,13 +253,12 @@ $(function () {
         if (from) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) >= from; });
         if (to) rows = rows.filter(function (r) { return String(r.submitted_at || '').slice(0, 10) <= to; });
 
-        const paged = KV.paginateArray(rows, 1, 10);
-        const meta = (q || st || ch || from || to)
-          ? paged.meta
-          : (res?.meta || { current_page: currentPage, last_page: 1, per_page: 30, total: rows.length });
-        $('#payments-count').text(meta.total ?? rows.length);
-        renderRows((q || st || ch || from || to) ? paged.items : rows);
-        KV.renderPagination('#paymentsPagination', meta, loadList);
+        rows.sort(function (a, b) { return String(b.received_date || b.settled_date || b.payment_date || b.reviewed_at || b.submitted_at || '').localeCompare(String(a.received_date || a.settled_date || a.payment_date || a.reviewed_at || a.submitted_at || '')); });
+        $('#payments-count').text(rows.length);
+        $('#driverPaymentHistory').html(paymentHistory(rows));
+        }).fail(function (xhr) {
+          $('#driverPaymentHistory').html('<p class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load payment history.')) + '</p>');
+        });
       }).fail(function (xhr) {
         $('#paymentsBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load your payments.')) + '</td></tr>');
       });
@@ -286,6 +334,19 @@ $(function () {
         URL.revokeObjectURL(url);
       })
       .catch(function () { KV.notify('Could not download PDF.', 'warning'); });
+  });
+
+  $(document).on('click', '[data-receipt]', function () {
+    const id = this.dataset.receipt;
+    fetch(apiBase + '/workspace/payments/' + id + '/attachment', { headers: { Authorization: 'Bearer ' + token, Accept: '*/*' } })
+      .then(function (r) { if (!r.ok) throw new Error('Receipt unavailable'); return r.blob(); })
+      .then(function (blob) {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        const a = document.createElement('a'); a.href = url; a.download = 'payment-receipt-' + id; a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      })
+      .catch(function () { KV.notify('Could not open the payment receipt.', 'warning'); });
   });
 
   loadList(1);
