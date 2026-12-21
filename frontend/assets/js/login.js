@@ -39,8 +39,17 @@ $(function () {
           return;
         }
         KV.setAuth(payload.token, payload.user);
-        redirecting = true;
-        location.href = 'frontend/modules/dashboard/index.php';
+        $.ajax({
+          url: 'frontend/includes/auth-session.php',
+          method: 'POST',
+          dataType: 'json',
+          data: { token: payload.token }
+        }).done(function () {
+          redirecting = true;
+          location.href = 'frontend/modules/dashboard/index.php';
+        }).fail(function () {
+          showError(KV.tr('Imeshindikana kuanzisha kikao.', 'Could not start your session. Please try again.', 'Impossible de démarrer la session. Réessayez.'));
+        });
       })
       .fail(function (xhr) {
         const err = xhr.responseJSON;

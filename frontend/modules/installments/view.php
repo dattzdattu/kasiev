@@ -56,10 +56,60 @@ $(function () {
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const esc = KV.escapeHtml;
   const user = KV.getUser() || {};
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
 
   if ((user.roleSlug || '') === 'driver') {
-    location.replace('list.php');
+    $('#editBtn, #recordPaymentBtn').prop('hidden', true);
+    $('.ops-content .main > .panel').html('<div class="driver-detail-top"><a class="inline" href="list.php">← All instalments</a><span id="driverLeaseLabel"></span></div><h2 id="driverInstTitle">Instalment details</h2><p class="muted">Your payments are applied to the oldest due instalment first. Each checkout pays one full daily instalment.</p><div class="driver-installment-summary" id="driverViewSummary"></div><nav class="driver-installment-tabs" aria-label="Instalment status"><button type="button" class="current" data-driver-tab="due">Overdue + due today</button><button type="button" data-driver-tab="paid">Completed</button><button type="button" data-driver-tab="upcoming">Upcoming</button></nav><div id="driverInstallmentDetailList"></div>');
+    $.when(
+      $.ajax({ url: apiBase + '/driver/installments', method: 'GET', dataType: 'json', headers: authHeaders }),
+      $.ajax({ url: apiBase + '/driver/dashboard', method: 'GET', dataType: 'json', headers: authHeaders })
+    ).done(function (instRes, dashRes) {
+      const rows = instRes?.[0]?.data || [];
+      const dash = dashRes?.[0]?.data || {};
+      const focusId = new URLSearchParams(location.search).get('focus');
+      const groups = { due: [], paid: [], upcoming: [] };
+      rows.forEach(function (row) {
+        const dueDate = String(row.due_date || '').slice(0, 10);
+        const status = String(row.status || '').toLowerCase();
+        if (status === 'paid') groups.paid.push(row);
+        else if (dueDate > todayIso) groups.upcoming.push(row);
+        else groups.due.push(row);
+      });
+      function money(value) { return 'TZS ' + Number(value || 0).toLocaleString(); }
+      function total(items) { return items.reduce(function (sum, row) { return sum + Number(row.amount || 0); }, 0); }
+      $('#driverViewSummary').html([
+        ['Overdue', dash.arrears, 'overdue'], ['Due today', dash.due_today, 'today'], ['Total to pay now', dash.amount_due, 'pay-now'], ['Remaining balance', dash.remaining_balance, 'balance']
+      ].map(function (card) { return '<div class="driver-installment-stat ' + card[2] + '"><span>' + card[0] + '</span><strong>' + money(card[1]) + '</strong></div>'; }).join(''));
+      $('#driverLeaseLabel').text(dash.lease?.lease_number ? 'Lease ' + dash.lease.lease_number : '');
+      const rowHtml = function (row) {
+        const due = String(row.due_date || '').slice(0, 10);
+        const overdue = row.status !== 'paid' && due < todayIso;
+        const isPaid = row.status === 'paid';
+        const badge = isPaid ? 'Completed' : (overdue ? 'Overdue' : (due === todayIso ? 'Due today' : 'Upcoming'));
+        const canPay = !!row.can_pay && !isPaid;
+        const outstanding = row.amount_remaining != null ? row.amount_remaining : row.amount;
+        return '<article class="driver-installment-detail' + (String(row.id) === focusId ? ' is-focused' : '') + '"><div><span class="badge ' + (overdue ? 'warn' : '') + '">' + badge + '</span><h3>Instalment ' + esc(String(row.installment_number || '')) + '</h3><p class="muted">Due ' + esc(KV.formatDate(due)) + (Number(row.paid_amount || 0) > 0 && !isPaid ? ' · Part paid ' + esc(money(row.paid_amount)) : '') + (isPaid && row.paid_at ? ' · Paid ' + esc(KV.formatDate(String(row.paid_at).slice(0, 10))) : '') + '</p></div><strong>' + esc(money(outstanding)) + '</strong>' + (canPay ? '<a class="driver-pay-button" href="../payments/new.php?installment_id=' + encodeURIComponent(row.id) + '&amount=' + encodeURIComponent(outstanding) + '">Pay instalment</a>' : (!isPaid && due <= todayIso ? '<span class="muted driver-pay-note">Pay the oldest due first</span>' : '')) + '</article>';
+      };
+      function render(tab) {
+        const items = groups[tab] || [];
+        $('#driverInstallmentDetailList').html(items.length ? items.map(rowHtml).join('') : '<div class="driver-empty-state">No instalments in this section.</div>');
+        if (tab === 'due' && total(groups.due) > 0) {
+          $('#driverInstallmentDetailList').prepend('<div class="driver-catchup-note"><strong>' + esc(money(total(groups.due))) + ' due now</strong><span>Pay each instalment in order. After each confirmed payment, return here to see what remains.</span></div>');
+        }
+      }
+      $('[data-driver-tab]').on('click', function () {
+        $('[data-driver-tab]').removeClass('current');
+        $(this).addClass('current');
+        render(this.dataset.driverTab);
+      });
+      const requestedTab = new URLSearchParams(location.search).get('tab');
+      const startTab = ['due', 'paid', 'upcoming'].includes(requestedTab) ? requestedTab : 'due';
+      $('[data-driver-tab="' + startTab + '"]').addClass('current').siblings().removeClass('current');
+      render(startTab);
+    }).fail(function (xhr) {
+      $('#driverInstallmentDetailList').html('<p class="notice danger">' + esc(KV.errorMessage(xhr, 'Could not load your instalments.')) + '</p>');
+    });
     return;
   }
 
