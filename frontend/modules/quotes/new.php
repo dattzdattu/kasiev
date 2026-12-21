@@ -97,7 +97,6 @@ include '../../includes/workspace-start.php';
             <tr>
               <th>Vehicle name *</th>
               <th style="width:150px;">Model *</th>
-              <th style="width:95px;">Quantity *</th>
               <th style="width:165px;">Unit price (TZS) *</th>
               <th class="number-cell" style="width:150px;">Amount (TZS)</th>
               <th style="width:54px;"></th>
@@ -243,9 +242,8 @@ $(function () {
   function recalcTotals() {
     let subtotal = 0;
     $('#quoteLinesBody .quote-line-row').each(function () {
-      const qty = Math.max(0, Number($(this).find('.line-qty').val()) || 0);
       const price = Math.max(0, Number($(this).find('.line-price').val()) || 0);
-      const lineTotal = qty * price;
+      const lineTotal = price;
       subtotal += lineTotal;
       $(this).find('.line-amount').text(fmtTzs(lineTotal));
     });
@@ -287,9 +285,9 @@ $(function () {
     let html = '<option value="">Select vehicle</option>';
     vehicleCatalog.forEach(function (v) {
       const label = v.name + (v.registration_number ? ' · ' + v.registration_number : '');
-      const val = label;
+      const val = v.name || label;
       seen.add(val);
-      const sel = selectedName === val ? ' selected' : '';
+      const sel = (selectedName === val || selectedName === label) ? ' selected' : '';
       html += '<option value="' + esc(val) + '"'
         + ' data-model="' + esc(v.model || '') + '"'
         + ' data-manufacturer="' + esc(v.manufacturer || '') + '"'
@@ -307,7 +305,6 @@ $(function () {
     const rowHtml = '<tr class="quote-line-row" data-manufacturer="' + esc(p.manufacturer || '') + '">'
       + '<td><select class="line-vehicle" required>' + buildVehicleOptions(p.name || '') + '</select></td>'
       + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Auto-filled model"></td>'
-      + '<td><input type="number" class="line-qty" min="1" max="1000" required value="' + esc(p.quantity != null ? p.quantity : 1) + '"></td>'
       + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
       + '<td class="number-cell line-amount">TZS 0</td>'
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
@@ -475,7 +472,7 @@ $(function () {
       const item = {
         name: $(this).find('.line-vehicle').val() || '',
         model: $(this).find('.line-model').val().trim(),
-        quantity: Number($(this).find('.line-qty').val()) || 0,
+        quantity: 1,
         unit_price: Number($(this).find('.line-price').val()) || 0
       };
       if (mfr) item.manufacturer = mfr;
@@ -509,9 +506,7 @@ $(function () {
       $('#quoteLinesBody .quote-line-row').each(function (i) {
         const $veh = $(this).find('.line-vehicle');
         const $mod = $(this).find('.line-model');
-        const $qty = $(this).find('.line-qty');
         const $prc = $(this).find('.line-price');
-        const qty = Number($qty.val()) || 0;
         const prc = Number($prc.val()) || 0;
         const vehVal = $veh.val() || '';
 
@@ -519,7 +514,6 @@ $(function () {
         else if (seenVehicles.has(vehVal)) errors.push({ field: $veh[0], msg: 'This vehicle is already selected on another line.' });
         else seenVehicles.add(vehVal);
         if (!$mod.val().trim()) errors.push({ field: $mod[0], msg: 'Vehicle model is required on line ' + (i + 1) + '.' });
-        if (qty < 1 || qty > 1000) errors.push({ field: $qty[0], msg: 'Quantity must be 1–1000 on line ' + (i + 1) + '.' });
         if (prc <= 0) errors.push({ field: $prc[0], msg: 'Unit price must be positive on line ' + (i + 1) + '.' });
       });
       if ($('#discountType').val() === 'percent' && Number($('#discountAmount').val()) > 100) {

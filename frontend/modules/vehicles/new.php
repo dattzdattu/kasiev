@@ -44,6 +44,12 @@ include '../../includes/workspace-start.php';
           </select>
         </label>
 
+        <label>Vehicle category
+          <select name="category_id" id="categorySelect">
+            <option value="">Select vehicle category</option>
+          </select>
+        </label>
+
         <label>Model year
           <input type="number" name="year" min="2000" max="2035" value="<?= date('Y') ?>">
         </label>
@@ -238,6 +244,25 @@ $(function () {
     });
   }
 
+  function loadCategories(selectedCategoryId) {
+    return $.ajax({
+      url: apiBase + '/admin/masters/vehicle-categories',
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const list = ((res && res.data) || []).filter(function (c) {
+        return c.active || (selectedCategoryId && Number(c.id) === Number(selectedCategoryId));
+      });
+      const opts = ['<option value="">Select vehicle category</option>'].concat(list.map(function (c) {
+        return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+      }));
+      $('#categorySelect').html(opts.join(''));
+      if (selectedCategoryId) $('#categorySelect').val(String(selectedCategoryId));
+      $('#categorySelect').trigger('change.select2');
+    });
+  }
+
   function loadManufacturers(selectedId) {
     return $.ajax({
       url: apiBase + '/admin/masters/vehicle-manufacturers',
@@ -309,13 +334,16 @@ $(function () {
         loadModels(v.manufacturer_id, v.model_id);
       });
     }
+    if (v.category_id) {
+      loadCategories(v.category_id);
+    }
   }
 
   $('#manufacturerSelect').on('change', function () {
     loadModels(this.value, null);
   });
 
-  $.when(loadRegions(), loadManufacturers(null)).always(function () {
+  $.when(loadRegions(), loadManufacturers(null), loadCategories(null)).always(function () {
     if (isEdit) {
       $.ajax({
         url: apiBase + '/admin/vehicles/' + editId,
@@ -468,6 +496,7 @@ $(function () {
       fd.append('vin', form.elements.vin.value.trim());
       fd.append('region_id', form.elements.region_id.value);
       fd.append('amount', form.elements.amount.value);
+      if (form.elements.category_id.value) fd.append('category_id', form.elements.category_id.value);
       if (form.elements.plate.value.trim()) fd.append('registration_number', form.elements.plate.value.trim().toUpperCase());
       if (form.elements.registrationState.value) fd.append('registration_state', form.elements.registrationState.value);
       if (form.elements.registrationDocRef.value.trim()) fd.append('registration_document_reference', form.elements.registrationDocRef.value.trim());
@@ -511,6 +540,7 @@ $(function () {
         name: form.elements.name.value.trim(),
         manufacturer_id: Number(form.elements.manufacturer_id.value),
         model_id: Number(form.elements.model_id.value),
+        category_id: form.elements.category_id.value ? Number(form.elements.category_id.value) : null,
         vin: form.elements.vin.value.trim(),
         registration_number: form.elements.plate.value.trim() ? form.elements.plate.value.trim().toUpperCase() : null,
         registration_state: form.elements.registrationState.value || null,
