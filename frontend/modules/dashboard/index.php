@@ -126,7 +126,7 @@ include '../../includes/workspace-start.php';
   <section class="panel agent-summary-panel" id="awaitingReviewPanel">
     <div class="ops-card-head"><h2>Needs agent confirmation</h2><a class="inline" href="../payments/list.php?status=awaiting_review">View all</a></div>
     <div class="agent-panel-metrics"><strong id="awaitingReviewCount">0</strong><span>payments</span><strong id="awaitingReviewAmount">TZS 0</strong></div>
-    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th class="number-cell">Amount</th><th></th></tr></thead><tbody id="awaitingReviewBody"><tr><td colspan="3" class="muted">Loading...</td></tr></tbody></table></div>
+    <div class="agent-mini-table-wrap"><table class="agent-mini-table"><thead><tr><th>Driver</th><th>Due</th><th class="number-cell">Amount</th><th>Action</th></tr></thead><tbody id="awaitingReviewBody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody></table></div>
   </section>
 
   <section class="panel agent-summary-panel" id="dueSoonPanel">
@@ -327,14 +327,19 @@ $(function () {
       const emptyMessage = showReview ? 'No payments awaiting review.' : (target === '#pendingPaymentsBody' ? 'No pending payments.' : 'No payments confirmed today.');
       $(target).html(list.length ? list.map(function (row) {
         const date = row.date ? KV.formatDate(String(row.date).slice(0, 10)) : '—';
+        const dueDate = row.due_date ? KV.formatDate(row.due_date) : '—';
+        const dueStatus = row.due_status === 'overdue'
+          ? '<span class="agent-due-badge is-overdue">Overdue</span>'
+          : '<span class="agent-due-badge">Due today</span>';
         const action = showReview
-          ? '<a class="agent-review-link" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Review</a>'
+          ? '<button type="button" class="agent-review-link" data-confirm-payment="' + encodeURIComponent(row.id) + '">Approve</button>'
           : '<a class="agent-table-link" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Open</a>';
         return '<tr><td><a class="agent-table-link" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">' + esc(row.driver_name || 'Driver') + '</a></td>'
+          + (showReview ? '<td class="date-cell">' + esc(dueDate) + ' ' + dueStatus + '</td>' : '')
           + '<td class="number-cell">' + esc(fmtTzs(row.amount)) + '</td>'
-          + (showReview ? '<td>' + action + '</td>' : '<td class="date-cell">' + esc(date) + '</td>')
+          + '<td>' + action + (showReview ? '<a class="agent-review-details" href="../payments/view.php?id=' + encodeURIComponent(row.id) + '">Details</a>' : esc(date)) + '</td>'
           + '</tr>';
-      }).join('') : '<tr><td colspan="3" class="muted">' + esc(emptyMessage) + '</td></tr>');
+      }).join('') : '<tr><td colspan="4" class="muted">' + esc(emptyMessage) + '</td></tr>');
     }
 
     const awaitingReview = panels.awaiting_review || {};
@@ -369,6 +374,27 @@ $(function () {
         + '<time>' + esc(date) + '</time></a>';
     }).join('') : '<p class="muted">No recent payment, assignment, or ticket updates.</p>');
   }
+
+  $(document).on('click', '[data-confirm-payment]', function () {
+    const $button = $(this);
+    const paymentId = Number($button.attr('data-confirm-payment'));
+    if (!paymentId || $button.prop('disabled')) return;
+    $button.prop('disabled', true).text('Approving...');
+    $.ajax({
+      url: apiBase + '/workspace/payments/' + paymentId + '/status',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: authHeaders,
+      data: JSON.stringify({ action: 'approve' })
+    }).done(function (res) {
+      KV.notify(res?.message || 'Payment confirmed.', 'success');
+      loadWorkspaceDashboard();
+    }).fail(function (xhr) {
+      KV.notify(KV.errorMessage(xhr, 'Could not confirm this payment.'), 'warning');
+      $button.prop('disabled', false).text('Approve');
+    });
+  });
 
   function loadWorkspaceDashboard() {
     $.ajax({
