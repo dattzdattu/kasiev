@@ -31,6 +31,7 @@ include '../../includes/workspace-start.php';
         <label>Status
           <select id="filterStatus">
             <option value="">All statuses</option>
+            <option value="awaiting_review" <?= $initialStatus === 'awaiting_review' ? 'selected' : '' ?>>Awaiting review</option>
             <option value="pending" <?= $initialStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
             <option value="received" <?= $initialStatus === 'received' ? 'selected' : '' ?>>Received</option>
             <option value="paid" <?= $initialStatus === 'paid' ? 'selected' : '' ?>>Paid</option>
