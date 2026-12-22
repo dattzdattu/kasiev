@@ -26,91 +26,59 @@ include '../../includes/workspace-start.php';
     <section class="wizard-page" data-page="0">
       <h2 tabindex="-1">Core details</h2>
       <div class="fields">
+        <label>Employee ID
+          <input type="text" name="employeeId" maxlength="150">
+        </label>
         <label>Name *
           <input type="text" name="name" maxlength="180" required>
-        </label>
-        <label>Email *
-          <input type="email" name="email" maxlength="255" required>
-        </label>
-
-        <label>Role *
-          <select name="role" id="roleSelect" required>
-            <option value="">Select role</option>
-          </select>
-        </label>
-
-        <label>Region *
-          <select name="region" id="regionSelect" required>
-            <option value="">Select region</option>
-          </select>
-        </label>
-
-        <label>Contact
-          <input type="tel" name="contact" maxlength="30" placeholder="+255712345678">
-        </label>
-        <label>First name
-          <input type="text" name="firstName" maxlength="150">
         </label>
         <label>Last name
           <input type="text" name="lastName" maxlength="150">
         </label>
-        <label>Employee ID
-          <input type="text" name="employeeId" maxlength="150">
+        <label>Email *
+          <input type="email" name="email" maxlength="255" required>
         </label>
-
+        <label>Role *
+          <select name="role" id="roleSelect" required><option value="">Select role</option></select>
+        </label>
+        <label>Region *
+          <select name="region" id="regionSelect" required><option value="">Select region</option></select>
+        </label>
+        <label>Contact
+          <input type="tel" name="contact" maxlength="30" placeholder="+255712345678">
+        </label>
         <label id="organizationField">Organisation *
-          <select name="organization" id="organizationSelect">
-            <option value="">Select organisation</option>
-          </select>
+          <select name="organization" id="organizationSelect"><option value="">Select organisation</option></select>
         </label>
-
-        <label>Department
-          <input type="text" name="department" maxlength="150">
-        </label>
-        <label>Job title
-          <input type="text" name="jobTitle" maxlength="150">
-        </label>
-        <label>Branch
-          <input type="text" name="branch" maxlength="150">
-        </label>
-        <label>Manager
-          <input type="text" name="manager" maxlength="150">
-        </label>
+        <label>Department<input type="text" name="department" maxlength="150"></label>
+        <label>Job title<input type="text" name="jobTitle" maxlength="150"></label>
+        <label>Branch<input type="text" name="branch" maxlength="150"></label>
+        <label>Manager<input type="text" name="manager" maxlength="150"></label>
         <label>Time zone
           <input type="text" name="timezone" maxlength="150" value="Africa/Dar_es_Salaam">
         </label>
-
-        <label>Preferred language
-          <select name="preferredLanguage">
+        <fieldset class="preferred-languages-field">
+          <legend>Preferred languages</legend>
+          <span class="language-field-hint">Select all that apply</span>
+          <div class="preferred-language-options">
+            <label><input type="checkbox" class="preferred-language-choice" value="Kiswahili" checked> Kiswahili</label>
+            <label><input type="checkbox" class="preferred-language-choice" value="English"> English</label>
+            <label><input type="checkbox" class="preferred-language-choice" value="French"> Français</label>
+          </div>
+          <select name="preferredLanguage" class="no-select2" multiple hidden>
             <option value="Kiswahili" selected>Kiswahili</option>
             <option value="English">English</option>
-            <option value="Français">Français</option>
+            <option value="French">Français</option>
           </select>
-        </label>
-        <label>Two-factor status
-          <select name="mfa">
-            <option value="Pending" selected>Pending</option>
-            <option value="Enrolled">Enrolled</option>
-          </select>
-        </label>
-        <label>Last sign-in
-          <input type="date" name="lastLogin">
-        </label>
+        </fieldset>
         <label>Account locked
-          <select name="locked">
-            <option value="No" selected>No</option>
-            <option value="Yes">Yes</option>
-          </select>
+          <select name="locked"><option value="No" selected>No</option><option value="Yes">Yes</option></select>
         </label>
-        <label>Start date
-          <input type="date" name="startDate" value="<?= date('Y-m-d') ?>">
-        </label>
-
         <?php if (!$isEdit): ?>
-          <label>Password * (min 12 chars)
+          <label id="passwordField" hidden>Password * (min 12 chars)
             <input type="password" name="password" minlength="12" required autocomplete="new-password">
           </label>
-          <label>Confirm password *
+          <label id="passwordConfirmField" hidden>Confirm password *
             <input type="password" name="password_confirmation" minlength="12" required autocomplete="new-password">
           </label>
         <?php endif; ?>
@@ -216,7 +184,8 @@ include '../../includes/workspace-start.php';
         headers: authHeaders
       }).done(function (res) {
         const d = (res && res.data) || {};
-        canPickAgency = Array.isArray(d.agencies) && d.agencies.length > 0;
+        canPickAgency = d.superadmin === true;
+        $('#passwordField, #passwordConfirmField').prop('hidden', isEdit || !canPickAgency);
 
         KV.fillSelect('#roleSelect', d.roles || [], {
           placeholder: 'Select role',
@@ -245,19 +214,16 @@ include '../../includes/workspace-start.php';
       form.elements.name.value = u.name || '';
       form.elements.email.value = u.email || '';
       form.elements.contact.value = u.contact || '';
-      form.elements.firstName.value = u.firstName || '';
       form.elements.lastName.value = u.lastName || '';
       form.elements.employeeId.value = u.employeeId || '';
       form.elements.department.value = u.department || '';
       form.elements.jobTitle.value = u.jobTitle || '';
       form.elements.branch.value = u.branch || '';
       form.elements.manager.value = u.manager || '';
-      form.elements.timezone.value = u.timezone || '';
+      form.elements.timezone.value = u.timezone || 'Africa/Dar_es_Salaam';
       form.elements.notes.value = u.notes || '';
-      setDateVal(form.elements.lastLogin, u.lastLogin || '');
-      setDateVal(form.elements.startDate, u.startDate || '');
-      $(form.elements.preferredLanguage).val(u.preferredLanguage || 'English').trigger('change.select2');
-      $(form.elements.mfa).val(u.mfa || 'Pending').trigger('change.select2');
+      const savedLanguages = Array.isArray(u.preferredLanguages) ? u.preferredLanguages : [u.preferredLanguage || 'Kiswahili'];
+      setPreferredLanguages(savedLanguages);
       $(form.elements.locked).val(u.locked || 'No').trigger('change.select2');
 
       // Keep saved value if not in the options list
@@ -277,6 +243,20 @@ include '../../includes/workspace-start.php';
       const exists = $(selectEl).find('option').filter(function () { return this.value === String(value); }).length;
       if (!exists) $(selectEl).append('<option value="' + esc(value) + '">' + esc(KV.cleanLabel(label)) + '</option>');
     }
+
+    function setPreferredLanguages(languages) {
+      const selected = Array.isArray(languages) ? languages : [];
+      $(form.elements.preferredLanguage).val(selected).trigger('change');
+      $('.preferred-language-choice').each(function () {
+        this.checked = selected.includes(this.value);
+      });
+    }
+
+    $('.preferred-language-choice').on('change', function () {
+      const selected = $('.preferred-language-choice:checked').map(function () { return this.value; }).get();
+      $(form.elements.preferredLanguage).val(selected).trigger('change');
+      $('.preferred-languages-field').toggleClass('is-invalid', selected.length === 0);
+    });
 
     loadOptions().always(function () {
       if (!isEdit) return;
@@ -315,13 +295,16 @@ include '../../includes/workspace-start.php';
         if (!form.elements.region.value) {
           errors.push({ field: form.elements.region, msg: 'Region is required.' });
         }
+        if (!form.elements.preferredLanguage.selectedOptions.length) {
+          errors.push({ field: $('.preferred-language-choice').first()[0], msg: 'Select at least one preferred language.' });
+        }
         if (!isEdit && roleNeedsAgency() && !form.elements.organization.value) {
           errors.push({ field: form.elements.organization, msg: 'Organisation is required for this role.' });
         }
         if (contact && (contact.length > 30 || contact.replace(/\D/g, '').length < 7)) {
           errors.push({ field: form.elements.contact, msg: 'Contact phone must have 7–30 characters and at least 7 digits.' });
         }
-        if (!isEdit) {
+        if (!isEdit && canPickAgency) {
           const pw = form.elements.password.value;
           const pwc = form.elements.password_confirmation.value;
           if (pw.length < 12) {
@@ -362,7 +345,10 @@ include '../../includes/workspace-start.php';
       if (canPickAgency && form.elements.role.value !== 'superadmin') {
         items.push(['Organisation', selectedText(form.elements.organization)]);
       }
-      items.push(['Language', form.elements.preferredLanguage.value]);
+      items.push(['Employee ID', form.elements.employeeId.value.trim() || '—']);
+      items.push(['Last name', form.elements.lastName.value.trim() || '—']);
+      items.push(['Time zone', form.elements.timezone.value.trim() || 'Africa/Dar_es_Salaam']);
+      items.push(['Preferred languages', Array.from(form.elements.preferredLanguage.selectedOptions).map(function (option) { return option.text; }).join(', ') || '—']);
       $('#wizardReview').html(items.map(function (pair) {
         return '<div><small>' + esc(pair[0]) + '</small><b>' + esc(pair[1]) + '</b></div>';
       }).join(''));
@@ -394,7 +380,6 @@ include '../../includes/workspace-start.php';
         name: f.name.value.trim(),
         email: f.email.value.trim().toLowerCase(),
         contact: f.contact.value.trim() || null,
-        firstName: f.firstName.value.trim() || null,
         lastName: f.lastName.value.trim() || null,
         employeeId: f.employeeId.value.trim() || null,
         department: f.department.value.trim() || null,
@@ -402,11 +387,8 @@ include '../../includes/workspace-start.php';
         branch: f.branch.value.trim() || null,
         manager: f.manager.value.trim() || null,
         timezone: f.timezone.value.trim() || null,
-        preferredLanguage: f.preferredLanguage.value,
-        mfa: f.mfa.value,
+        preferredLanguages: Array.from(f.preferredLanguage.selectedOptions).map(function (option) { return option.value; }),
         locked: f.locked.value,
-        lastLogin: f.lastLogin.value || null,
-        startDate: f.startDate.value || null,
         notes: f.notes.value.trim() || null
       };
 
@@ -414,8 +396,10 @@ include '../../includes/workspace-start.php';
         payload.role = f.role.value;
         payload.region = f.region.value;
         if (canPickAgency && f.role.value !== 'superadmin') payload.organization = f.organization.value;
-        payload.password = f.password.value;
-        payload.password_confirmation = f.password_confirmation.value;
+        if (canPickAgency) {
+          payload.password = f.password.value;
+          payload.password_confirmation = f.password_confirmation.value;
+        }
       } else {
         // Send role and region only when changed
         if (!original || f.role.value !== (original.role || '')) payload.role = f.role.value;
@@ -430,8 +414,9 @@ include '../../includes/workspace-start.php';
 
       const $btn = $('#wizardSave').prop('disabled', true);
 
+      const inviteStaff = !isEdit && !canPickAgency;
       $.ajax({
-        url: apiBase + '/workspace/users' + (isEdit ? '/' + editId : ''),
+        url: apiBase + (inviteStaff ? '/workspace/users/invitations' : '/workspace/users' + (isEdit ? '/' + editId : '')),
         method: isEdit ? 'PATCH' : 'POST',
         contentType: 'application/json',
         dataType: 'json',
@@ -439,9 +424,9 @@ include '../../includes/workspace-start.php';
         data: JSON.stringify(buildPayload())
       })
         .done(function (res) {
-          KV.notify(res?.message || (isEdit ? 'User account updated.' : 'User account created.'), 'success');
+          KV.notify(res?.message || (isEdit ? 'User account updated.' : (inviteStaff ? 'Invitation sent.' : 'User account created.')), 'success');
           const newId = (res && res.data && res.data.membership_id) || editId;
-          setTimeout(function () { location.href = newId ? 'view.php?id=' + newId : 'list.php'; }, 900);
+          setTimeout(function () { location.href = newId && !inviteStaff ? 'view.php?id=' + newId : 'list.php'; }, 900);
         })
         .fail(function (xhr) {
           const errs = xhr.responseJSON && xhr.responseJSON.errors;

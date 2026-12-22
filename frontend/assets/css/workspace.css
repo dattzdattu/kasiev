@@ -3352,6 +3352,76 @@ select.select2-hidden-accessible,
   margin: 10px 0 14px;
 }
 
+.ops-edit #editor .preferred-languages-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ops-edit #editor .preferred-languages-field legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: #33475d;
+  font-size: max(10px, calc(11px - 3px));
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.ops-edit #editor .language-field-hint {
+  display: block;
+  margin: 0 0 6px;
+  color: #68798d;
+  font-size: max(10px, calc(10px - 3px));
+  font-weight: 400;
+}
+
+.ops-edit #editor .preferred-language-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ops-edit #editor .preferred-language-options label {
+  display: inline-flex;
+  min-height: 33px;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #cbd6e2;
+  border-radius: 7px;
+  background: #fff;
+  color: #33475d;
+  cursor: pointer;
+  font-size: max(10px, calc(11px - 3px));
+  font-weight: 550;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.ops-edit #editor .preferred-language-options label:has(input:checked) {
+  border-color: #8ba9c3;
+  background: #edf3f8;
+  color: #1d3047;
+}
+
+.ops-edit #editor .preferred-language-options label:hover {
+  border-color: #8ba9c3;
+  background: #f2f6fa;
+}
+
+.ops-edit #editor .preferred-language-options input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #244e77;
+}
+
+.ops-edit #editor .preferred-languages-field.is-invalid .preferred-language-options label {
+  border-color: #dc2626;
+}
+
 .ops-edit #editor label {
   gap: 4px;
   color: #33475d;
