@@ -146,6 +146,7 @@ $(function () {
   const editId = Number(form.dataset.id || 0);
   const presetLeaseId = Number(form.dataset.presetLease || 0);
   const presetInstallmentId = Number(form.dataset.presetInstallment || 0);
+  const presetDriverId = Number(new URLSearchParams(location.search).get('driver_id') || 0);
   let paymentId = Number(form.dataset.returnPayment || 0);
   const presetAmount = Number(form.dataset.presetAmount || 0);
   const isEdit = editId > 0;
@@ -170,6 +171,7 @@ $(function () {
   let allInvoices = [];
   let installmentDetails = null;
   let gatewayStatus = '';
+  let gatewayName = 'Pesapal';
   let paymentStatus = '';
   let paymentConfirmed = false;
   let localPaymentSimulation = false;
@@ -352,15 +354,19 @@ $(function () {
       $('#guidanceText').text('Enter any amount up to TZS ' + dueTotal.toLocaleString() + '. We apply it to the oldest due instalment first. Instalment #'+installmentDetails.installment_number+' is next.');
 
       if (paymentId) {
-        loadPesapalStatus();
+          loadOnlinePaymentStatus();
       }
     }).fail(function (xhr) {
       showError(KV.errorMessage(xhr, 'Could not load your installment details.'));
       $('#driverPay').prop('disabled', true);
     });
   } else {
-    $('#channelSelect option[value="pesapal"]').prop('hidden', true);
+    if (!isStaffCollectingForDriver) {
+      $('#channelSelect option[value="pesapal"]').prop('hidden', true);
+    }
     if (isStaffCollectingForDriver) {
+      $('#channelSelect option').not('[value="pesapal"]').remove();
+      $('#channelSelect').val('pesapal').trigger('change.select2');
       $('#agencyField, #nameField, #leaseField, #saleField, #methodField, #dateField, #payerField, #settledDateField').prop('hidden', true);
       $('#driverField').prop('hidden', false);
       $('#driverSelect').prop('required', true);
@@ -373,6 +379,8 @@ $(function () {
       $('.wizard-header span').eq(2).html('<b>3</b>Review');
       $('#attachmentField').appendTo($('.wizard-page[data-page="1"] .fields'));
       $('#guidanceText').text('Select the driver, then enter the amount collected. The payment is applied to the oldest overdue installment first.');
+      $('#driverPay').prop('hidden', false);
+      $('#wizardNext').prop('hidden', true);
     }
     if (!isEdit && presetAmount > 0) {
       form.elements.amount.value = presetAmount;
@@ -395,6 +403,9 @@ $(function () {
           value: function (driver) { return driver.id; },
           label: function (driver) { return (driver.name || 'Driver') + (driver.driver_number ? ' · ' + driver.driver_number : ''); }
         });
+        if (presetDriverId) {
+          $('#driverSelect').val(String(presetDriverId)).trigger('change');
+        }
       }
 
       let defaultAgency = agencies.length === 1 ? agencies[0].id : '';
@@ -475,6 +486,9 @@ $(function () {
           return;
         }
         clearError();
+        if (paymentId) {
+          loadOnlinePaymentStatus();
+        }
         $('#guidanceText').text('Enter up to TZS ' + dueTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '. The amount applies oldest overdue installments first, then today’s installment.');
       }).fail(function (xhr) {
         showError(KV.errorMessage(xhr, 'Could not load this driver’s due installments.'));
@@ -560,7 +574,7 @@ $(function () {
     ];
     if (isDriver) {
       items.unshift(['Installment', installmentDetails ? ('#' + installmentDetails.installment_number + ' · ID ' + installmentDetails.id) : '-']);
-      items.push(['Gateway', localPaymentSimulation ? 'Local test (Pesapal skipped)' : 'Pesapal']);
+      items.push(['Gateway', localPaymentSimulation ? ('Local test (' + gatewayName + ' simulated)') : gatewayName]);
       items.push(['Gateway status', gatewayStatus || '-']);
       items.push(['Payment status', paymentStatus || '-']);
       items.push(['Reference', form.elements.reference.value.trim() || '-']);
@@ -573,28 +587,32 @@ $(function () {
 
   function setPaymentReady(payment) {
     gatewayStatus = String(payment.gateway_status || '');
+    gatewayName = String(payment.payment_method || form.elements.payment_method.value || 'pesapal') === 'clickpesa' ? 'ClickPesa' : 'Pesapal';
     paymentStatus = String(payment.payment_status || payment.status || '');
     localPaymentSimulation = payment.local_simulation === true;
     if (payment.reference) form.elements.reference.value = payment.reference;
 
-    if (localPaymentSimulation || gatewayStatus.toUpperCase() === 'COMPLETED' || ['paid', 'received'].includes(paymentStatus.toLowerCase())) {
+    if (localPaymentSimulation || ['COMPLETED', 'SUCCESS'].includes(gatewayStatus.toUpperCase()) || ['paid', 'received'].includes(paymentStatus.toLowerCase())) {
       paymentConfirmed = true;
       paymentId = Number(payment.payment_id || payment.id || paymentId);
-      $('#amountInput, #channelSelect').prop('disabled', true);
+      if (payment.amount != null) {
+        $('#amountInput').val(Number(payment.amount).toFixed(2));
+      }
+      $('#amountInput, #channelSelect, #driverSelect').prop('disabled', true);
       $('#guidanceText').text(localPaymentSimulation
-        ? 'Local test mode skipped Pesapal. Continue to add an optional receipt and submit the payment for agency review.'
-        : 'Pesapal confirmed this installment. Continue to add an optional receipt and review the payment.');
+        ? ('Local test mode simulated ' + gatewayName + '. Continue to add an optional receipt and submit the payment for agency review.')
+        : (gatewayName + ' confirmed this installment. Continue to add an optional receipt and review the payment.'));
       setStep(0);
       return true;
     }
 
-    $('#guidanceText').text('Pesapal status: ' + (gatewayStatus || 'Awaiting confirmation') + '. You can retry checkout when ready.');
+    $('#guidanceText').text(gatewayName + ' status: ' + (gatewayStatus || 'Awaiting confirmation') + '. You can retry checkout when ready.');
     return false;
   }
 
-  function loadPesapalStatus() {
+  function loadOnlinePaymentStatus() {
     $.ajax({
-      url: apiBase + '/driver/payments/pesapal/' + paymentId,
+      url: apiBase + (isStaffCollectingForDriver ? '/agency/payments/online/' : '/driver/payments/online/') + paymentId,
       method: 'GET',
       dataType: 'json',
       headers: authHeaders
@@ -605,24 +623,35 @@ $(function () {
         return;
       }
       setPaymentReady(payment);
-      if (new URLSearchParams(location.search).get('pesapal') === 'returned') {
-        KV.notify('Pesapal returned you to this installment. Check the payment status before saving.', paymentConfirmed ? 'success' : 'info');
+      const returnedFromGateway = ['pesapal', 'clickpesa'].some(function (provider) {
+        return new URLSearchParams(location.search).get(provider) === 'returned';
+      });
+      if (returnedFromGateway) {
+        KV.notify(gatewayName + ' returned you to this installment. Check the payment status before saving.', paymentConfirmed ? 'success' : 'info');
       }
     }).fail(function (xhr) {
-      showError(KV.errorMessage(xhr, 'Could not verify the Pesapal payment status.'));
+      showError(KV.errorMessage(xhr, 'Could not verify the online payment status.'));
     });
   }
 
   $('#driverPay').on('click', function () {
     if (!validateStep(0) || !installmentDetails) return;
     const $btn = $(this).prop('disabled', true);
+    const endpoint = isStaffCollectingForDriver
+      ? '/agency/drivers/' + encodeURIComponent(form.elements.driver_id.value) + '/payments/online'
+      : '/driver/payments/online';
     $.ajax({
-      url: apiBase + '/driver/payments/pesapal',
+      url: apiBase + endpoint,
       method: 'POST',
       contentType: 'application/json',
       dataType: 'json',
       headers: authHeaders,
-      data: JSON.stringify({ amount: Number(form.elements.amount.value), installment_id: presetInstallmentId })
+      data: JSON.stringify({
+        amount: Number(form.elements.amount.value),
+        installment_id: installmentDetails.id,
+        payment_method: form.elements.payment_method.value,
+        ...(isStaffCollectingForDriver && selectedDriverLease ? { lease_id: selectedDriverLease.id } : {})
+      })
     }).done(function (res) {
       const data = res?.data || {};
       paymentId = Number(data.payment_id || paymentId);
@@ -634,9 +663,9 @@ $(function () {
         location.href = data.redirect_url;
         return;
       }
-      showError('Pesapal did not return a checkout link. Please try again.');
+      showError(gatewayName + ' did not return a checkout link. Please try again.');
     }).fail(function (xhr) {
-      showError(KV.errorMessage(xhr, 'Could not start Pesapal checkout.'));
+      showError(KV.errorMessage(xhr, 'Could not start the online payment.'));
     }).always(function () {
       $btn.prop('disabled', false);
     });
@@ -649,8 +678,9 @@ $(function () {
     $('.wizard-header span').removeClass('selected').removeAttr('aria-current')
       .eq(step).addClass('selected').attr('aria-current', 'step');
     $('#wizardPrev').prop('hidden', false);
-    $('#wizardNext').prop('hidden', step === 2 || (isDriver && step === 0 && !paymentConfirmed));
-    $('#driverPay').prop('hidden', !isDriver || step !== 0 || paymentConfirmed);
+    const requiresOnlinePayment = isDriver || isStaffCollectingForDriver;
+    $('#wizardNext').prop('hidden', step === 2 || (requiresOnlinePayment && step === 0 && !paymentConfirmed));
+    $('#driverPay').prop('hidden', !requiresOnlinePayment || step !== 0 || paymentConfirmed);
     $('#wizardSave').prop('hidden', step !== 2);
     if (step === 2) renderReview();
   }
@@ -667,42 +697,17 @@ $(function () {
     if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return;
     const $btn = $('#wizardSave').prop('disabled', true);
 
-    if (isStaffCollectingForDriver) {
-      const fd = new FormData();
-      fd.append('amount', form.elements.amount.value);
-      fd.append('payment_method', form.elements.payment_method.value);
-      if (form.elements.reference.value.trim()) fd.append('reference', form.elements.reference.value.trim());
-      if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
-      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
-      $.ajax({
-        url: apiBase + '/agency/drivers/' + encodeURIComponent(form.elements.driver_id.value) + '/payments/record',
-        method: 'POST',
-        data: fd,
-        processData: false,
-        contentType: false,
-        dataType: 'json',
-        headers: authHeaders
-      }).done(function (res) {
-        KV.notify(res?.message || 'Payment recorded for the driver.', 'success');
-        setTimeout(function () { location.href = 'list.php'; }, 800);
-      }).fail(function (xhr) {
-        showError(KV.errorMessage(xhr, 'Could not record payment for this driver.'));
-        $btn.prop('disabled', false);
-      });
-      return;
-    }
-
-    if (isDriver) {
+    if (isStaffCollectingForDriver || isDriver) {
       if (!paymentConfirmed || !paymentId) {
         showError('Complete the Pesapal payment before saving this record.');
         $btn.prop('disabled', false);
         return;
       }
       const fd = new FormData();
-      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
       if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
+      if (form.elements.attachment.files[0]) fd.append('attachment', form.elements.attachment.files[0]);
       $.ajax({
-        url: apiBase + '/driver/payments/pesapal/' + paymentId + '/complete',
+        url: apiBase + (isStaffCollectingForDriver ? '/agency/payments/online/' : '/driver/payments/online/') + paymentId + '/complete',
         method: 'POST',
         data: fd,
         processData: false,
@@ -713,7 +718,7 @@ $(function () {
         KV.notify(res?.message || 'Payment record saved.', 'success');
         setTimeout(function () { location.href = 'list.php'; }, 800);
       }).fail(function (xhr) {
-        showError(KV.errorMessage(xhr, 'Could not save the payment record.'));
+        showError(KV.errorMessage(xhr, 'Could not save the online payment record.'));
         $btn.prop('disabled', false);
       });
       return;
