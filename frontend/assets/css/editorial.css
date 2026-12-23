@@ -46,6 +46,14 @@
 @media(max-width:1120px){.layout{grid-template-columns:187px minmax(0,1fr)}.dashboard-content .dashboardcharts{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.layout{display:block}.dashboard-content .dashboardcharts{grid-template-columns:minmax(0,1fr)}.mobility-photo{inset:0;width:100%}.public-hero::after{background:linear-gradient(0deg,#12213a 1%,#172942d9 40%,#192d4810 100%)}.public-home .hero{align-items:flex-end;min-height:490px}.public-home .pitch{max-width:100%}.public-home .pitch h1{font-size: clamp(max(10px, calc(2.2rem - 3px)), max(10px, calc(10vw - 3px)), max(10px, calc(4rem - 3px)))}.access-page::before{background-position:62% 50%}.access-story{min-height:145px}}
 
+.public-home .pitch .hero-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #d8e5f5;border-radius:9px;background:#ffffff17;color:#fff;font-weight:700;text-decoration:none;transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.public-home .pitch .hero-action:hover{background:#f2f6fa;color:#142239;border-color:#f2f6fa;transform:translateY(-1px)}
+.public-home .pitch .row button.mint{background:#f2f6fa;color:#142239;border-color:#f2f6fa}
+.public-home .pitch .row button.mint:hover{background:#dce7f4;border-color:#dce7f4}
+.public-home .strip.hero-strip{position:relative;z-index:1;width:min(1200px,calc(100% - 48px));margin:-28px auto 28px;padding:15px 22px;border:1px solid #d8e2ef;border-radius:12px;background:#f2f6fa;color:#394d68;box-shadow:0 10px 28px #14223918}
+.public-home .strip.hero-strip strong{color:#172b48}
+@media(max-width:760px){.public-home .strip.hero-strip{width:calc(100% - 28px);margin-top:-18px;padding:12px 15px;gap:8px}}
+
 /* Compact the sign-in typography and controls without changing its two-panel layout. */
 .login-access {
   padding: clamp(20px, 3vw, 42px) 4vw 18px;

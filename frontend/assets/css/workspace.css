@@ -3911,3 +3911,75 @@ select.select2-hidden-accessible,
 .notif-item strong { display: block; font-size: .82rem; color: #172942; margin-bottom: 2px; }
 .notif-item span { display: block; font-size: .76rem; color: #5b6d82; line-height: 1.35; }
 .notif-empty { padding: 18px 14px; text-align: center; color: #6b7d92; font-size: .82rem; }
+
+.ops-bar .tools .notif-menu {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 110px));
+  border-color: #d4deea;
+  border-radius: 12px;
+  box-shadow: 0 18px 46px rgba(18, 36, 58, .2);
+}
+.ops-bar .tools .notif-menu[hidden] { display: none !important; }
+.ops-bar .tools .notif-menu-head {
+  flex: 0 0 auto;
+  min-height: 56px;
+  padding: 12px 16px;
+  background: #f7f9fc;
+  color: #172942;
+  font-size: 14px;
+}
+.ops-bar .tools .notif-menu-head button {
+  height: auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #cad9e7;
+  border-radius: 7px;
+  background: #fff;
+  color: #244e77;
+  line-height: 1.2;
+}
+.ops-bar .tools .notif-menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ops-bar .tools .notif-menu .notif-item {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 68px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid #edf1f6;
+  border-radius: 0;
+  background: #fff;
+  color: inherit;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}
+.ops-bar .tools .notif-menu .notif-item.unread { background: #f3f7fc; }
+.ops-bar .tools .notif-menu .notif-item:hover { background: #eaf2fa; }
+.ops-bar .tools .notif-menu .notif-item strong {
+  margin-bottom: 4px;
+  color: #172942;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ops-bar .tools .notif-menu .notif-item span {
+  color: #5b6d82;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ops-bar .tools .notif-menu .notif-empty { padding: 28px 18px; font-size: 13px; }
+
+@media (max-width: 640px) {
+  .ops-bar .tools .notif-menu { right: -88px; width: min(420px, calc(100vw - 24px)); }
+}

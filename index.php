@@ -34,14 +34,14 @@ include 'frontend/includes/header.php';
 </h1>
 <p>KasiEV inaunganisha mauzo ya ENERSCI, ukodishaji wa magari kwa madereva, makusanyo na usimamizi wa magari katika mfumo mmoja.</p>
 <div class="row">
-<a class="ghost" href="driver-apply.php" style="display:inline-flex;align-items:center;text-decoration:none;">Sajili dereva</a>
+<a class="hero-action" href="driver-apply.php">Sajili dereva</a>
 <button type="button" class="mint" data-act="go" data-route="#login" title="">Ingia →</button>
-<a class="ghost" href="agent-apply.php" style="display:inline-flex;align-items:center;text-decoration:none;">Omba kuwa wakala</a>
+<a class="hero-action" href="agent-apply.php">Omba kuwa wakala</a>
 </div>
 </section>
 </div>
 </div>
-<div class="strip">
+<div class="strip hero-strip">
 <strong>ENERSCI · Tanzania</strong><span>Mauzo → Ukodishaji → Malipo → Umiliki</span><span>Kiswahili · English · Français</span>
 </div>
 <section class="section shell" id="platform">

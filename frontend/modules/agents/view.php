@@ -208,9 +208,45 @@ $(function () {
       dataType: 'json',
       headers: authHeaders
     }).done(function (res) {
-      if (res && res.data) renderRecord(res.data);
+      if (res && res.data) {
+        renderRecord(res.data);
+        loadAuditHistory();
+      }
     }).fail(function (xhr) {
       KV.notify(KV.errorMessage(xhr, 'Failed to load agent record.'), 'warning');
+    });
+  }
+
+  function loadAuditHistory() {
+    $('#auditBody').html('<tr><td colspan="6" class="muted">Loading audit history...</td></tr>');
+    $.ajax({
+      url: apiBase + (recordType === 'application'
+        ? '/agent-applications/' + recordId + '/audit'
+        : '/agencies/' + recordId + '/audit'),
+      method: 'GET',
+      dataType: 'json',
+      headers: authHeaders
+    }).done(function (res) {
+      const events = res?.data || [];
+      if (!events.length) {
+        $('#auditBody').html('<tr><td colspan="6" class="muted">No audit events have been recorded yet.</td></tr>');
+        return;
+      }
+
+      $('#auditBody').html(events.map(function (event) {
+        const eventDate = event.date ? new Date(event.date) : null;
+        const formattedDate = eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate.toLocaleString() : '—';
+        return '<tr>'
+          + '<td>' + esc(formattedDate) + '</td>'
+          + '<td>' + esc(event.actor || '—') + '</td>'
+          + '<td>' + esc(event.action || '—') + '</td>'
+          + '<td>' + esc(event.before || '—') + '</td>'
+          + '<td>' + esc(event.after || '—') + '</td>'
+          + '<td>' + esc(event.notes || '—') + '</td>'
+          + '</tr>';
+      }).join(''));
+    }).fail(function () {
+      $('#auditBody').html('<tr><td colspan="6" class="muted">Could not load audit history.</td></tr>');
     });
   }
 

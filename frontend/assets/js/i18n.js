@@ -10,6 +10,9 @@
   let translationRequest = 0;
 
   function savedLocale() {
+    const queryLocale = new URLSearchParams(window.location.search).get('l');
+    if (queryLocale && /^\d+$/.test(queryLocale)) return legacyLocales[Number(queryLocale)] || 'sw';
+    if (queryLocale && /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(queryLocale)) return queryLocale;
     const value = localStorage.getItem('kasiev-lang');
     if (value && /^\d+$/.test(value)) return legacyLocales[Number(value)] || 'sw';
     if (value) return value;
@@ -33,9 +36,14 @@
     const trimmed = text.trim();
     if (!trimmed) return text;
     let value = databaseTranslations[trimmed];
-    if (!value && KV_TEXT && KV_TEXT[trimmed] && KV.locale !== 'sw') {
+    if ((!value || value === trimmed) && KV_EN_TEXT && KV_EN_TEXT[trimmed] && KV.locale !== 'en') {
+      const localeIndex = KV.locale === 'sw' ? 0 : KV.locale === 'fr' ? 1 : -1;
+      const fallback = localeIndex >= 0 ? KV_EN_TEXT[trimmed][localeIndex] : null;
+      if (fallback) value = fallback;
+    }
+    if ((!value || value === trimmed) && KV_TEXT && KV_TEXT[trimmed] && KV.locale !== 'sw') {
       const fallback = KV_TEXT[trimmed][legacyLocales.indexOf(KV.locale) - 1];
-      value = fallback;
+      if (fallback) value = fallback;
     }
     if (!value || value === trimmed) return text;
     const start = text.indexOf(trimmed);

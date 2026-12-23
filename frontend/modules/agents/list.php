@@ -173,7 +173,6 @@ $(function () {
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
         +   (row.recordType === 'agency' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(row.id) + '" data-type="' + esc(row.recordType) + '">PDF</button>'
-        +   '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
         + '</td>'
         + '</tr>';
     }).join('');

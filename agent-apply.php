@@ -5,14 +5,39 @@ $public = true;
 include 'frontend/includes/header.php';
 ?>
 <style>
+  .apply-access-page {
+    box-sizing: border-box;
+    height: calc(100vh - 66px);
+    min-height: 0;
+    padding: 10px 2vw;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .top.site-top.apply-site-top {
+    box-sizing: border-box;
+    height: 66px;
+    min-height: 66px;
+    padding: 4px 4vw;
+  }
+  .apply-site-top .brand {
+    width: 150px;
+  }
+  .apply-site-top .tools select {
+    box-sizing: border-box;
+    min-height: 40px;
+    height: 40px;
+    padding: 6px 28px 6px 12px;
+    line-height: 1.2;
+    vertical-align: middle;
+  }
   .apply-card {
-    max-width: 880px;
+    max-width: 1280px;
     width: 100%;
-    margin: 22px auto;
-    padding: 26px 30px;
+    margin: 0 auto;
+    padding: 10px 18px;
     background: #fff;
     border: 1px solid #dce5ee;
-    border-radius: 14px;
+    border-radius: 12px;
     box-shadow: 0 2px 8px rgba(23, 41, 66, .05);
   }
   .apply-head {
@@ -20,40 +45,46 @@ include 'frontend/includes/header.php';
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 16px;
-    margin-bottom: 18px;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
     border-bottom: 1px solid #e6edf4;
   }
   .apply-head .eyebrow {
     color: #367b79;
-    font-size: .75rem;
+    font-size: .68rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .08em;
   }
   .apply-head h1 {
-    margin: 4px 0 2px;
-    font-size: 1.55rem;
+    margin: 3px 0 2px;
+    font-size: 1.18rem;
+    line-height: 1.2;
     color: #172942;
   }
+  .apply-head p.muted {
+    font-size: .82rem;
+    line-height: 1.45;
+  }
   .apply-section-title {
-    margin: 18px 0 10px;
-    font-size: .92rem;
+    margin: 9px 0 5px;
+    font-size: .76rem;
     font-weight: 700;
-    color: #172942;
+    color: #526178;
   }
   .apply-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px 10px;
   }
   .apply-grid label,
   .apply-grid .apply-field {
     display: block;
-    font-size: .84rem;
+    font-size: .72rem;
+    line-height: 1.35;
     font-weight: 600;
-    color: #24364d;
+    color: #526178;
     margin: 0;
   }
   .apply-grid label input,
@@ -62,7 +93,7 @@ include 'frontend/includes/header.php';
   .apply-grid label textarea,
   .apply-grid label .select2-container,
   .apply-grid .apply-field .select2-container {
-    margin-top: 5px;
+    margin-top: 3px;
     width: 100%;
   }
   .apply-grid label select.select2-hidden-accessible,
@@ -79,6 +110,49 @@ include 'frontend/includes/header.php';
   .apply-grid .span-all {
     grid-column: 1 / -1;
   }
+  .apply-card .credentials-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .apply-card .credentials-grid > .span-all {
+    grid-column: auto;
+  }
+  .apply-card input:not([type="file"]),
+  .apply-card select:not(.select2-hidden-accessible),
+  .apply-card textarea,
+  .apply-card .select2-container--default .select2-selection--single {
+    min-height: 32px;
+    border-radius: 6px;
+    font-size: .76rem;
+    color: #526178;
+  }
+  .apply-card input:not([type="file"]),
+  .apply-card select:not(.select2-hidden-accessible),
+  .apply-card textarea {
+    padding: 6px 8px;
+  }
+  .apply-card .select2-container--default .select2-selection--single {
+    height: 32px;
+  }
+  .apply-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 30px;
+    padding-left: 8px;
+    font-size: .76rem;
+    color: #526178;
+  }
+  .apply-card .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 30px;
+  }
+  .apply-card input[type="file"],
+  .apply-card small.muted {
+    font-size: .76rem;
+  }
+  .apply-card input[type="file"] {
+    max-height: 34px;
+    padding: 4px;
+  }
+  .apply-card textarea {
+    min-height: 44px;
+  }
   .req-star {
     color: #dc2626;
     font-weight: 700;
@@ -87,19 +161,137 @@ include 'frontend/includes/header.php';
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-    padding-top: 16px;
+    gap: 8px;
+    margin-top: 9px;
+    padding-top: 8px;
     border-top: 1px solid #e6edf4;
+  }
+  .apply-card .primary,
+  .apply-card .light-action,
+  .apply-card .inline {
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: .74rem;
+  }
+  .apply-card .primary[aria-busy="true"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    opacity: .82;
+    cursor: wait;
+  }
+  .apply-submit-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255, 255, 255, .5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: apply-submit-spin .7s linear infinite;
+  }
+  @keyframes apply-submit-spin {
+    to { transform: rotate(360deg); }
+  }
+  .apply-card .inline {
+    padding-inline: 4px;
+  }
+  .apply-card #applyMessage {
+    font-size: .8rem;
+    line-height: 1.45;
+  }
+  .password-help {
+    position: relative;
+    display: inline-flex;
+    width: 15px;
+    height: 15px;
+    align-items: center;
+    justify-content: center;
+    margin-left: 3px;
+    border: 1px solid #9aa9bb;
+    border-radius: 50%;
+    color: #526178;
+    font-size: .62rem;
+    font-weight: 700;
+    cursor: help;
+    vertical-align: 1px;
+  }
+  .password-help-text {
+    position: absolute;
+    z-index: 20;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    width: 250px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #253954;
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: 0 5px 14px rgba(23, 41, 66, .2);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 3px);
+    transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
+  }
+  .password-help:hover .password-help-text,
+  .password-help:focus .password-help-text,
+  .password-help:focus-within .password-help-text {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+  .apply-card .flatpickr-calendar {
+    max-width: min(315px, calc(100vw - 24px));
+    font-size: .76rem;
+    box-shadow: 0 8px 24px rgba(23, 41, 66, .16);
   }
   .apply-card .is-invalid,
   .apply-card .select2-container.is-invalid .select2-selection {
     border-color: #dc2626 !important;
     box-shadow: 0 0 0 2px rgba(220, 38, 38, .12);
   }
+  @media (max-width: 700px) {
+    .apply-access-page {
+      height: auto;
+      min-height: 0;
+      padding: 8px 12px 12px;
+      align-content: start;
+    }
+    .apply-card {
+      margin: 0 auto;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .apply-head {
+      align-items: flex-start;
+    }
+    .apply-head h1 {
+      font-size: 1.2rem;
+    }
+    .apply-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .apply-card .credentials-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 480px) {
+    .apply-grid,
+    .apply-card .credentials-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .apply-grid .span-all,
+    .apply-card .credentials-grid > .span-all {
+      grid-column: 1;
+    }
+  }
 </style>
 <div id="app">
-  <header class="top site-top">
+  <header class="top site-top apply-site-top">
     <a href="index.php" aria-label="KasiEV">
       <img class="brand" src="frontend/assets/images/brand.webp" alt="Kasi EV, powered by ENERSCI Ltd">
     </a>
@@ -112,7 +304,7 @@ include 'frontend/includes/header.php';
     </div>
   </header>
 
-  <main class="access-page">
+  <main class="access-page apply-access-page">
     <section class="apply-card">
       <div class="apply-head">
         <div>
@@ -194,19 +386,19 @@ include 'frontend/includes/header.php';
             <input type="tel" name="contact" maxlength="30" required placeholder="+255712345678">
           </label>
 
-          <label class="span-all">Address <span class="req-star">*</span>
+          <label>Address <span class="req-star">*</span>
             <input type="text" name="address" maxlength="1000" required placeholder="Street, building, city">
           </label>
         </div>
 
         <div class="apply-section-title">Account credentials &amp; supporting document</div>
-        <div class="apply-grid">
+        <div class="apply-grid credentials-grid">
           <label>Email <span class="req-star">*</span>
             <input type="email" name="email" maxlength="255" required placeholder="owner@agency.co.tz">
           </label>
 
-          <label>Password <span class="req-star">*</span>
-            <input type="password" name="password" minlength="12" maxlength="255" required autocomplete="new-password" placeholder="Minimum 12 characters">
+          <label>Password <span class="req-star">*</span><span class="password-help" tabindex="0" aria-label="Password guidance">?<span class="password-help-text" role="tooltip">Use at least 12 characters. A mix of uppercase and lowercase letters, numbers, and symbols is recommended.</span></span>
+            <input type="password" name="password" minlength="12" maxlength="255" required autocomplete="new-password" placeholder="Minimum 12 characters" title="Use at least 12 characters. A mix of uppercase and lowercase letters, numbers, and symbols is recommended.">
           </label>
 
           <label>Confirm password <span class="req-star">*</span>
@@ -240,6 +432,8 @@ $(function () {
   const form = document.getElementById('agentApplyForm');
   const apiBase = KV.apiBase;
   const $msg = $('#applyMessage');
+  const todayInTanzania = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
+  form.elements.permit_expiry.min = todayInTanzania;
 
   if ($.fn.select2) {
     $(form).find('select').select2({ width: '100%', minimumResultsForSearch: 0 });
@@ -250,7 +444,10 @@ $(function () {
         altInput: true,
         altFormat: 'd-M-Y',
         dateFormat: 'Y-m-d',
-        allowInput: true
+        allowInput: true,
+        disableMobile: true,
+        static: false,
+        position: 'auto'
       });
     });
   }
@@ -312,12 +509,14 @@ $(function () {
     const password = form.elements.password.value;
     const confirm = form.elements.password_confirmation.value;
     const file = form.elements.attachment.files[0];
+    const permitExpiry = form.elements.permit_expiry.value;
 
     if (!name) errors.push({ field: form.elements.name, msg: 'Agency / Business name is required.' });
     if (!license) errors.push({ field: form.elements.license, msg: 'Licence / ID is required.' });
     if (!regionId) errors.push({ field: form.elements.region_id, msg: 'Region is required.' });
     if (!contact || contact.replace(/\D/g, '').length < 7) errors.push({ field: form.elements.contact, msg: 'Contact phone is required (min 7 digits).' });
     if (!address) errors.push({ field: form.elements.address, msg: 'Address is required.' });
+    if (permitExpiry && permitExpiry < todayInTanzania) errors.push({ field: form.elements.permit_expiry, msg: 'Permit expiry must be today or a future date.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: form.elements.email, msg: 'Enter a valid email address.' });
     if (password.length < 12) errors.push({ field: form.elements.password, msg: 'Password must be at least 12 characters.' });
     if (password !== confirm) errors.push({ field: form.elements.password_confirmation, msg: 'Password confirmation does not match.' });
@@ -356,7 +555,12 @@ $(function () {
     if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
     if (file) fd.append('attachment', file);
 
-    const $btn = $('#submitApplyBtn').prop('disabled', true);
+    const $btn = $('#submitApplyBtn');
+    const originalButtonHtml = $btn.html();
+    $btn.prop('disabled', true)
+      .attr('aria-busy', 'true')
+      .html('<span class="apply-submit-spinner" aria-hidden="true"></span><span>Submitting...</span>');
+    let applicationSubmitted = false;
     $.ajax({
       url: apiBase + '/agent-applications',
       method: 'POST',
@@ -366,17 +570,22 @@ $(function () {
       dataType: 'json',
       headers: { Accept: 'application/json' }
     }).done(function (res) {
+      applicationSubmitted = true;
       form.reset();
       $('#businessTypeSelect, #regionSelect, #districtSelect').val('').trigger('change.select2');
       $(form).find('input[type="date"]').each(function () { if (this._flatpickr) this._flatpickr.clear(); });
       $msg.attr('class', 'notice').text(
         (res?.message || 'Agent application submitted.') + ' Once approved by ENERSCI, you can sign in using your email and password.'
       );
+      setTimeout(function () {
+        window.location.href = new URL('index.php', window.location.href).href;
+      }, 1200);
       KV.notify('Application submitted for review.', 'success');
     }).fail(function (xhr) {
+      $btn.html(originalButtonHtml).removeAttr('aria-busy');
       $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not submit agent application.'));
     }).always(function () {
-      $btn.prop('disabled', false);
+      if (!applicationSubmitted) $btn.prop('disabled', false);
     });
   });
 });

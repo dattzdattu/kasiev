@@ -5,14 +5,39 @@ $public = true;
 include 'frontend/includes/header.php';
 ?>
 <style>
-  .apply-card {
-    max-width: 880px;
+  .driver-access-page {
+    box-sizing: border-box;
+    height: calc(100vh - 66px);
+    min-height: 0;
+    padding: 10px 2vw;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .top.site-top.driver-site-top {
+    box-sizing: border-box;
+    height: 66px;
+    min-height: 66px;
+    padding: 4px 4vw;
+  }
+  .driver-site-top .brand {
+    width: 150px;
+  }
+  .driver-site-top .tools select {
+    box-sizing: border-box;
+    min-height: 40px;
+    height: 40px;
+    padding: 6px 28px 6px 12px;
+    line-height: 1.2;
+    vertical-align: middle;
+  }
+  .driver-apply-card {
+    max-width: 1280px;
     width: 100%;
-    margin: 22px auto;
-    padding: 26px 30px;
+    margin: 0 auto;
+    padding: 10px 18px;
     background: #fff;
     border: 1px solid #dce5ee;
-    border-radius: 14px;
+    border-radius: 12px;
     box-shadow: 0 2px 8px rgba(23, 41, 66, .05);
   }
   .apply-head {
@@ -20,40 +45,46 @@ include 'frontend/includes/header.php';
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 16px;
-    margin-bottom: 18px;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
     border-bottom: 1px solid #e6edf4;
   }
   .apply-head .eyebrow {
     color: #367b79;
-    font-size: .75rem;
+    font-size: .68rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .08em;
   }
   .apply-head h1 {
-    margin: 4px 0 2px;
-    font-size: 1.55rem;
+    margin: 3px 0 2px;
+    font-size: 1.18rem;
+    line-height: 1.2;
     color: #172942;
   }
+  .apply-head p.muted {
+    font-size: .82rem;
+    line-height: 1.45;
+  }
   .apply-section-title {
-    margin: 18px 0 10px;
-    font-size: .92rem;
+    margin: 9px 0 5px;
+    font-size: .76rem;
     font-weight: 700;
-    color: #172942;
+    color: #526178;
   }
   .apply-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px 10px;
   }
   .apply-grid label,
   .apply-grid .apply-field {
     display: block;
-    font-size: .84rem;
+    font-size: .72rem;
+    line-height: 1.35;
     font-weight: 600;
-    color: #24364d;
+    color: #526178;
     margin: 0;
   }
   .apply-grid label input,
@@ -62,7 +93,7 @@ include 'frontend/includes/header.php';
   .apply-grid label textarea,
   .apply-grid label .select2-container,
   .apply-grid .apply-field .select2-container {
-    margin-top: 5px;
+    margin-top: 3px;
     width: 100%;
   }
   .apply-grid label select.select2-hidden-accessible,
@@ -79,6 +110,52 @@ include 'frontend/includes/header.php';
   .apply-grid .span-all {
     grid-column: 1 / -1;
   }
+  .driver-apply-card input:not([type="file"]),
+  .driver-apply-card select:not(.select2-hidden-accessible),
+  .driver-apply-card textarea,
+  .driver-apply-card .select2-container--default .select2-selection--single {
+    min-height: 32px;
+    border-radius: 6px;
+    font-size: .76rem;
+    color: #526178;
+  }
+  .driver-apply-card input:not([type="file"]),
+  .driver-apply-card select:not(.select2-hidden-accessible),
+  .driver-apply-card textarea {
+    padding: 6px 8px;
+  }
+  .driver-apply-card .select2-container--default .select2-selection--single {
+    height: 32px;
+  }
+  .driver-apply-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 30px;
+    padding-left: 8px;
+    font-size: .76rem;
+    color: #526178;
+  }
+  .driver-apply-card .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 30px;
+  }
+  .driver-apply-card .driver-address-field {
+    grid-column: span 2;
+  }
+  .driver-apply-card .driver-notes-field {
+    grid-column: span 1;
+  }
+  .driver-apply-card .driver-document-field {
+    grid-column: 1 / -1;
+  }
+  .driver-apply-card input[type="file"],
+  .driver-apply-card small.muted {
+    font-size: .76rem;
+  }
+  .driver-apply-card input[type="file"] {
+    max-height: 34px;
+    padding: 4px;
+  }
+  .driver-apply-card textarea {
+    min-height: 44px;
+  }
   .req-star {
     color: #dc2626;
     font-weight: 700;
@@ -87,19 +164,90 @@ include 'frontend/includes/header.php';
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-    padding-top: 16px;
+    gap: 8px;
+    margin-top: 9px;
+    padding-top: 8px;
     border-top: 1px solid #e6edf4;
+  }
+  .driver-apply-card .primary,
+  .driver-apply-card .light-action,
+  .driver-apply-card .inline {
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: .74rem;
+  }
+  .driver-apply-card .inline {
+    padding-inline: 4px;
+  }
+  .driver-apply-card #applyMessage {
+    font-size: .8rem;
+    line-height: 1.45;
+  }
+  .driver-apply-card .flatpickr-calendar {
+    max-width: min(315px, calc(100vw - 24px));
+    font-size: .76rem;
+    box-shadow: 0 8px 24px rgba(23, 41, 66, .16);
+  }
+  .driver-apply-card .primary[aria-busy="true"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    opacity: .82;
+    cursor: wait;
+  }
+  .driver-submit-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255, 255, 255, .5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: driver-submit-spin .7s linear infinite;
+  }
+  @keyframes driver-submit-spin {
+    to { transform: rotate(360deg); }
   }
   .apply-card .is-invalid,
   .apply-card .select2-container.is-invalid .select2-selection {
     border-color: #dc2626 !important;
     box-shadow: 0 0 0 2px rgba(220, 38, 38, .12);
   }
+  @media (max-width: 700px) {
+    .driver-access-page {
+      height: auto;
+      min-height: 0;
+      padding: 8px 12px 12px;
+      align-content: start;
+    }
+    .driver-apply-card {
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .apply-head {
+      align-items: flex-start;
+    }
+    .apply-head h1 {
+      font-size: 1.2rem;
+    }
+    .apply-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .driver-apply-card .driver-address-field,
+    .driver-apply-card .driver-notes-field,
+    .driver-apply-card .driver-document-field {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 480px) {
+    .apply-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 </style>
 <div id="app">
-  <header class="top site-top">
+  <header class="top site-top driver-site-top">
     <a href="index.php" aria-label="KasiEV">
       <img class="brand" src="frontend/assets/images/brand.webp" alt="Kasi EV, powered by ENERSCI Ltd">
     </a>
@@ -112,8 +260,8 @@ include 'frontend/includes/header.php';
     </div>
   </header>
 
-  <main class="access-page">
-    <section class="apply-card">
+  <main class="access-page driver-access-page">
+    <section class="apply-card driver-apply-card">
       <div class="apply-head">
         <div>
           <div class="eyebrow">KasiEV · Driver onboarding</div>
@@ -190,16 +338,16 @@ include 'frontend/includes/header.php';
         </div>
 
         <div class="apply-section-title">Address &amp; supporting document</div>
-        <div class="apply-grid">
-          <label class="span-all">Address
+        <div class="apply-grid driver-doc-grid">
+          <label class="span-all driver-address-field">Address
             <input type="text" name="address" maxlength="1000" placeholder="Street, ward or district">
           </label>
 
-          <label class="span-all">Notes
+          <label class="span-all driver-notes-field">Notes
             <textarea name="notes" rows="2" maxlength="2000"></textarea>
           </label>
 
-          <label class="span-all">Licence / ID document
+          <label class="span-all driver-document-field">Licence / ID document
             <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf">
             <small class="muted">JPEG, PNG, WebP or PDF up to 2 MB</small>
           </label>
@@ -232,7 +380,10 @@ $(function () {
         altInput: true,
         altFormat: 'd-M-Y',
         dateFormat: 'Y-m-d',
-        allowInput: true
+        allowInput: true,
+        disableMobile: true,
+        static: false,
+        position: 'auto'
       });
     });
   }
@@ -327,7 +478,12 @@ $(function () {
     if (form.elements.notes.value.trim()) fd.append('notes', form.elements.notes.value.trim());
     if (file) fd.append('attachment', file);
 
-    const $btn = $('#submitApplyBtn').prop('disabled', true);
+    const $btn = $('#submitApplyBtn');
+    const originalButtonHtml = $btn.html();
+    $btn.prop('disabled', true)
+      .attr('aria-busy', 'true')
+      .html('<span class="driver-submit-spinner" aria-hidden="true"></span><span>Submitting...</span>');
+    let applicationSubmitted = false;
     $.ajax({
       url: apiBase + '/driver-applications',
       method: 'POST',
@@ -337,17 +493,22 @@ $(function () {
       dataType: 'json',
       headers: { Accept: 'application/json' }
     }).done(function (res) {
+      applicationSubmitted = true;
       form.reset();
       $('#agencySelect, #regionSelect, select[name="gender"]').val('').trigger('change.select2');
       $(form).find('input[type="date"]').each(function () { if (this._flatpickr) this._flatpickr.clear(); });
       $msg.attr('class', 'notice').text(
         (res?.message || 'Driver application submitted.') + ' Once approved by the agency, use the enrollment link to set your password and sign in.'
       );
+      setTimeout(function () {
+        window.location.href = new URL('index.php', window.location.href).href;
+      }, 1200);
       KV.notify('Application submitted for review.', 'success');
     }).fail(function (xhr) {
+      $btn.html(originalButtonHtml).removeAttr('aria-busy');
       $msg.attr('class', 'notice danger').text(KV.errorMessage(xhr, 'Could not submit driver application.'));
     }).always(function () {
-      $btn.prop('disabled', false);
+      if (!applicationSubmitted) $btn.prop('disabled', false);
     });
   });
 });

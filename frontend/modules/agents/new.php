@@ -175,6 +175,11 @@ $(function () {
   const apiBase = KV.apiBase;
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const $msg = $('#formMessage');
+  const todayInTanzania = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
+  form.elements.permitExpiry.min = todayInTanzania;
+  if (form.elements.permitExpiry._flatpickr) {
+    form.elements.permitExpiry._flatpickr.set('minDate', todayInTanzania);
+  }
   let step = 0;
 
   function markInvalid(field) {
@@ -306,6 +311,9 @@ $(function () {
       }
       if (permitExpiry && !permitRef) {
         errors.push({ field: form.elements.permitRef, msg: 'Permit expiry requires a business permit reference.' });
+      }
+      if (permitExpiry && permitExpiry < todayInTanzania) {
+        errors.push({ field: form.elements.permitExpiry, msg: 'Permit expiry must be today or a future date.' });
       }
     }
 
@@ -472,14 +480,23 @@ $(function () {
         rating: form.elements.rating.value !== '' ? Number(form.elements.rating.value) : null,
         notes: form.elements.notes.value.trim() || null
       };
+      const fd = new FormData();
+      fd.append('_method', 'PATCH');
+      Object.keys(payload).forEach(function (key) {
+        fd.append(key, payload[key] == null ? '' : String(payload[key]));
+      });
+      if (form.elements.attachment.files[0]) {
+        fd.append('attachment', form.elements.attachment.files[0]);
+      }
 
       $.ajax({
         url: apiBase + '/agencies/' + editId,
-        method: 'PATCH',
-        contentType: 'application/json',
+        method: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
         dataType: 'json',
-        headers: authHeaders,
-        data: JSON.stringify(payload)
+        headers: authHeaders
       })
         .done(function () {
           KV.notify('Agency updated successfully.', 'success');
