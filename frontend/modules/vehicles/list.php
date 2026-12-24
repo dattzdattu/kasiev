@@ -112,8 +112,11 @@ $(function () {
     return '';
   }
 
-  function statusLabelFor(status) {
-    return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  function statusLabelFor(vehicle) {
+    if (vehicle.status === 'available') {
+      return vehicle.agency ? 'Available for lease' : 'Available for quotation';
+    }
+    return vehicle.status ? vehicle.status.charAt(0).toUpperCase() + vehicle.status.slice(1) : '—';
   }
 
   function loadFilters() {
@@ -185,7 +188,7 @@ $(function () {
         + '<td>' + esc(battery) + '</td>'
         + '<td>' + esc(odometer) + '</td>'
         + '<td class="date-cell">' + esc(dateStr) + '</td>'
-        + '<td class="row-status"><span class="badge ' + badgeClassFor(v.status) + '">' + esc(statusLabelFor(v.status)) + '</span></td>'
+        + '<td class="row-status"><span class="badge ' + badgeClassFor(v.status) + '">' + esc(statusLabelFor(v)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
         +   '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>'

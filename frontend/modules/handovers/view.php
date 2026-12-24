@@ -92,8 +92,17 @@ $(function () {
   }
 
   function downloadProtected(url, filename) {
-    fetch(url, { headers: { Authorization: 'Bearer ' + token } })
-      .then(function (r) { return r.blob(); })
+    const apiOrigin = new URL(apiBase, window.location.href);
+    const downloadUrl = new URL(url, apiOrigin);
+    if (window.location.protocol === 'https:' && downloadUrl.protocol === 'http:' && downloadUrl.host === apiOrigin.host) {
+      downloadUrl.protocol = 'https:';
+    }
+
+    fetch(downloadUrl.href, { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('The attachment could not be downloaded.');
+        return response.blob();
+      })
       .then(function (blob) {
         const objUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -101,6 +110,9 @@ $(function () {
         a.download = filename || 'file';
         a.click();
         URL.revokeObjectURL(objUrl);
+      })
+      .catch(function () {
+        $msg.text('The attachment could not be downloaded. Please try again.');
       });
   }
 

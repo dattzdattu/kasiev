@@ -100,11 +100,14 @@ $(function () {
     const code = 'VEH-' + String(v.id).padStart(6, '0');
     const status = v.status || 'available';
     const badgeCls = (status === 'reserved' || status === 'maintenance') ? 'warn' : (status === 'retired' ? 'fail' : '');
+    const statusLabel = status === 'available'
+      ? (v.agency ? 'Available for lease' : 'Available for quotation')
+      : status.charAt(0).toUpperCase() + status.slice(1);
 
     $('.ops-heading h1').text(v.name || code);
     document.title = (v.name || code) + ' · KasiEV';
     $('#recordCode').text(code);
-    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
+    $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusLabel);
 
     $('#coreFacts').html([
       fact('Name', v.name),
@@ -170,7 +173,8 @@ $(function () {
     const idx = flow.indexOf(status);
     $('#recordProgress').html(flow.map(function (s, i) {
       const cls = status === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
-      return '<li class="' + cls + '">' + esc(s.charAt(0).toUpperCase() + s.slice(1)) + '</li>';
+      const label = s === 'available' ? statusLabel : s.charAt(0).toUpperCase() + s.slice(1);
+      return '<li class="' + cls + '">' + esc(label) + '</li>';
     }).join(''));
 
     let btns = '';
