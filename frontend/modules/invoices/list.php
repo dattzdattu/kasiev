@@ -153,7 +153,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(inv.status) + '">' + esc(statusLabelFor(inv.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (canEdit ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (canEdit ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(inv.id) + '" title="Download PDF">PDF</button>'
         + '</td>'
         + '</tr>';

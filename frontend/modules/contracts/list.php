@@ -138,9 +138,8 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(c.status) + '">' + esc(statusLabelFor(c.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (['draft', 'review'].includes(c.status) ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (['draft', 'review'].includes(c.status) ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(c.id) + '">PDF</button>'
-        +   '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
         + '</td>'
         + '</tr>';
     }).join('');

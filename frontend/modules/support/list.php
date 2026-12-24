@@ -165,9 +165,8 @@ include '../../includes/workspace-start.php';
           + '<td class="row-status"><span class="badge ' + badgeClassFor(t.status) + '">' + esc(statusLabelFor(t.status)) + '</span></td>'
           + '<td class="actions">'
           + '<a class="row-open" href="' + viewUrl + '">Open</a>'
-          + (!isDriverRequest && t.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+          + (!isDriverRequest && t.status !== 'complete' ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
           + (!isDriverRequest ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(t.id) + '" title="Download PDF">PDF</button>' : '')
-          + '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
           + '</td>'
           + '</tr>';
       }).join('');

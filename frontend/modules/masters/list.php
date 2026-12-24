@@ -196,7 +196,7 @@ $(function () {
           + '<td class="row-status"><span class="badge ' + badgeCls + '">' + esc(statusTxt) + '</span></td>'
           + '<td class="actions">'
           +   '<a class="row-open" href="' + viewUrl + '">Open</a> '
-          +   '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+          +   '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>'
           + '</td>'
           + '</tr>';
       }).join('');

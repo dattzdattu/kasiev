@@ -171,7 +171,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(q.status) + '">' + esc(statusLabelFor(q.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (!isAgencyRole && q.status === 'draft' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (!isAgencyRole && q.status === 'draft' ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   (!isAgencyRole ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(q.id) + '" title="Download PDF">PDF</button>' : '')
         + '</td>'
         + '</tr>';

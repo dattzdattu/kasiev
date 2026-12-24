@@ -128,7 +128,7 @@ $(function () {
       const amtTxt = a.amount != null ? ('TZS ' + Number(a.amount).toLocaleString()) : '—';
       const dueTxt = a.due_date ? KV.formatDate(String(a.due_date).slice(0, 10)) : '—';
       const actions = '<a class="row-open" href="view.php?id=' + esc(a.id) + '">Open</a>'
-        + (st !== 'complete' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(a.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        + (st !== 'complete' ? '<a class="row-open" href="new.php?id=' + esc(a.id) + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '" title="Download PDF">PDF</button>';
 
       return '<tr>'

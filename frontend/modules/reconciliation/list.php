@@ -113,9 +113,8 @@ $(function () {
       const varTxt = 'TZS ' + varNum.toLocaleString();
       const dateTxt = r.date ? KV.formatDate(String(r.date).slice(0, 10)) : '—';
       const actions = '<a class="row-open" href="view.php?id=' + esc(r.id) + '">Open</a>'
-        + (st !== 'matched' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(r.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        + (st !== 'matched' ? '<a class="row-open" href="new.php?id=' + esc(r.id) + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(r.id) + '" title="Download PDF">PDF</button>'
-        + '<a class="row-open" href="view.php?id=' + esc(r.id) + '&tab=audit" title="More">⋯</a>';
 
       return '<tr>'
         + '<td class="ref-cell">' + esc(r.code || ('REC-' + String(r.id).padStart(6, '0'))) + '</td>'

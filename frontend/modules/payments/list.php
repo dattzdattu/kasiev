@@ -211,7 +211,7 @@ $(function () {
       let actions = '<a class="row-open" href="view.php?id=' + esc(pay.id) + '">Open</a>';
       if (!isDriver) {
         if (st === 'pending' || st === 'received') {
-          actions += '<a class="row-open row-action-icon" href="new.php?id=' + esc(pay.id) + '" title="Edit" aria-label="Edit">✎</a>';
+          actions += '<a class="row-open" href="new.php?id=' + esc(pay.id) + '" title="Edit" aria-label="Edit">Edit</a>';
         }
         actions += '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(pay.id) + '" title="Download PDF">PDF</button>';
       }

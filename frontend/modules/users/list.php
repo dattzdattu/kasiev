@@ -170,9 +170,8 @@ include '../../includes/workspace-start.php';
           + '<td class="row-status"><span class="badge ' + badgeClassFor(u.status) + '">' + esc(statusLabelFor(u.status)) + '</span></td>'
           + '<td class="actions">'
           + '<a class="row-open" href="' + viewUrl + '">Open</a>'
-          + '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+          + '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>'
           + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(mid) + '" title="Download PDF">PDF</button>'
-          + '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
           + '</td>'
           + '</tr>';
       }).join('');

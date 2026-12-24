@@ -144,7 +144,7 @@ $(function () {
       const viewUrl = 'view.php?id=' + encodeURIComponent(o.id);
       const editUrl = 'new.php?id=' + encodeURIComponent(o.id);
       const editAction = o.status === 'confirmed'
-        ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+        ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>'
         : '';
       const vehCount = (o.items || []).reduce(function (sum, it) { return sum + (Number(it.quantity) || 0); }, 0);
       const delivStr = o.delivery_date ? KV.formatDate(o.delivery_date) : '—';

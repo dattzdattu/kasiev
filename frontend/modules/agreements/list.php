@@ -161,7 +161,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(a.status) + '">' + esc(statusLabelFor(a.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (!isDriver && a.status === 'active' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (!isDriver && a.status === 'active' ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   (!isDriver ? '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(a.id) + '">PDF</button>' : '')
         + '</td>'
         + '</tr>';

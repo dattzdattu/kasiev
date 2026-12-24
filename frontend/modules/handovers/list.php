@@ -148,7 +148,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(h.status) + '">' + esc(statusLabelFor(h.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (h.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (h.status !== 'complete' ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(h.id) + '">PDF</button>'
         + '</td>'
         + '</tr>';

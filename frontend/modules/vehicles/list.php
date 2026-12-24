@@ -188,7 +188,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(v.status) + '">' + esc(statusLabelFor(v.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+        +   '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>'
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(v.id) + '">PDF</button>'
         + '</td>'
         + '</tr>';

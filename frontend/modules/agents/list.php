@@ -171,7 +171,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(row.status) + '">' + esc(statusLabelFor(row.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   (row.recordType === 'agency' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
+        +   (row.recordType === 'agency' ? '<a class="row-open" href="' + editUrl + '" title="Edit" aria-label="Edit">Edit</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(row.id) + '" data-type="' + esc(row.recordType) + '">PDF</button>'
         + '</td>'
         + '</tr>';

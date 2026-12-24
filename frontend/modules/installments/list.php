@@ -156,7 +156,7 @@ $(function () {
             : '<span class="driver-icon-action is-disabled" title="Pay the oldest due instalment first" aria-label="Pay the oldest due instalment first">↗</span>'));
       } else {
         actions = '<a class="row-open" href="view.php?id=' + esc(inst.id) + '">Open</a>'
-          + (st !== 'paid' ? '<a class="row-open row-action-icon" href="new.php?id=' + esc(inst.id) + '" title="Edit" aria-label="Edit">✎</a>' : '')
+          + (st !== 'paid' ? '<a class="row-open" href="new.php?id=' + esc(inst.id) + '" title="Edit" aria-label="Edit">Edit</a>' : '')
           + '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(inst.id) + '" title="Download PDF">PDF</button>';
       }
 

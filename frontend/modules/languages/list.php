@@ -137,7 +137,7 @@ $(function () {
         if (index % batchSize === 0) {
           const batch = entries.slice(index, index + batchSize);
           chain = chain.then(function () {
-            message('Saving scanned labels ' + (index + 1) + '–' + Math.min(index + batch.length, entries.length) + ' of ' + entries.length + '…');
+            message('Saving scanned labels ' + (index + 1) + 'ï¿½' + Math.min(index + batch.length, entries.length) + ' of ' + entries.length + 'ï¿½');
             return request({ url: api + '/admin/translations/scan', method: 'POST', contentType: 'application/json', data: JSON.stringify({ items: batch }) }).then(function (res) {
               totals.total += Number((res.data || {}).total || 0);
               totals.created += Number((res.data || {}).created || 0);
