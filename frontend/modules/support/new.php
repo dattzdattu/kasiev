@@ -229,7 +229,8 @@ include '../../includes/workspace-start.php';
         url: apiBase + '/workspace/options',
         method: 'GET',
         dataType: 'json',
-        headers: authHeaders
+        headers: authHeaders,
+        data: { only: 'support_categories,agencies,assignees' }
       }).done(function (res) {
         const d = (res && res.data) || {};
         KV.fillSelect('#categorySelect', d.support_categories || [], {

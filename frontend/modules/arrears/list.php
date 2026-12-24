@@ -123,7 +123,7 @@ $(function () {
       const st = String(a.status || 'open').toLowerCase();
       const badgeCls = st === 'complete' ? '' : 'warn';
       const stLabel = st === 'complete' ? 'Completed' : (st.charAt(0).toUpperCase() + st.slice(1));
-      const code = 'ARR-' + String(a.id).padStart(4, '0');
+      const code = a.code || ('ARR-' + String(a.id).padStart(6, '0'));
       const leaseCode = leaseMap[String(a.lease_id)] || (a.lease_id ? ('#' + a.lease_id) : '—');
       const amtTxt = a.amount != null ? ('TZS ' + Number(a.amount).toLocaleString()) : '—';
       const dueTxt = a.due_date ? KV.formatDate(String(a.due_date).slice(0, 10)) : '—';
@@ -197,7 +197,8 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'regions,leases' }
   }).done(function (res) {
     KV.fillSelect('#filterRegion', res?.data?.regions || [], {
       placeholder: 'All regions',

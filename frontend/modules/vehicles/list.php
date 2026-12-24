@@ -166,7 +166,7 @@ $(function () {
     }
 
     const html = rows.map(function (v) {
-      const code = 'EV-' + String(v.id).padStart(3, '0');
+      const code = 'VEH-' + String(v.id).padStart(6, '0');
       const dateStr = v.created_at ? KV.formatDate(String(v.created_at).slice(0, 10)) : '—';
       const battery = v.battery_percentage != null ? v.battery_percentage + '%' : '—';
       const odometer = v.odometer_km != null ? Number(v.odometer_km).toLocaleString() + ' km' : '—';
@@ -272,7 +272,7 @@ $(function () {
       const lines = [headers.map(csvCell).join(',')];
       rows.forEach(function (v) {
         lines.push([
-          'EV-' + String(v.id).padStart(3, '0'),
+          'VEH-' + String(v.id).padStart(6, '0'),
           v.name || '',
           v.category || '',
           v.manufacturer || '',

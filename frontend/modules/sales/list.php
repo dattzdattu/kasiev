@@ -150,7 +150,7 @@ $(function () {
       const delivStr = o.delivery_date ? KV.formatDate(o.delivery_date) : '—';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(o.order_number || ('SO-' + o.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(o.code || ('SO-' + String(o.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(o.name || '—') + '</strong></td>'
         + '<td class="ref-cell">' + esc(o.quotation ? o.quotation.quote_number : '—') + '</td>'
         + '<td>' + esc(o.agency ? o.agency.name : '—') + '</td>'

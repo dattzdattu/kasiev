@@ -398,7 +398,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'agencies,leases,invoices,drivers' }
     }).done(function (res) {
       const d = res?.data || {};
       const agencies = d.agencies || [];

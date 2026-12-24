@@ -117,7 +117,7 @@ $(function () {
 
     $('.ops-heading h1').text(a.name || a.lease_number || ('Agreement #' + a.id));
     document.title = (a.name || a.lease_number) + ' · KasiEV';
-    $('#recordCode').text(a.lease_number || ('LSE-' + a.id));
+    $('#recordCode').text(a.code || ('LE-' + String(a.id).padStart(6, '0')));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
     $('#editBtn').prop('hidden', isDriver || normStatus !== 'active');
     $('#handoverActionBtn').prop('hidden', isDriver || !['approved', 'active'].includes(normStatus));

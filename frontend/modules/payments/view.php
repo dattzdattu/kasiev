@@ -255,7 +255,7 @@ $(function () {
     const st = String(p.status || 'received').toLowerCase();
     const badgeCls = (st === 'received' || st === 'pending') ? 'warn' : (st === 'rejected' ? 'fail' : '');
     const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
-    const code = 'PAY-' + String(p.id).padStart(4, '0');
+    const code = p.code || ('PAY-' + String(p.id).padStart(6, '0'));
     const titleTxt = p.name || code;
     const channelTxt = channelLabels[p.payment_method] || p.channel || p.payment_method || '';
     const dateRaw = p.payment_date || (p.submitted_at ? String(p.submitted_at).slice(0, 10) : '');

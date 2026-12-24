@@ -114,7 +114,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
         placeholder: 'All regions',
@@ -134,7 +135,7 @@ $(function () {
 
     const html = rows.map(function (d) {
       const recType = d.record_type || 'driver';
-      const code = d.driver_number || ('DRV-APP-' + d.id);
+      const code = d.code || ((recType === 'application' ? 'DRA-' : 'DRV-') + String(d.id).padStart(6, '0'));
       const dateStr = d.date ? KV.formatDate(d.date) : '—';
       const ver = d.verification ? (d.verification.charAt(0).toUpperCase() + d.verification.slice(1)) : '—';
       const viewUrl = 'view.php?id=' + encodeURIComponent(d.id) + '&recordType=' + encodeURIComponent(recType);

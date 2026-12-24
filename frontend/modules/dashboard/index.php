@@ -241,7 +241,7 @@ $(function () {
       const status = String(row.status || 'active');
       const badgeCls = status === 'terminated' || status === 'rejected' ? 'fail' : (status === 'pending' || status === 'draft' ? 'warn' : '');
       return '<tr>'
-        + '<td class="ref-cell"><strong class="record-name">' + esc(row.lease_number || row.lease_no || ('LEASE-' + row.id)) + '</strong></td>'
+        + '<td class="ref-cell"><strong class="record-name">' + esc(row.code || ('LE-' + String(row.id).padStart(6, '0'))) + '</strong></td>'
         + '<td>' + esc(row.driver || '—') + '</td>'
         + '<td>' + esc(row.agency || '—') + '</td>'
         + '<td>' + esc(row.vehicle || '—') + '</td>'
@@ -277,7 +277,7 @@ $(function () {
       const status = String(row.status || 'open');
       const badgeCls = status === 'open' || status === 'in_progress' ? 'warn' : '';
       return '<tr>'
-        + '<td class="ref-cell"><strong class="record-name">' + esc(row.code || ('SUP-' + row.id)) + '</strong></td>'
+        + '<td class="ref-cell"><strong class="record-name">' + esc(row.code || ('SUP-' + String(row.id).padStart(6, '0'))) + '</strong></td>'
         + '<td>' + esc(row.name || '—') + '</td>'
         + '<td>' + esc(row.agency || '—') + '</td>'
         + '<td>' + esc(KV.cleanLabel(row.priority) || 'Normal') + '</td>'

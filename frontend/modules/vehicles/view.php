@@ -97,7 +97,7 @@ $(function () {
   }
 
   function renderRecord(v) {
-    const code = 'EV-' + String(v.id).padStart(3, '0');
+    const code = 'VEH-' + String(v.id).padStart(6, '0');
     const status = v.status || 'available';
     const badgeCls = (status === 'reserved' || status === 'maintenance') ? 'warn' : (status === 'retired' ? 'fail' : '');
 

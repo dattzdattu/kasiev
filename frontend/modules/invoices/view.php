@@ -119,7 +119,7 @@ $(function () {
 
     $('.ops-heading h1').text(inv.name || inv.invoice_number || ('Invoice #' + inv.id));
     document.title = (inv.name || inv.invoice_number) + ' · KasiEV';
-    $('#recordCode').text(inv.invoice_number || ('INV-' + inv.id));
+    $('#recordCode').text(inv.code || ('INV-' + String(inv.id).padStart(6, '0')));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
     $('#editBtn').prop('hidden', status !== 'draft');
 

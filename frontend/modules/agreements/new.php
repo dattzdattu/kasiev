@@ -237,7 +237,7 @@ $(function () {
     KV.fillSelect('#driverSelect', drivers, {
       placeholder: 'Select driver',
       value: function (d) { return d.id; },
-      label: function (d) { return (d.name || 'Driver') + ' (' + (d.driver_number || ('DRV-' + d.id)) + ')'; },
+      label: function (d) { return (d.name || 'Driver') + ' (' + (d.code || ('DRV-' + String(d.id).padStart(6, '0'))) + ')'; },
       selected: selectedDriverId ? String(selectedDriverId) : ''
     });
 
@@ -336,7 +336,8 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'agencies,drivers,vehicles' }
   }).done(function (res) {
     const d = (res && res.data) || {};
     const agencies = d.agencies || [];
@@ -354,7 +355,7 @@ $(function () {
     KV.fillSelect('#agencySelect', agencies, {
       placeholder: 'Select agent application',
       value: function (a) { return a.id; },
-      label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(3, '0') + ')'; },
+      label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(6, '0') + ')'; },
       selected: initialAgency
     });
     if (!isEdit && agencies.length === 1) {

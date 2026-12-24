@@ -111,7 +111,7 @@ $(function () {
 
     $('.ops-heading h1').text(h.name || h.code || ('Handover #' + h.id));
     document.title = (h.name || h.code) + ' · KasiEV';
-    $('#recordCode').text(h.code || ('HDO-' + h.id));
+    $('#recordCode').text(h.code || ('HD-' + String(h.id).padStart(6, '0')));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
     $('#editBtn').prop('hidden', status === 'complete');
 

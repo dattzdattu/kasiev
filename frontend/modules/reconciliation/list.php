@@ -118,9 +118,9 @@ $(function () {
         + '<a class="row-open" href="view.php?id=' + esc(r.id) + '&tab=audit" title="More">⋯</a>';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(r.code || ('REC-' + r.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(r.code || ('REC-' + String(r.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(r.name || '—') + '</strong></td>'
-        + '<td class="ref-cell">' + esc(r.pay_code || (r.payment_id ? ('PAY-' + r.payment_id) : '—')) + '</td>'
+        + '<td class="ref-cell">' + esc(r.pay_code || (r.payment_id ? ('PAY-' + String(r.payment_id).padStart(6, '0')) : '—')) + '</td>'
         + '<td class="ref-cell">' + esc(r.statement_reference || r.statement || '—') + '</td>'
         + '<td>' + esc(r.channel || r.payment_channel || '—') + '</td>'
         + '<td class="number-cell">' + esc(amtTxt) + '</td>'
@@ -180,7 +180,8 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'regions' }
   }).done(function (res) {
     KV.fillSelect('#filterRegion', res?.data?.regions || [], {
       placeholder: 'All regions',

@@ -212,7 +212,8 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'leases,vehicles,handover_vehicles,drivers' }
   }).done(function (res) {
     const d = (res && res.data) || {};
     const leases = d.leases || [];

@@ -138,7 +138,7 @@ $(function () {
       const st = normStatus(inst);
       const badgeCls = st === 'paid' ? '' : 'warn';
       const stLabel = isDriver && st === 'open' && String(inst.due_date || '').slice(0, 10) === todayIso ? 'Due today' : st.charAt(0).toUpperCase() + st.slice(1);
-      const code = 'DUE-' + String(inst.id).padStart(4, '0');
+      const code = inst.code || ('INS-' + String(inst.id).padStart(6, '0'));
       const leaseCode = inst.lease?.lease_number || inst.lease_number || (isDriver ? driverLeaseNumber : '') || '—';
       const driverName = inst.lease?.driver?.user?.name || (isDriver ? (user.name || '') : '');
       const label = inst.name || ((driverName ? driverName + ' · ' : '') + '#' + (inst.installment_number || inst.sequence || inst.id));
@@ -310,7 +310,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', res?.data?.regions || [], {
         placeholder: 'All regions',

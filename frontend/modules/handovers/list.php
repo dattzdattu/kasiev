@@ -112,7 +112,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
         placeholder: 'All regions',
@@ -136,7 +137,7 @@ $(function () {
       const dateStr = h.date ? KV.formatDate(String(h.date).slice(0, 10)) : '—';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(h.code || ('HDO-' + h.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(h.code || ('HD-' + String(h.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(h.name || '—') + '</strong></td>'
         + '<td class="ref-cell">' + esc(h.lease_code || '—') + '</td>'
         + '<td>' + esc(h.vehicle || '—') + '</td>'
@@ -149,7 +150,6 @@ $(function () {
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
         +   (h.status !== 'complete' ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>' : '')
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(h.id) + '">PDF</button>'
-        +   '<a class="row-open" href="' + viewUrl + '&tab=audit" title="More">⋯</a>'
         + '</td>'
         + '</tr>';
     }).join('');

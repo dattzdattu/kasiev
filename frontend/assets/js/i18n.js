@@ -8,6 +8,24 @@
   let databaseTranslations = {};
   let observer;
   let translationRequest = 0;
+  const cacheDurationMs = 5 * 60 * 1000;
+  const languageCacheKey = 'kasiev-i18n-languages-v1';
+
+  function readCache(key) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (!cached || Date.now() - Number(cached.savedAt || 0) >= cacheDurationMs) return null;
+      return cached.value;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeCache(key, value) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: value }));
+    } catch (error) { }
+  }
 
   function savedLocale() {
     const queryLocale = new URLSearchParams(window.location.search).get('l');
@@ -117,32 +135,74 @@
     return 'landing';
   }
 
-  function fetchTranslations() {
+  function fetchTranslations(forceRefresh) {
     const requestId = ++translationRequest;
-    return fetch(api + '/languages', { headers: { Accept: 'application/json' } })
-      .then(function (response) { if (!response.ok) throw new Error('Language list unavailable'); return response.json(); })
-      .then(function (response) {
-        if (requestId !== translationRequest) return null;
-        languages = response.data || [];
-        updateLanguageMenu();
-        const locale = encodeURIComponent(KV.locale);
-        const module = encodeURIComponent(currentModule());
-        return fetch(api + '/translations?locale=' + locale + '&module=' + module, { headers: { Accept: 'application/json' } });
+    const shouldRefresh = forceRefresh === true;
+    const moduleName = currentModule();
+    const translationKeyFor = function (locale) {
+      return 'kasiev-i18n-translations-v1-' + locale + '-' + moduleName;
+    };
+    const cachedLanguages = shouldRefresh ? null : readCache(languageCacheKey);
+
+    if (Array.isArray(cachedLanguages)) {
+      languages = cachedLanguages;
+      updateLanguageMenu();
+    }
+    const cachedTranslations = shouldRefresh ? null : readCache(translationKeyFor(KV.locale));
+    if (cachedTranslations && typeof cachedTranslations === 'object') {
+      databaseTranslations = cachedTranslations;
+    }
+    if (Array.isArray(cachedLanguages) && cachedTranslations && typeof cachedTranslations === 'object') {
+      apply(document.body);
+      return Promise.resolve();
+    }
+
+    const languageRequest = Array.isArray(cachedLanguages)
+      ? Promise.resolve({ data: cachedLanguages })
+      : fetch(api + '/languages', { headers: { Accept: 'application/json' } })
+        .then(function (response) { if (!response.ok) throw new Error('Language list unavailable'); return response.json(); });
+    const localeAtRequest = KV.locale;
+    const translationRequestPromise = cachedTranslations && typeof cachedTranslations === 'object'
+      ? Promise.resolve({ data: { translations: cachedTranslations } })
+      : fetch(api + '/translations?locale=' + encodeURIComponent(localeAtRequest) + '&module=' + encodeURIComponent(moduleName), { headers: { Accept: 'application/json' } })
+        .then(function (response) { if (!response.ok) throw new Error('Translations unavailable'); return response.json(); });
+
+    return Promise.allSettled([languageRequest, translationRequestPromise])
+      .then(function (results) {
+        if (requestId !== translationRequest) return;
+        const languageResult = results[0];
+        const translationsResult = results[1];
+        if (languageResult.status === 'fulfilled') {
+          languages = languageResult.value.data || [];
+          writeCache(languageCacheKey, languages);
+          updateLanguageMenu();
+        }
+        if (translationsResult.status === 'fulfilled' && KV.locale === localeAtRequest) {
+          databaseTranslations = translationsResult.value.data.translations || {};
+          writeCache(translationKeyFor(localeAtRequest), databaseTranslations);
+        } else if (KV.locale !== localeAtRequest) {
+          return fetch(api + '/translations?locale=' + encodeURIComponent(KV.locale) + '&module=' + encodeURIComponent(moduleName), { headers: { Accept: 'application/json' } })
+            .then(function (response) { if (!response.ok) throw new Error('Translations unavailable'); return response.json(); })
+            .then(function (response) {
+              if (requestId !== translationRequest) return;
+              databaseTranslations = response.data.translations || {};
+              writeCache(translationKeyFor(KV.locale), databaseTranslations);
+            })
+            .catch(function () {});
+        }
       })
-      .then(function (response) { if (!response || requestId !== translationRequest) return null; if (!response.ok) throw new Error('Translations unavailable'); return response.json(); })
-      .then(function (response) { if (response && requestId === translationRequest) databaseTranslations = response.data.translations || {}; })
       .catch(function () {})
       .then(function () { if (requestId === translationRequest) apply(document.body); });
   }
 
-  KV.refreshTranslations = fetchTranslations;
+  KV.refreshTranslations = function () { return fetchTranslations(true); };
 
   function persistLanguage(locale) {
     KV.locale = locale;
     KV.lang = Math.max(0, legacyLocales.indexOf(locale));
     localStorage.setItem('kasiev-lang', locale);
     databaseTranslations = {};
-    fetchTranslations().then(function () {
+    fetchTranslations(true).then(function () {
       const token = KV.getToken && KV.getToken();
       if (token) {
         fetch(api + '/auth/language', {
@@ -156,7 +216,7 @@
   }
 
   $(document).on('change', '#language', function () { persistLanguage(this.value); });
-  fetchTranslations();
+  fetchTranslations(false);
   if (window.MutationObserver) {
     observer = new MutationObserver(function (changes) {
       changes.forEach(function (change) {

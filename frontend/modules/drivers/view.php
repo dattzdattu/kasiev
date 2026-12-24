@@ -103,7 +103,7 @@ $(function () {
   function renderRecord(raw) {
     const isApp = recordType === 'application';
     const d = isApp ? (raw.details || {}) : raw;
-    const code = isApp ? ('DRV-APP-' + raw.id) : (raw.driver_number || ('DRV-' + raw.id));
+    const code = raw.code || ((isApp ? 'DRA-' : 'DRV-') + String(raw.id).padStart(6, '0'));
     const status = raw.status || 'active';
     const normStatus = status === 'active' ? 'approved' : status;
     const badgeCls = (normStatus === 'review' || normStatus === 'draft' || normStatus === 'invited') ? 'warn' : (normStatus === 'rejected' ? 'fail' : '');

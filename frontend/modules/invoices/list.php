@@ -142,7 +142,7 @@ $(function () {
       const canEdit = inv.status === 'draft';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(inv.invoice_number || ('INV-' + inv.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(inv.code || ('INV-' + String(inv.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(inv.name || '—') + '</strong></td>'
         + '<td class="ref-cell">' + esc(inv.sales_order ? inv.sales_order.order_number : '—') + '</td>'
         + '<td>' + esc(inv.agency ? inv.agency.name : '—') + '</td>'

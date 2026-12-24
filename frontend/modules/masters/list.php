@@ -98,7 +98,7 @@ $(function () {
   let currentPage = 1;
 
   function formatCode(type, id) {
-    return (codePrefixes[type] || 'MST-') + String(id).padStart(3, '0');
+    return (codePrefixes[type] || 'MST-') + String(id).padStart(6, '0');
   }
 
   function loadManufacturers() {

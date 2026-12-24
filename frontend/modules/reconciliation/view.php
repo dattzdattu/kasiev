@@ -99,7 +99,7 @@ $(function () {
     const st = String(r.status || 'review').toLowerCase();
     const badgeCls = st === 'review' ? 'warn' : (st === 'exception' ? 'fail' : '');
     const stLabel = st === 'review' ? 'In review' : (st.charAt(0).toUpperCase() + st.slice(1));
-    const code = r.code || ('REC-' + r.id);
+    const code = r.code || ('REC-' + String(r.id).padStart(6, '0'));
 
     $('.ops-heading h1').text(r.name || code);
     document.title = (r.name || code) + ' · KasiEV';
@@ -109,7 +109,7 @@ $(function () {
 
     $('#coreFacts').html([
       fact('Name', r.name),
-      fact('Payment', r.pay_code || (r.payment_id ? ('PAY-' + r.payment_id) : '')),
+      fact('Payment', r.pay_code || (r.payment_id ? ('PAY-' + String(r.payment_id).padStart(6, '0')) : '')),
       fact('Statement reference', r.statement_reference || r.statement),
       fact('Settlement date', (r.settlementDate || r.settlement_date) ? KV.formatDate(String(r.settlementDate || r.settlement_date).slice(0, 10)) : ''),
       fact('Payment channel', r.channel || r.payment_channel),

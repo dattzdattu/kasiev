@@ -128,7 +128,7 @@ $(function () {
     const st = normStatus(d);
     const badgeCls = st === 'paid' ? '' : 'warn';
     const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
-    const code = 'DUE-' + String(d.id).padStart(4, '0');
+    const code = d.code || ('INS-' + String(d.id).padStart(6, '0'));
     const leaseId = d.lease_id || d.lease?.id || '';
 
     $('.ops-heading h1').text(d.name || code);

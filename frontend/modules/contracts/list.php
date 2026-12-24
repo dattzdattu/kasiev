@@ -102,7 +102,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
         placeholder: 'All regions',
@@ -128,7 +129,7 @@ $(function () {
       const agentName = c.agent_application ? (c.agent_application.agency_name || c.agent_application.name || '—') : '—';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(c.code || ('CTR-' + c.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(c.code || ('CTR-' + String(c.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(c.name || '—') + '</strong></td>'
         + '<td>' + esc(agentName) + '</td>'
         + '<td>' + esc(c.version || '—') + '</td>'

@@ -104,7 +104,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', (res && res.data && res.data.regions) || [], {
         placeholder: 'All regions',
@@ -128,7 +129,7 @@ $(function () {
       const trDate = c.transfer_date ? KV.formatDate(String(c.transfer_date).slice(0, 10)) : '—';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(c.code || ('OWN-' + c.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(c.code || ('CLR-' + String(c.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(c.name || '—') + '</strong></td>'
         + '<td class="ref-cell">' + esc(c.lease_code || '—') + '</td>'
         + '<td>' + esc(c.vehicle || '—') + '</td>'

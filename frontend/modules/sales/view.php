@@ -126,7 +126,7 @@ $(function () {
 
     $('.ops-heading h1').text(o.name || o.order_number || ('Sales Order #' + o.id));
     document.title = (o.name || o.order_number) + ' · KasiEV';
-    $('#recordCode').text(o.order_number || ('SO-' + o.id));
+    $('#recordCode').text(o.code || ('SO-' + String(o.id).padStart(6, '0')));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
 
     $('#coreFacts').html([

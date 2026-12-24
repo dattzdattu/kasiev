@@ -84,7 +84,7 @@ $(function () {
   }
 
   function renderRecord(rec, mfrMap) {
-    const code = (codePrefixes[masterType] || 'MST-') + String(rec.id).padStart(3, '0');
+    const code = (codePrefixes[masterType] || 'MST-') + String(rec.id).padStart(6, '0');
     const isActive = !!rec.active;
 
     $('.ops-heading h1').text(rec.name || (typeLabel + ' #' + rec.id));

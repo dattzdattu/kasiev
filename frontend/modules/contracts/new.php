@@ -132,7 +132,7 @@ $(function () {
     if (c.application_id) {
       const $ag = $('#agentRefSelect');
       if (!$ag.find('option[value="' + c.application_id + '"]').length && c.agent_application) {
-        $ag.append('<option value="' + esc(c.application_id) + '">' + esc(c.agent_application.name || ('APP-' + c.application_id)) + '</option>');
+        $ag.append('<option value="' + esc(c.application_id) + '">' + esc(c.agent_application.name || ('AGT-' + String(c.application_id).padStart(6, '0'))) + '</option>');
       }
       $ag.val(String(c.application_id)).trigger('change.select2');
     }
@@ -146,13 +146,14 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'agent_applications' }
   }).done(function (res) {
     const apps = (res && res.data && res.data.agent_applications) || [];
     KV.fillSelect('#agentRefSelect', apps, {
       placeholder: 'Select agent application',
       value: function (a) { return a.id; },
-      label: function (a) { return (a.name || 'Application') + ' (APP-' + String(a.id).padStart(3, '0') + ')'; }
+        label: function (a) { return (a.name || 'Application') + ' (AGT-' + String(a.id).padStart(6, '0') + ')'; }
     });
   }).always(function () {
     if (isEdit) {

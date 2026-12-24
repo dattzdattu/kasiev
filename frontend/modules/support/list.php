@@ -128,7 +128,8 @@ include '../../includes/workspace-start.php';
         url: apiBase + '/workspace/options',
         method: 'GET',
         dataType: 'json',
-        headers: authHeaders
+        headers: authHeaders,
+        data: { only: 'support_categories' }
       }).done(function (res) {
         KV.fillSelect('#filterCategory', (res && res.data && res.data.support_categories) || [], {
           placeholder: 'All categories',
@@ -231,7 +232,7 @@ include '../../includes/workspace-start.php';
             const dt = r.created_at ? KV.formatDate(String(r.created_at).slice(0, 10)) : '—';
             const viewUrl = 'view.php?id=' + encodeURIComponent(r.id);
             return '<tr>'
-              + '<td class="ref-cell">SR-' + esc(String(r.id).padStart(4, '0')) + '</td>'
+              + '<td class="ref-cell">SRQ-' + esc(String(r.id).padStart(6, '0')) + '</td>'
               + '<td>' + esc(r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : '—') + '</td>'
               + '<td>' + esc(r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : '—') + '</td>'
               + '<td>' + esc(r.message || '—') + '</td>'

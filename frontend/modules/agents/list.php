@@ -114,7 +114,7 @@ $(function () {
     return {
       id: a.id,
       recordType: 'agency',
-      code: 'AGT-' + String(a.id).padStart(3, '0'),
+      code: 'AGY-' + String(a.id).padStart(6, '0'),
       name: a.name || '—',
       region: a.region ? a.region.name : '—',
       contact: a.phone || '—',
@@ -131,7 +131,7 @@ $(function () {
       id: app.id,
       agency_id: app.agency_id,
       recordType: 'application',
-      code: 'APP-' + String(app.id).padStart(3, '0'),
+      code: app.code || ('AGT-' + String(app.id).padStart(6, '0')),
       name: d.name || '—',
       region: d.region || '—',
       contact: d.contact || '—',

@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $token = trim((string) ($_POST['token'] ?? ''));
 if ($token === '') {
-    unset($_SESSION['kasiev_api_token']);
+    unset($_SESSION['kasiev_api_token'], $_SESSION['kasiev_auth_permissions']);
     echo json_encode(['ok' => true]);
     exit;
 }
@@ -22,5 +22,6 @@ if (strlen($token) > 512) {
 }
 
 session_regenerate_id(true);
+unset($_SESSION['kasiev_auth_permissions']);
 $_SESSION['kasiev_api_token'] = $token;
 echo json_encode(['ok' => true]);

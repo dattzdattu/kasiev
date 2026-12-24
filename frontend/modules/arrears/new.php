@@ -228,7 +228,7 @@ $(function () {
     method: 'GET',
     dataType: 'json',
     headers: authHeaders,
-    data: { include_overdue_installments: 1 }
+    data: { only: 'agencies,leases,overdue_installments', include_overdue_installments: 1 }
   }).done(function (res) {
     const d = res?.data || {};
     const agencies = d.agencies || [];

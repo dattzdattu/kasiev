@@ -116,7 +116,7 @@ $(function () {
     const isApp = recordType === 'application';
     const d = isApp ? (raw.details || {}) : raw;
 
-    const code = (isApp ? 'APP-' : 'AGT-') + String(raw.id).padStart(3, '0');
+    const code = raw.code || ((isApp ? 'AGT-' : 'AGY-') + String(raw.id).padStart(6, '0'));
     const name = d.name || 'Agent #' + raw.id;
     const status = raw.status || 'active';
 

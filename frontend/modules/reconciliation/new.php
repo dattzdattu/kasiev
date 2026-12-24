@@ -188,7 +188,7 @@ $(function () {
     KV.fillSelect('#paymentSelect', filtered, {
       placeholder: 'Select payment',
       value: function (p) { return p.id; },
-      label: function (p) { return p.name || ('PAY-' + p.id + ' · ' + (p.reference || '')); },
+      label: function (p) { return p.name || ('PAY-' + String(p.id).padStart(6, '0') + ' · ' + (p.reference || '')); },
       selected: selectedPayId || ''
     });
   }
@@ -215,7 +215,8 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'agencies,payments' }
   }).done(function (res) {
     const d = res?.data || {};
     const agencies = d.agencies || [];

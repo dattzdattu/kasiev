@@ -12,6 +12,36 @@
 <?php include __DIR__ . '/footer.php'; ?>
 <script>
   (function () {
+    if (typeof KV.formatDateTime !== 'function') {
+      KV.formatDateTime = function (value) {
+        if (!value) return '';
+
+        const rawValue = String(value).trim();
+        const normalizedValue = rawValue.includes('T') ? rawValue : rawValue.replace(' ', 'T');
+        const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalizedValue);
+        const date = new Date(hasTimezone ? normalizedValue : normalizedValue + 'Z');
+        if (Number.isNaN(date.getTime())) return rawValue;
+
+        const user = KV.getUser();
+        const timezone = user && user.timezone ? user.timezone : Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const formatOptions = {
+          timeZone: timezone,
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        };
+        try {
+          return new Intl.DateTimeFormat('en-GB', formatOptions).format(date);
+        } catch (error) {
+          delete formatOptions.timeZone;
+          return new Intl.DateTimeFormat('en-GB', formatOptions).format(date);
+        }
+      };
+    }
+
     const loadingOverlay = document.getElementById('appLoadingOverlay');
     let activeLoadingRequests = 0;
     let showLoadingTimer = null;
@@ -63,34 +93,6 @@
         $('#header-user-name').text(user.name + (user.role ? ' · ' + user.role : ''));
       }
     } catch (e) { }
-
-    function applySidebarPermissions() {
-      const user = KV.getUser();
-      const hasPermissions = Array.isArray(user?.permissions);
-      if (!hasPermissions) return;
-
-      $('#ops-sidebar [data-perm-module]').each(function () {
-        const mod = this.dataset.permModule;
-        $(this).prop('hidden', !KV.can(mod, 'read'));
-      });
-      $('#ops-sidebar [data-perm-code]').each(function () {
-        const code = this.dataset.permCode;
-        $(this).prop('hidden', !KV.hasPermission(code));
-      });
-      $('#ops-sidebar details').each(function () {
-        const hasVisible = $(this).find('a.side-link:not([hidden])').length > 0;
-        $(this).prop('hidden', !hasVisible);
-      });
-    }
-
-    if (KV.getToken()) {
-      KV.me().done(function (res) {
-        if (res && res.data) {
-          KV.setAuth(KV.getToken(), res.data);
-          applySidebarPermissions();
-        }
-      });
-    }
 
     $('#logout').on('click', KV.logout);
     $('#mobileMenu').on('click', function () {
@@ -232,23 +234,45 @@
       obs.observe(toastEl, { childList: true, characterData: true, subtree: true });
     }
 
-    KV.refreshNotifications = function () {
+    KV.refreshNotifications = function (loadList) {
       const token = KV.getToken();
       if (!token) return;
+      const shouldLoadList = loadList === true;
+      const cachedUser = KV.getUser() || {};
+      const userCacheId = String(cachedUser.id || cachedUser.email || 'current').replace(/[^a-z0-9_-]/gi, '');
+      const countCacheKey = 'kasiev-notification-count-v1-' + userCacheId;
+      if (!shouldLoadList) {
+        try {
+          const cachedCount = JSON.parse(sessionStorage.getItem(countCacheKey) || 'null');
+          if (cachedCount && Date.now() - Number(cachedCount.savedAt || 0) < 30000) {
+            const unread = Number(cachedCount.unread || 0);
+            if (unread > 0) {
+              $('#notifBadge').text(unread > 99 ? '99+' : String(unread)).removeAttr('hidden');
+            } else {
+              $('#notifBadge').attr('hidden', true).text('0');
+            }
+            return;
+          }
+        } catch (e) { }
+      }
       $.ajax({
         url: KV.apiBase + '/workspace/notifications',
         method: 'GET',
         dataType: 'json',
         headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
-        data: { per_page: 10 }
+        data: { per_page: shouldLoadList ? 10 : 1 }
       }).done(function (res) {
         const rows = (res && res.data) || [];
         const unread = Number((res && res.unread_count) || 0);
+        try {
+          sessionStorage.setItem(countCacheKey, JSON.stringify({ unread: unread, savedAt: Date.now() }));
+        } catch (e) { }
         if (unread > 0) {
           $('#notifBadge').text(unread > 99 ? '99+' : String(unread)).removeAttr('hidden');
         } else {
           $('#notifBadge').attr('hidden', true).text('0');
         }
+        if (!shouldLoadList) return;
         if (!rows.length) {
           $('#notifList').html('<div class="notif-empty">No notifications yet.</div>');
           return;
@@ -270,14 +294,14 @@
       KV.initSelect2(document);
       KV.initDates(document);
       KV.styleRequiredStars(document);
-      KV.refreshNotifications();
+      KV.refreshNotifications(false);
 
       $('#notifBellBtn').on('click', function (e) {
         e.stopPropagation();
         const $menu = $('#notifMenu');
         if ($menu.attr('hidden') !== undefined) {
           $menu.removeAttr('hidden');
-          KV.refreshNotifications();
+          KV.refreshNotifications(true);
         } else {
           $menu.attr('hidden', true);
         }
@@ -299,7 +323,7 @@
           dataType: 'json',
           headers: { Accept: 'application/json', Authorization: 'Bearer ' + token }
         }).done(function () {
-          KV.refreshNotifications();
+          KV.refreshNotifications($('#notifMenu').attr('hidden') === undefined);
         });
       });
 
@@ -312,7 +336,7 @@
           dataType: 'json',
           headers: { Accept: 'application/json', Authorization: 'Bearer ' + token }
         }).done(function () {
-          KV.refreshNotifications();
+          KV.refreshNotifications($('#notifMenu').attr('hidden') === undefined);
         });
       });
 

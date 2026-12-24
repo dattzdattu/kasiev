@@ -95,7 +95,7 @@ $(function () {
 
     $('.ops-heading h1').text(c.name || c.code || ('Clearance #' + c.id));
     document.title = (c.name || c.code) + ' · KasiEV';
-    $('#recordCode').text(c.code || ('OWN-' + c.id));
+    $('#recordCode').text(c.code || ('CLR-' + String(c.id).padStart(6, '0')));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
     $('#editBtn').prop('hidden', status !== 'review');
 

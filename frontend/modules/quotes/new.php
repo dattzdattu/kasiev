@@ -412,7 +412,7 @@ $(function () {
       KV.fillSelect('#agencySelect', list, {
         placeholder: 'Select agent application',
         value: function (a) { return a.id; },
-        label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(3, '0') + ')'; }
+        label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(6, '0') + ')'; }
       });
     });
   }

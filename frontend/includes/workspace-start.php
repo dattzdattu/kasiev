@@ -15,19 +15,38 @@ $moduleApiUrl = rtrim($kvConfig['apiBase'] ?? '', '/') . '/public/workspace/modu
 $serverPermissions = null;
 $serverToken = (string) ($_SESSION['kasiev_api_token'] ?? '');
 if ($serverToken !== '') {
-    $authContext = stream_context_create(['http' => [
-        'method' => 'GET',
-        'header' => "Accept: application/json\r\nAuthorization: Bearer " . $serverToken . "\r\n",
-        'timeout' => 3,
-        'ignore_errors' => true,
-    ]]);
-    $authResponse = @file_get_contents(rtrim($kvConfig['apiBase'] ?? '', '/') . '/auth/me', false, $authContext);
-    $authPayload = is_string($authResponse) ? json_decode($authResponse, true) : null;
-    if (isset($authPayload['data']) && is_array($authPayload['data'])) {
-        $serverPermissions = $authPayload['data']['permissions'] ?? [];
+    $tokenFingerprint = hash('sha256', $serverToken);
+    $permissionCache = $_SESSION['kasiev_auth_permissions'] ?? null;
+    $permissionCacheIsFresh = is_array($permissionCache)
+        && ($permissionCache['token'] ?? '') === $tokenFingerprint
+        && isset($permissionCache['cached_at'])
+        && time() - (int) $permissionCache['cached_at'] < 60
+        && is_array($permissionCache['permissions'] ?? null);
+
+    if ($permissionCacheIsFresh) {
+        $serverPermissions = $permissionCache['permissions'];
     } else {
-        unset($_SESSION['kasiev_api_token']);
-        $serverToken = '';
+        $authContext = stream_context_create(['http' => [
+            'method' => 'GET',
+            'header' => "Accept: application/json\r\nAuthorization: Bearer " . $serverToken . "\r\n",
+            'timeout' => 3,
+            'ignore_errors' => true,
+        ]]);
+        $authResponse = @file_get_contents(rtrim($kvConfig['apiBase'] ?? '', '/') . '/auth/me', false, $authContext);
+        $authPayload = is_string($authResponse) ? json_decode($authResponse, true) : null;
+        if (isset($authPayload['data']) && is_array($authPayload['data'])) {
+            $serverPermissions = is_array($authPayload['data']['permissions'] ?? null)
+                ? $authPayload['data']['permissions']
+                : [];
+            $_SESSION['kasiev_auth_permissions'] = [
+                'token' => $tokenFingerprint,
+                'cached_at' => time(),
+                'permissions' => $serverPermissions,
+            ];
+        } else {
+            unset($_SESSION['kasiev_api_token'], $_SESSION['kasiev_auth_permissions']);
+            $serverToken = '';
+        }
     }
 }
 $moduleResponse = false;
@@ -143,7 +162,7 @@ $mainClass = 'content ops-content'
               <button type="button" id="notifMarkAllBtn">Mark all read</button>
             </div>
             <div class="notif-menu-list" id="notifList">
-              <div class="notif-empty">No notifications yet.</div>
+              <div class="notif-empty">Open notifications to load recent updates.</div>
             </div>
           </div>
         </div>

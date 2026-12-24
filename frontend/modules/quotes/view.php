@@ -170,7 +170,7 @@ include '../../includes/workspace-start.php';
 
       $('.ops-heading h1').text(q.name || q.quote_number || ('Quotation #' + q.id));
       document.title = (q.name || q.quote_number) + ' · KasiEV';
-      $('#recordCode').text(q.quote_number || ('QTE-' + q.id));
+      $('#recordCode').text(q.code || ('QT-' + String(q.id).padStart(6, '0')));
       $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
 
       $('#editBtn').prop('hidden', isAgencyRole || status !== 'draft');

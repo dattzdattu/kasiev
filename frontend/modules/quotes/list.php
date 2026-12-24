@@ -161,7 +161,7 @@ $(function () {
       const validStr = q.valid_until ? KV.formatDate(q.valid_until) : '—';
 
       return '<tr>'
-        + '<td class="ref-cell">' + esc(q.quote_number || ('QTE-' + q.id)) + '</td>'
+        + '<td class="ref-cell">' + esc(q.code || ('QT-' + String(q.id).padStart(6, '0'))) + '</td>'
         + '<td><strong class="record-name">' + esc(q.name || '—') + '</strong></td>'
         + '<td>' + esc(q.agency ? q.agency.name : '—') + '</td>'
         + '<td class="number-cell">' + esc(String(vehCount)) + '</td>'

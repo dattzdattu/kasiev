@@ -215,7 +215,7 @@ include '../../includes/workspace-start.php';
     }
 
     function renderDriverRecord(r) {
-      const code = 'SR-' + String(r.id).padStart(4, '0');
+      const code = r.code || ('SRQ-' + String(r.id).padStart(6, '0'));
       const status = r.status || 'open';
       $('.ops-heading h1').text((r.topic ? r.topic.charAt(0).toUpperCase() + r.topic.slice(1) : 'Support request') + ' · ' + code);
       document.title = code + ' · KasiEV';
@@ -302,7 +302,8 @@ include '../../includes/workspace-start.php';
         url: apiBase + '/workspace/options',
         method: 'GET',
         dataType: 'json',
-        headers: authHeaders
+        headers: authHeaders,
+        data: { only: 'assignees' }
       }).done(function (res) {
         const d = (res && res.data) || {};
         if (Array.isArray(d.assignees)) {

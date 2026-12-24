@@ -285,14 +285,15 @@ $(function () {
     url: apiBase + '/workspace/options',
     method: 'GET',
     dataType: 'json',
-    headers: authHeaders
+    headers: authHeaders,
+    data: { only: 'agencies,regions,districts' }
   }).done(function (res) {
     const d = (res && res.data) || {};
     const agencies = d.agencies || [];
     KV.fillSelect('#agencySelect', agencies, {
       placeholder: 'Select sponsor agent',
       value: function (a) { return a.id; },
-      label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(3, '0') + ')'; },
+      label: function (a) { return a.name + ' (AGT-' + String(a.id).padStart(6, '0') + ')'; },
       selected: agencies.length === 1 ? agencies[0].id : ''
     });
     if (!isEdit && agencies.length === 1) {

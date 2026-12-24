@@ -199,7 +199,7 @@ $(function () {
       const st = String(pay.status || 'received').toLowerCase();
       const badgeCls = (st === 'received' || st === 'pending') ? 'warn' : (st === 'rejected' ? 'fail' : '');
       const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
-      const code = 'PAY-' + String(pay.id).padStart(4, '0');
+      const code = pay.code || ('PAY-' + String(pay.id).padStart(6, '0'));
       const linkedRef = pay.lease_number || pay.lease?.lease_number || pay.invoice_number || pay.invoice?.invoice_number || '—';
       const channelKey = pay.payment_method || pay.channel || '';
       const channelTxt = channelLabels[channelKey] || pay.channel || channelKey || '—';
@@ -359,7 +359,8 @@ $(function () {
       url: apiBase + '/workspace/options',
       method: 'GET',
       dataType: 'json',
-      headers: authHeaders
+      headers: authHeaders,
+      data: { only: 'regions' }
     }).done(function (res) {
       KV.fillSelect('#filterRegion', res?.data?.regions || [], {
         placeholder: 'All regions',
