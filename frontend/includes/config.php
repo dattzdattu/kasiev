@@ -44,5 +44,6 @@ $kvConfig = [
     'userKey' => 'kasiev-user',
     'deviceName' => 'KasiEV Web Portal',
     'defaultPerPage' => 10,
+    'sessionIdleTimeoutSeconds' => 1800,
 ];
 

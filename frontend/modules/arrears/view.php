@@ -63,7 +63,7 @@ include '../../includes/workspace-start.php';
       <ol class="record-progress" id="recordProgress"></ol>
       <div id="assigneePicker" hidden style="margin-top:12px;">
         <label for="arrearsAssignee">Collector</label>
-        <select id="arrearsAssignee" style="display:block;max-width:360px;width:100%;margin:6px 0 10px;">
+        <select id="arrearsAssignee" required style="display:block;max-width:360px;width:100%;margin:6px 0 10px;">
           <option value="">Select a collector</option>
         </select>
         <button type="button" class="light-action decision-primary" id="confirmAssignment">Assign collector</button>

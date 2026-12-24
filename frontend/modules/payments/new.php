@@ -48,13 +48,13 @@ include '../../includes/workspace-start.php';
         </label>
 
         <label id="leaseField">Lease agreement
-          <select name="leaseRef" id="leaseSelect" <?= $isEdit ? 'disabled' : '' ?>>
+          <select name="leaseRef" id="leaseSelect" <?= !$isEdit ? 'required' : '' ?> <?= $isEdit ? 'disabled' : '' ?>>
             <option value="">Select lease agreement</option>
           </select>
         </label>
 
         <label id="saleField">Sales invoice
-          <select name="saleRef" id="saleSelect" <?= $isEdit ? 'disabled' : '' ?>>
+          <select name="saleRef" id="saleSelect" <?= !$isEdit ? 'required' : '' ?> <?= $isEdit ? 'disabled' : '' ?>>
             <option value="">Select sales invoice</option>
           </select>
         </label>
@@ -273,6 +273,15 @@ $(function () {
     });
   }
 
+  function syncPaymentReferenceRequirements() {
+    const requireReference = !isDriver && !isStaffCollectingForDriver && !isEdit;
+    const hasLease = !!form.elements.leaseRef.value;
+    const hasSale = !!form.elements.saleRef.value;
+
+    form.elements.leaseRef.required = requireReference && !hasSale;
+    form.elements.saleRef.required = requireReference && !hasLease;
+  }
+
   function populateForm(d) {
     form.elements.name.value = d.name || '';
     form.elements.amount.value = d.amount != null ? d.amount : '';
@@ -446,11 +455,13 @@ $(function () {
       if (this.value && form.elements.saleRef.value) {
         $(form.elements.saleRef).val('').trigger('change.select2');
       }
+      syncPaymentReferenceRequirements();
     });
     $('#saleSelect').on('change', function () {
       if (this.value && form.elements.leaseRef.value) {
         $(form.elements.leaseRef).val('').trigger('change.select2');
       }
+      syncPaymentReferenceRequirements();
     });
     $('#driverSelect').on('change', function () {
       const driverId = Number(this.value || 0);
@@ -495,6 +506,8 @@ $(function () {
       });
     });
   }
+
+  syncPaymentReferenceRequirements();
 
   function validateStep(currentStep) {
     clearError();

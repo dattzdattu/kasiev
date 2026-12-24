@@ -6,3 +6,4 @@
 <script src="<?= $base ?>assets/js/i18n-data.js"></script>
 <script src="<?= $base ?>assets/js/i18n.js"></script>
 <script src="<?= $base ?>assets/js/site.js"></script>
+<script src="<?= $base ?>assets/js/required-fields.js"></script>

@@ -234,12 +234,11 @@ $(function () {
       }
 
       $('#auditBody').html(events.map(function (event) {
-        const eventDate = event.date ? new Date(event.date) : null;
-        const formattedDate = eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate.toLocaleString() : '—';
+        const formattedDate = KV.formatDateTime(event.date) || '—';
         return '<tr>'
           + '<td>' + esc(formattedDate) + '</td>'
           + '<td>' + esc(event.actor || '—') + '</td>'
-          + '<td>' + esc(event.action || '—') + '</td>'
+          + '<td>' + esc(KV.humanizeEvent(event.action) || '—') + '</td>'
           + '<td>' + esc(event.before || '—') + '</td>'
           + '<td>' + esc(event.after || '—') + '</td>'
           + '<td>' + esc(event.notes || '—') + '</td>'
@@ -261,6 +260,7 @@ $(function () {
   $(document).on('click', '[data-action]', function () {
     const action = this.dataset.action;
     const note = $('#reviewNote').val().trim();
+    $('#reviewNote').prop('required', action === 'reject');
     $msg.attr('class', '').text('');
 
     if (action === 'reject' && note.length < 3) {

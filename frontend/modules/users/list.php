@@ -65,7 +65,7 @@ include '../../includes/workspace-start.php';
     <table id="usersTable">
       <thead>
         <tr>
-          <th>Code</th>
+          <th>Employee ID</th>
           <th>Name</th>
           <th>Email</th>
           <th>Role</th>
@@ -135,6 +135,24 @@ include '../../includes/workspace-start.php';
       }
 
       const html = rows.map(function (u) {
+        if (u.record_type === 'invitation') {
+          const invitationStatus = u.invitation_status === 'expired' ? 'Invitation expired' : 'Invitation sent';
+          const invitationBadge = u.invitation_status === 'expired' ? 'fail' : 'warn';
+          const invitationRole = roleLabels[u.role] || KV.cleanLabel(u.role) || '—';
+
+          return '<tr>'
+            + '<td class="ref-cell">' + esc(u.code || '—') + '</td>'
+            + '<td><strong class="record-name">' + esc(u.name || '—') + '</strong></td>'
+            + '<td>' + esc(u.email || '—') + '</td>'
+            + '<td>' + esc(invitationRole) + '</td>'
+            + '<td>' + esc(u.region || '—') + '</td>'
+            + '<td class="ref-cell">' + esc(u.contact || '—') + '</td>'
+            + '<td>—</td>'
+            + '<td class="row-status"><span class="badge ' + invitationBadge + '">' + invitationStatus + '</span></td>'
+            + '<td class="actions"><span class="muted">Awaiting password setup</span></td>'
+            + '</tr>';
+        }
+
         // API uses membership_id for open, edit and PDF
         const mid = u.membership_id;
         const viewUrl = 'view.php?id=' + encodeURIComponent(mid);
@@ -199,7 +217,9 @@ include '../../includes/workspace-start.php';
         data: params
       }).done(function (res) {
         const total = res && res.meta && res.meta.total != null ? res.meta.total : (res && res.total);
-        renderRows((res && res.data) || [], total);
+        const rows = (res && res.data) || [];
+        const invitations = (res && res.pending_invitations) || [];
+        renderRows(rows.concat(invitations), total);
       }).fail(function (xhr) {
         $('#usersBody').html('<tr><td colspan="9" class="muted">' + esc(KV.errorMessage(xhr, 'Failed to load users.')) + '</td></tr>');
         $('#users-count').text('0');
@@ -221,6 +241,8 @@ include '../../includes/workspace-start.php';
 
     $(document).on('click', '[data-act="pdf"]', function () {
       const id = this.dataset.id;
+      const recordName = $(this).closest('tr').find('.record-name').text().trim() || 'user';
+      const fileName = 'user-profile-' + recordName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
       fetch(apiBase + '/workspace/users/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } })
         .then(function (resp) {
           if (!resp.ok) throw new Error('Could not download PDF');
@@ -230,7 +252,7 @@ include '../../includes/workspace-start.php';
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'user-' + id + '.pdf';
+          a.download = fileName;
           a.click();
           URL.revokeObjectURL(url);
         })

@@ -178,6 +178,12 @@ include '../../includes/workspace-start.php';
 <?php include '../../includes/workspace-end.php'; ?>
 <script>
 $(function () {
+  const roleSlug = ((KV.getUser() || {}).roleSlug || '');
+  if (roleSlug.startsWith('agent-') || roleSlug === 'collection-agent') {
+    location.replace('list.php');
+    return;
+  }
+
   const form = document.getElementById('editor');
   const editId = Number(form.dataset.id || 0);
   const isEdit = editId > 0;
@@ -186,8 +192,30 @@ $(function () {
   const authHeaders = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   const esc = KV.escapeHtml;
   const $msg = $('#formMessage');
+  const validUntilField = form.querySelector('[name="valid_until"]');
   let step = 0;
   let vehicleCatalog = [];
+
+  function todayInTanzania() {
+    const dateParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Dar_es_Salaam',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date()).reduce(function (parts, part) {
+      parts[part.type] = part.value;
+      return parts;
+    }, {});
+
+    return dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+  }
+
+  if (validUntilField) {
+    validUntilField.min = todayInTanzania();
+    if (validUntilField._flatpickr) {
+      validUntilField._flatpickr.set('minDate', validUntilField.min);
+    }
+  }
 
   function markInvalid(field) {
     if (!field) return;
@@ -492,6 +520,7 @@ $(function () {
       const contractRef = form.elements.contract_reference.value.trim();
       const startDate = form.elements.contract_start_date.value;
       const endDate = form.elements.contract_end_date.value;
+      const validUntil = validUntilField ? validUntilField.value : '';
 
       if (!name) errors.push({ field: form.elements.name, msg: 'Name is required.' });
       if (!quoteNo) errors.push({ field: form.elements.quote_number, msg: 'Quote number is required.' });
@@ -500,6 +529,9 @@ $(function () {
       if (!startDate) errors.push({ field: form.elements.contract_start_date, msg: 'Start date is required.' });
       if (endDate && startDate && endDate < startDate) {
         errors.push({ field: form.elements.contract_end_date, msg: 'Due / End date must be on or after Start date.' });
+      }
+      if (validUntil && validUntil < todayInTanzania()) {
+        errors.push({ field: validUntilField, msg: 'Valid until must be today or a future date.' });
       }
 
       const seenVehicles = new Set();

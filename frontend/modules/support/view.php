@@ -203,9 +203,9 @@ include '../../includes/workspace-start.php';
       $('#auditBody').html(audit.length
         ? audit.map(function (ev) {
           return '<tr>'
-            + '<td class="audit-cell">' + esc(ev.date ? String(ev.date).slice(0, 16) : '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.formatDateTime(ev.date) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.actor || '—') + '</td>'
-            + '<td class="audit-cell">' + esc(ev.action || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.humanizeEvent(ev.action) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(KV.cleanLabel(ev.before) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(KV.cleanLabel(ev.after) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.notes || '—') + '</td>'

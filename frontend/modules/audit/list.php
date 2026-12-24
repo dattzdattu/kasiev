@@ -114,7 +114,7 @@ include '../../includes/workspace-start.php';
       }
 
       const html = rows.map(function (ev) {
-        const dateStr = ev.date ? KV.formatDate(String(ev.date).slice(0, 10)) : '—';
+        const dateStr = KV.formatDateTime(ev.date) || '—';
         const viewUrl = 'view.php?id=' + encodeURIComponent(ev.id);
 
         return '<tr>'
@@ -122,8 +122,8 @@ include '../../includes/workspace-start.php';
           + '<td class="date-cell">' + esc(dateStr) + '</td>'
           + '<td>' + esc(ev.actor || '—') + '</td>'
           + '<td>' + esc(KV.cleanLabel(ev.role) || '—') + '</td>'
-          + '<td><strong class="record-name">' + esc(ev.action || '—') + '</strong></td>'
-          + '<td>' + esc(ev.entity || '—') + '</td>'
+          + '<td><strong class="record-name">' + esc(KV.humanizeEvent(ev.action) || '—') + '</strong></td>'
+          + '<td>' + esc(KV.humanizeEvent(ev.entity) || '—') + '</td>'
           + '<td class="ref-cell">' + esc(ev.reference || '—') + '</td>'
           + '<td class="row-status"><span class="badge ' + badgeClassFor(ev.status) + '">' + esc(statusLabelFor(ev.status)) + '</span></td>'
           + '<td class="actions"><a class="row-open" href="' + viewUrl + '">Open</a></td>'

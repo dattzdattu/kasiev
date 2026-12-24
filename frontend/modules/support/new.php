@@ -49,13 +49,13 @@ include '../../includes/workspace-start.php';
 
         <!-- Driver-only support/incident fields -->
         <label class="driver-field" hidden>Request type *
-          <select name="driver_type" id="driverTypeSelect">
+          <select name="driver_type" id="driverTypeSelect" required>
             <option value="support">Support request</option>
             <option value="incident">Incident report</option>
           </select>
         </label>
         <label class="driver-field" hidden>Topic *
-          <select name="driver_topic" id="driverTopicSelect">
+          <select name="driver_topic" id="driverTopicSelect" required>
             <option value="">Select topic</option>
           </select>
         </label>
@@ -141,7 +141,13 @@ include '../../includes/workspace-start.php';
 
     function syncDriverFields() {
       const t = $('#driverTypeSelect').val() || 'support';
-      $('.driver-incident-field').prop('hidden', t !== 'incident');
+      const isIncident = isDriver && t === 'incident';
+      $('.driver-incident-field').prop('hidden', !isIncident);
+      form.elements.incident_at.required = isIncident;
+      form.elements.location.required = isIncident;
+      form.elements.driver_type.required = isDriver;
+      form.elements.driver_topic.required = isDriver;
+      form.elements.driver_message.required = isDriver;
     }
 
     if (isDriver) {
@@ -161,8 +167,11 @@ include '../../includes/workspace-start.php';
           label: function (x) { return x.name; }
         });
       });
-    } else if (!isEdit) {
-      $('#resolvedDateField').prop('hidden', true);
+    } else {
+      if (!isEdit) {
+        $('#resolvedDateField').prop('hidden', true);
+      }
+      $('#driverTypeSelect, #driverTopicSelect, [name="incident_at"], [name="location"], [name="driver_message"]').prop('required', false);
     }
 
     function markInvalid(field) {

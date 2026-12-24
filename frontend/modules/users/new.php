@@ -58,14 +58,14 @@ include '../../includes/workspace-start.php';
           <input type="text" name="timezone" maxlength="150" value="Africa/Dar_es_Salaam">
         </label>
         <fieldset class="preferred-languages-field">
-          <legend>Preferred languages</legend>
+          <legend>Preferred languages <span class="req-star required-asterisk" aria-hidden="true">*</span></legend>
           <span class="language-field-hint">Select all that apply</span>
           <div class="preferred-language-options">
             <label><input type="checkbox" class="preferred-language-choice" value="Kiswahili" checked> Kiswahili</label>
             <label><input type="checkbox" class="preferred-language-choice" value="English"> English</label>
             <label><input type="checkbox" class="preferred-language-choice" value="French"> Français</label>
           </div>
-          <select name="preferredLanguage" class="no-select2" multiple hidden>
+          <select name="preferredLanguage" class="no-select2" multiple required hidden>
             <option value="Kiswahili" selected>Kiswahili</option>
             <option value="English">English</option>
             <option value="French">Français</option>

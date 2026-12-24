@@ -198,7 +198,7 @@ include '../../includes/workspace-start.php';
           <th style="text-align:center;">In-App</th>
           <th style="text-align:center;">Email</th>
           <th style="text-align:center;">SMS</th>
-          <th>Notify (Recipient Scope)</th>
+          <th>Notify (Recipient Scope) <span class="req-star required-asterisk" aria-hidden="true">*</span></th>
           <th>Template</th>
           <th>Actions</th>
         </tr>
@@ -273,7 +273,7 @@ $(function () {
   }
 
   function scopeSelectHtml(row) {
-    let html = '<select class="notif-scope-select" data-field="recipient_scope" data-id="' + row.id + '">';
+    let html = '<select class="notif-scope-select" data-field="recipient_scope" data-id="' + row.id + '" required>';
     scopeOptions.forEach(function (opt) {
       const sel = opt.value === row.recipient_scope ? ' selected' : '';
       html += '<option value="' + esc(opt.value) + '"' + sel + '>' + esc(opt.label) + '</option>';

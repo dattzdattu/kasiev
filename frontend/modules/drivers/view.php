@@ -222,6 +222,7 @@ $(function () {
   $(document).on('click', '[data-action]', function () {
     const action = this.dataset.action;
     const note = $('#reviewNote').val().trim();
+    $('#reviewNote').prop('required', action === 'reject');
     $msg.attr('class', '').text('');
 
     if (action === 'reject' && note.length < 3) {

@@ -5,7 +5,7 @@ $activePage  = 'quotes';
 $crumb       = 'Commercial';
 $isListing   = true;
 $bannerImage = $base . 'assets/images/bike.webp';
-$actionsHtml = '<a class="light-action" href="new.php">＋ Add record</a>';
+$actionsHtml = '<a class="light-action" id="addQuotationBtn" href="new.php" hidden>＋ Add record</a>';
 $initialStatus = $_GET['status'] ?? '';
 
 include '../../includes/workspace-start.php';
@@ -99,7 +99,9 @@ $(function () {
   let currentPage = 1;
 
   if (isAgencyRole) {
-    $('.ops-bar .light-action[href="new.php"]').hide();
+    $('#addQuotationBtn').remove();
+  } else {
+    $('#addQuotationBtn').prop('hidden', false);
   }
 
   function badgeClassFor(status) {

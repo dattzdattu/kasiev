@@ -175,9 +175,9 @@ $(function () {
     $('#auditBody').html(audit.length
       ? audit.map(function (ev) {
           return '<tr>'
-            + '<td class="audit-cell">' + esc(ev.date || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.formatDateTime(ev.date) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.actor || '—') + '</td>'
-            + '<td class="audit-cell">' + esc(ev.action || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.humanizeEvent(ev.action) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.before || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.after || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.notes || '—') + '</td>'

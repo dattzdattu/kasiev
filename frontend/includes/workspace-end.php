@@ -67,23 +67,21 @@
     function applySidebarPermissions() {
       const user = KV.getUser();
       const hasPermissions = Array.isArray(user?.permissions);
+      if (!hasPermissions) return;
+
       $('#ops-sidebar [data-perm-module]').each(function () {
         const mod = this.dataset.permModule;
-        $(this).prop('hidden', !hasPermissions || !KV.can(mod, 'read'));
+        $(this).prop('hidden', !KV.can(mod, 'read'));
       });
       $('#ops-sidebar [data-perm-code]').each(function () {
         const code = this.dataset.permCode;
-        $(this).prop('hidden', !hasPermissions || !KV.hasPermission(code));
+        $(this).prop('hidden', !KV.hasPermission(code));
       });
       $('#ops-sidebar details').each(function () {
         const hasVisible = $(this).find('a.side-link:not([hidden])').length > 0;
         $(this).prop('hidden', !hasVisible);
       });
     }
-
-    // Filter the server-rendered menu with the cached session immediately.
-    // Waiting for /auth/me makes every active module flash briefly on refresh.
-    applySidebarPermissions();
 
     if (KV.getToken()) {
       KV.me().done(function (res) {

@@ -109,7 +109,7 @@ include '../../includes/workspace-start.php';
 
       $('.ops-heading h1').text(u.name || u.code);
       document.title = (u.name || u.code) + ' · KasiEV';
-      $('#recordCode').text(u.code || '—');
+      $('#recordCode').text('Employee ID: ' + (u.employeeId || '—'));
       $('#recordStatusBadge').attr('class', 'badge ' + badgeClassFor(status)).text(cap(status));
 
       $('#coreFacts').html([
@@ -159,11 +159,11 @@ include '../../includes/workspace-start.php';
       const audit = u.audit || [];
       $('#auditBody').html(audit.length
         ? audit.map(function (ev) {
-          const when = ev.date ? String(ev.date).replace('T', ' ').slice(0, 16) : '';
+          const when = KV.formatDateTime(ev.date);
           return '<tr>'
             + '<td class="audit-cell">' + esc(when || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.actor || '—') + '</td>'
-            + '<td class="audit-cell">' + esc(ev.action || '—') + '</td>'
+            + '<td class="audit-cell">' + esc(KV.humanizeEvent(ev.action) || '—') + '</td>'
             + '<td class="audit-cell">' + esc(ev.notes || '—') + '</td>'
             + '</tr>';
         }).join('')

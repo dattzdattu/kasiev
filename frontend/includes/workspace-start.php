@@ -44,8 +44,11 @@ if ($moduleApiUrl !== '/public/workspace/modules') {
 }
 $modulePayload = is_string($moduleResponse) ? json_decode($moduleResponse, true) : null;
 $workspaceModules = $modulePayload['data']['modules'] ?? [];
-if (! is_array($workspaceModules)) {
-    $workspaceModules = [];
+if (is_array($workspaceModules) && $workspaceModules !== []) {
+    $_SESSION['kasiev_workspace_modules'] = $workspaceModules;
+} else {
+    $cachedModules = $_SESSION['kasiev_workspace_modules'] ?? [];
+    $workspaceModules = is_array($cachedModules) ? $cachedModules : [];
 }
 $moduleGroups = [];
 foreach ($workspaceModules as $workspaceModule) {

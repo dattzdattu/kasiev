@@ -312,6 +312,7 @@ $(function () {
     form.elements.vin.value = v.vin || '';
     form.elements.plate.value = v.registration_number || '';
     $(form.elements.registrationState).val(v.registration_state || '').trigger('change.select2');
+    syncRegistrationPlateRequirement();
     form.elements.registrationDocRef.value = v.registration_document_reference || '';
     $(form.elements.vehicleUse).val(v.vehicle_use || '').trigger('change.select2');
     form.elements.motor.value = v.motor_kw != null ? v.motor_kw : '';
@@ -342,6 +343,13 @@ $(function () {
   $('#manufacturerSelect').on('change', function () {
     loadModels(this.value, null);
   });
+
+  function syncRegistrationPlateRequirement() {
+    form.elements.plate.required = !isEdit && form.elements.registrationState.value === 'Registered';
+  }
+
+  $(form.elements.registrationState).on('change', syncRegistrationPlateRequirement);
+  syncRegistrationPlateRequirement();
 
   $.when(loadRegions(), loadManufacturers(null), loadCategories(null)).always(function () {
     if (isEdit) {

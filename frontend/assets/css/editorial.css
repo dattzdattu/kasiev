@@ -54,6 +54,41 @@
 .public-home .strip.hero-strip strong{color:#172b48}
 @media(max-width:760px){.public-home .strip.hero-strip{width:calc(100% - 28px);margin-top:-18px;padding:12px 15px;gap:8px}}
 
+/* Keep the landing page composition while reducing its vertical footprint. */
+.site-top{padding-block:7px;gap:14px}
+.site-top .brand{width:142px;height:46px}
+.public-home .hero{min-height:clamp(370px,42vw,500px);padding-block:clamp(28px,4.2vw,58px)}
+.public-home .pitch h1{font-size:clamp(36px,5vw,78px);margin-block:12px 16px}
+.public-home .pitch p{font-size:14px;line-height:1.55}
+.public-home .pitch .row{margin-top:16px}
+.public-home .pitch .hero-action{min-height:38px;padding-inline:13px}
+.public-home .pitch .row button.mint{min-height:38px;padding:8px 12px}
+.public-home .strip.hero-strip{margin-bottom:18px;padding-block:11px}
+.public-home .section{padding-block:clamp(25px,3.6vw,46px)}
+.public-home .section h2{font-size:clamp(25px,2.6vw,34px);margin-bottom:17px}
+.public-home .cards{gap:12px}
+.public-home .cards .card img{height:118px}
+.public-home .cards .card>div,.public-home .cards .panel{padding:14px}
+.public-home .cards .card h3,.public-home .cards .panel h3{font-size:14px}
+.public-home .cards .card p,.public-home .cards .panel p{font-size:11px}
+.public-home .footer{padding-block:17px}
+@media(max-width:760px){
+  .site-top{padding:7px 14px}
+  .site-top .brand{width:118px;height:40px}
+  .public-home .hero{min-height:420px;padding-block:28px}
+  .public-home .pitch h1{font-size:clamp(34px,8vw,52px)}
+  .public-home .pitch p{font-size:13px}
+  .public-home .section{padding-block:25px}
+  .public-home .cards{gap:9px}
+  .public-home .cards .card img{height:100px}
+}
+@media(max-width:420px){
+  .public-home .hero{min-height:390px}
+  .public-home .pitch .row{gap:6px}
+  .public-home .pitch .hero-action{min-height:35px;padding-inline:9px;font-size:10px}
+  .public-home .pitch .row button.mint{min-height:35px;padding:7px 9px;font-size:10px}
+}
+
 /* Compact the sign-in typography and controls without changing its two-panel layout. */
 .login-access {
   padding: clamp(20px, 3vw, 42px) 4vw 18px;
