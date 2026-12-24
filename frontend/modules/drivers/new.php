@@ -119,8 +119,8 @@ include '../../includes/workspace-start.php';
           <input type="email" name="email" maxlength="255" required>
         </label>
 
-        <label>Date of birth
-          <input type="date" name="date_of_birth" placeholder="DD-MMM-YYYY">
+        <label>Date of birth <?= $isEdit ? '' : '<span class="req-star">*</span>' ?>
+          <input type="date" name="date_of_birth" <?= $isEdit ? '' : 'required' ?> max="<?= (new DateTimeImmutable('today', new DateTimeZone('Africa/Dar_es_Salaam')))->modify('-18 years')->format('Y-m-d') ?>" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Gender
@@ -141,7 +141,7 @@ include '../../includes/workspace-start.php';
         </label>
 
         <label>Driving since
-          <input type="date" name="driving_since" placeholder="DD-MMM-YYYY">
+          <input type="date" name="driving_since" max="<?= (new DateTimeImmutable('today', new DateTimeZone('Africa/Dar_es_Salaam')))->format('Y-m-d') ?>" placeholder="DD-MMM-YYYY">
         </label>
 
         <label>Risk
@@ -175,7 +175,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $driverId . '&recordType=' . urlencode($recordType) : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>
           <?= $isEdit ? 'Save record' : 'Submit application' ?>
@@ -333,12 +333,15 @@ $(function () {
     if (currentStep === 0) {
       const name = form.elements.name.value.trim();
       const agencyId = form.elements.agency_id.value;
+      const dateOfBirth = form.elements.date_of_birth.value;
       const license = form.elements.license_number.value.trim();
       const permitExp = form.elements.permitExpiry.value;
       const permitRef = form.elements.operatorPermit.value.trim();
 
       if (!name || name.length > 180) errors.push({ field: form.elements.name, msg: 'Name is required (max 180 characters).' });
       if (!isEdit && !agencyId) errors.push({ field: form.elements.agency_id, msg: 'Sponsor Agent is required.' });
+      if (!isEdit && !dateOfBirth) errors.push({ field: form.elements.date_of_birth, msg: 'Date of birth is required.' });
+      if (dateOfBirth && dateOfBirth > form.elements.date_of_birth.max) errors.push({ field: form.elements.date_of_birth, msg: 'Driver must be at least 18 years old.' });
       if (!license) errors.push({ field: form.elements.license_number, msg: 'Licence / ID is required.' });
       if (permitExp && !permitRef) errors.push({ field: form.elements.operatorPermit, msg: 'Permit expiry requires an operating permit reference.' });
     }
@@ -349,6 +352,9 @@ $(function () {
       const email = form.elements.email.value.trim().toLowerCase();
 
       if (!regionId) errors.push({ field: form.elements.region_id, msg: 'Region is required.' });
+      if (form.elements.driving_since.value && form.elements.driving_since.value > form.elements.driving_since.max) {
+        errors.push({ field: form.elements.driving_since, msg: 'Driving since cannot be a future date.' });
+      }
       if (!contact || contact.replace(/\D/g, '').length < 7) {
         errors.push({ field: form.elements.contact, msg: 'Contact phone is required (min 7 digits).' });
       }
@@ -408,7 +414,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base        = '../../';
 $masterId    = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $isEdit      = $masterId > 0;
@@ -74,7 +74,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?type=' . urlencode($selectedType) . '&id=' . (int) $masterId : 'list.php?type=' . urlencode($selectedType) ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="<?= 'list.php?type=' . urlencode($selectedType) ?>">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>
           <?= $isEdit ? 'Save record' : 'Create record' ?>
@@ -299,7 +299,7 @@ $(function () {
 
   $('#masterTypeSelect').on('change', toggleTypeFields);
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

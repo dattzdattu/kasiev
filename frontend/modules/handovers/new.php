@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base          = '../../';
 $handoverId    = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $presetLeaseId = isset($_GET['lease_id']) ? (int) $_GET['lease_id'] : 0;
@@ -125,7 +125,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $handoverId : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -258,12 +258,14 @@ $(function () {
     headers: authHeaders
   }).done(function (res) {
     const d = (res && res.data) || {};
-    const leases = d.leases || [];
+    const leases = (d.leases || []).filter(function (lease) {
+      return lease.status === 'approved' || lease.status === 'active';
+    });
     leasesMap = {};
     leases.forEach(function (l) { leasesMap[String(l.id)] = l; });
 
     KV.fillSelect('#leaseSelect', leases, {
-      placeholder: 'Select lease agreement',
+      placeholder: leases.length ? 'Select lease agreement' : 'No approved lease agreements',
       value: function (l) { return l.id; },
       label: function (l) { return l.lease_number + ' · ' + (l.driver_name || ''); },
       selected: presetLeaseId ? String(presetLeaseId) : ''
@@ -371,7 +373,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

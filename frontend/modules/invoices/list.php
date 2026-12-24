@@ -139,7 +139,7 @@ $(function () {
       const editUrl = 'new.php?id=' + encodeURIComponent(inv.id);
       const invDate = inv.invoice_date ? KV.formatDate(inv.invoice_date) : '—';
       const dueDate = inv.due_date ? KV.formatDate(inv.due_date) : '—';
-      const canEdit = ['draft', 'issued', 'overdue'].includes(inv.status);
+      const canEdit = inv.status === 'draft';
 
       return '<tr>'
         + '<td class="ref-cell">' + esc(inv.invoice_number || ('INV-' + inv.id)) + '</td>'

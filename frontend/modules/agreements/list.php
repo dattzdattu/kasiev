@@ -32,6 +32,7 @@ include '../../includes/workspace-start.php';
           <select id="filterStatus">
             <option value="">All statuses</option>
             <option value="draft" <?= $initialStatus === 'draft' ? 'selected' : '' ?>>Draft</option>
+            <option value="pending" <?= $initialStatus === 'pending' ? 'selected' : '' ?>>Pending approval</option>
             <option value="approved" <?= $initialStatus === 'approved' ? 'selected' : '' ?>>Approved</option>
             <option value="active" <?= $initialStatus === 'active' ? 'selected' : '' ?>>Active</option>
             <option value="complete" <?= $initialStatus === 'complete' ? 'selected' : '' ?>>Completed</option>
@@ -108,12 +109,13 @@ $(function () {
   }
 
   function badgeClassFor(status) {
-    if (status === 'draft' || status === 'approved') return 'warn';
+    if (status === 'draft' || status === 'pending' || status === 'approved') return 'warn';
     return '';
   }
 
   function statusLabelFor(status) {
     if (status === 'completed' || status === 'complete') return 'Completed';
+    if (status === 'pending') return 'Pending approval';
     return status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
   }
 

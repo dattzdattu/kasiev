@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base           = '../../';
 $agreementId    = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $presetDriverId = isset($_GET['driver_id']) ? (int) $_GET['driver_id'] : 0;
@@ -165,7 +165,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $agreementId : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -410,8 +410,14 @@ $(function () {
         errors.push({ field: form.elements.deposit, msg: 'Deposit must be nonnegative and less than total amount.' });
       }
       if (!inst || inst <= 0) errors.push({ field: form.elements.daily_installment, msg: 'Instalment (TZS) must be positive.' });
-      if (!isEdit && total > 0 && inst > 0 && count > 0 && Math.round(total * 100) !== Math.round(inst * 100) * count) {
-        errors.push({ field: form.elements.daily_installment, msg: 'Amount must equal Instalment × Installment count.' });
+      const totalCents = Math.round(total * 100);
+      const installmentCents = Math.round(inst * 100);
+      const expectedInstallmentCents = count > 0 ? Math.round(totalCents / count) : 0;
+      if (!isEdit && totalCents > 0 && count > 0 && totalCents < count) {
+        errors.push({ field: form.elements.total_amount, msg: 'The total must cover at least TZS 0.01 for each installment.' });
+      }
+      if (!isEdit && totalCents > 0 && installmentCents > 0 && count > 0 && installmentCents !== expectedInstallmentCents) {
+        errors.push({ field: form.elements.daily_installment, msg: 'Instalment is calculated from the total amount and installment count.' });
       }
       if (plan === 'Custom' && !rationale) {
         errors.push({ field: form.elements.rationale, msg: 'Custom term rationale is required for the Custom plan.' });
@@ -468,7 +474,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

@@ -300,8 +300,8 @@ include 'frontend/includes/header.php';
             </select>
           </div>
 
-          <label>Date of birth
-            <input type="date" name="date_of_birth" placeholder="DD-MMM-YYYY">
+          <label>Date of birth <span class="req-star">*</span>
+            <input type="date" name="date_of_birth" required max="<?= (new DateTimeImmutable('today', new DateTimeZone('Africa/Dar_es_Salaam')))->modify('-18 years')->format('Y-m-d') ?>" placeholder="DD-MMM-YYYY">
           </label>
 
           <div class="apply-field">
@@ -321,7 +321,7 @@ include 'frontend/includes/header.php';
           </label>
 
           <label>Driving since
-            <input type="date" name="driving_since" placeholder="DD-MMM-YYYY">
+            <input type="date" name="driving_since" max="<?= (new DateTimeImmutable('today', new DateTimeZone('Africa/Dar_es_Salaam')))->format('Y-m-d') ?>" placeholder="DD-MMM-YYYY">
           </label>
 
           <label>Licence expiry
@@ -439,6 +439,8 @@ $(function () {
     const name = form.elements.name.value.trim();
     const email = form.elements.email.value.trim().toLowerCase();
     const contact = normalizeTzPhone(form.elements.contact.value.trim());
+    const dateOfBirth = form.elements.date_of_birth.value;
+    const drivingSince = form.elements.driving_since.value;
     const license = form.elements.license_number.value.trim();
     const file = form.elements.attachment.files[0];
 
@@ -446,6 +448,9 @@ $(function () {
     if (!name) errors.push({ field: form.elements.name, msg: 'Full name is required.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: form.elements.email, msg: 'Enter a valid email address.' });
     if (!/^\+255[67]\d{8}$/.test(contact)) errors.push({ field: form.elements.contact, msg: 'Enter a valid Tanzania mobile number (e.g. +255712345678).' });
+    if (!dateOfBirth) errors.push({ field: form.elements.date_of_birth, msg: 'Date of birth is required.' });
+    else if (dateOfBirth > form.elements.date_of_birth.max) errors.push({ field: form.elements.date_of_birth, msg: 'Driver must be at least 18 years old.' });
+    if (drivingSince && drivingSince > form.elements.driving_since.max) errors.push({ field: form.elements.driving_since, msg: 'Driving since cannot be a future date.' });
     if (!license) errors.push({ field: form.elements.license_number, msg: 'Driving licence number is required.' });
     if (file) {
       const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -468,7 +473,7 @@ $(function () {
     fd.append('contact', contact);
     fd.append('license_number', license);
     if (form.elements.region_id.value) fd.append('region_id', form.elements.region_id.value);
-    if (form.elements.date_of_birth.value) fd.append('date_of_birth', form.elements.date_of_birth.value);
+    fd.append('date_of_birth', dateOfBirth);
     if (form.elements.gender.value) fd.append('gender', form.elements.gender.value);
     if (form.elements.driving_since.value) fd.append('driving_since', form.elements.driving_since.value);
     if (form.elements.license_expires_at.value) fd.append('license_expires_at', form.elements.license_expires_at.value);

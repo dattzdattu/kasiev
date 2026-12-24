@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base          = '../../';
 $arrearsId     = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $presetLeaseId = isset($_GET['lease_id']) ? (int) $_GET['lease_id'] : 0;
@@ -110,7 +110,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $arrearsId : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -334,7 +334,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

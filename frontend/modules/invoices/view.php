@@ -121,7 +121,7 @@ $(function () {
     document.title = (inv.name || inv.invoice_number) + ' · KasiEV';
     $('#recordCode').text(inv.invoice_number || ('INV-' + inv.id));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(status.charAt(0).toUpperCase() + status.slice(1));
-    $('#editBtn').prop('hidden', !['draft', 'issued', 'overdue'].includes(status));
+    $('#editBtn').prop('hidden', status !== 'draft');
 
     $('#coreFacts').html([
       fact('Invoice number', inv.invoice_number),

@@ -122,7 +122,7 @@ $(function () {
 
     $('#completeOrderBtn, #cancelOrderBtn').prop('hidden', status !== 'confirmed');
     $('#createInvoiceBtn').prop('hidden', status === 'cancelled');
-    $('#editOrderBtn').prop('hidden', status === 'cancelled');
+    $('#editOrderBtn').prop('hidden', status !== 'confirmed');
 
     $('.ops-heading h1').text(o.name || o.order_number || ('Sales Order #' + o.id));
     document.title = (o.name || o.order_number) + ' · KasiEV';

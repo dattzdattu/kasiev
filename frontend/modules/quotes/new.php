@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base        = '../../';
 $quotationId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $isEdit      = $quotationId > 0;
@@ -165,7 +165,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $quotationId : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -256,13 +256,13 @@ $(function () {
   }
 
   function fmtTzs(val) {
-    return 'TZS ' + new Intl.NumberFormat('en-TZ').format(Math.round(Number(val) || 0));
+    return 'TZS ' + new Intl.NumberFormat('en-TZ', { maximumFractionDigits: 2 }).format(Number(val) || 0);
   }
 
   function getDiscountTzs(subtotal) {
     const raw = Math.max(0, Number($('#discountAmount').val()) || 0);
     if ($('#discountType').val() === 'percent') {
-      return Math.round(subtotal * (Math.min(100, raw) / 100));
+      return Math.round(subtotal * (Math.min(100, raw) / 100) * 100) / 100;
     }
     return raw;
   }
@@ -279,7 +279,7 @@ $(function () {
     const discount = getDiscountTzs(subtotal);
     const taxable = Math.max(0, subtotal - discount);
     const taxRate = Math.min(100, Math.max(0, Number($('#taxRate').val()) || 0));
-    const taxAmount = taxable * (taxRate / 100);
+    const taxAmount = Math.round(taxable * taxRate) / 100;
     const grandTotal = taxable + taxAmount;
 
     $('#sumSubtotal').text(fmtTzs(subtotal));
@@ -333,7 +333,7 @@ $(function () {
     const rowHtml = '<tr class="quote-line-row" data-manufacturer="' + esc(p.manufacturer || '') + '">'
       + '<td><select class="line-vehicle" required>' + buildVehicleOptions(p.name || '') + '</select></td>'
       + '<td><input type="text" class="line-model" maxlength="120" required value="' + esc(p.model || '') + '" placeholder="Auto-filled model"></td>'
-      + '<td><input type="number" class="line-price" min="1" max="999999999999" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
+      + '<td><input type="number" class="line-price" min="0.01" max="999999999999.99" step="0.01" required value="' + esc(p.unit_price != null ? p.unit_price : '') + '"></td>'
       + '<td class="number-cell line-amount">TZS 0</td>'
       + '<td><button type="button" class="light-action remove-line-btn" title="Remove">×</button></td>'
       + '</tr>';
@@ -606,7 +606,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

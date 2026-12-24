@@ -7,7 +7,7 @@ $crumb       = 'Leasing';
 $title       = 'Lease agreement details';
 
 $actionsHtml = '<a class="light-action" href="list.php">← Back</a>'
-    . ($agreementId > 0 ? '<a class="light-action" id="handoverActionBtn" href="../handovers/new.php?lease_id=' . (int) $agreementId . '">＋ Record handover</a>' : '')
+    . ($agreementId > 0 ? '<a class="light-action" id="handoverActionBtn" href="../handovers/new.php?lease_id=' . (int) $agreementId . '" hidden>＋ Record handover</a>' : '')
     . ($agreementId > 0 ? '<a class="light-action" id="clearanceActionBtn" href="../clearance/new.php?lease_id=' . (int) $agreementId . '">＋ Clearance</a>' : '')
     . ($agreementId > 0 ? '<a class="primary" id="editBtn" href="new.php?id=' . (int) $agreementId . '" hidden>Edit</a>' : '');
 
@@ -112,14 +112,15 @@ $(function () {
   function renderRecord(a) {
     const status = a.status || 'active';
     const normStatus = status === 'completed' ? 'complete' : status;
-    const badgeCls = (normStatus === 'draft' || normStatus === 'approved') ? 'warn' : '';
-    const statusTxt = normStatus === 'complete' ? 'Completed' : (normStatus.charAt(0).toUpperCase() + normStatus.slice(1));
+    const badgeCls = (normStatus === 'draft' || normStatus === 'pending' || normStatus === 'approved') ? 'warn' : '';
+    const statusTxt = normStatus === 'complete' ? 'Completed' : (normStatus === 'pending' ? 'Pending approval' : (normStatus.charAt(0).toUpperCase() + normStatus.slice(1)));
 
     $('.ops-heading h1').text(a.name || a.lease_number || ('Agreement #' + a.id));
     document.title = (a.name || a.lease_number) + ' · KasiEV';
     $('#recordCode').text(a.lease_number || ('LSE-' + a.id));
     $('#recordStatusBadge').attr('class', 'badge ' + badgeCls).text(statusTxt);
     $('#editBtn').prop('hidden', isDriver || normStatus !== 'active');
+    $('#handoverActionBtn').prop('hidden', isDriver || !['approved', 'active'].includes(normStatus));
 
     const vehText = a.vehicle ? ((a.vehicle.registration_number || '') + ' · ' + (a.vehicle.model || '')) : '';
 
@@ -175,8 +176,8 @@ $(function () {
       $('#attachmentList').html('<p class="muted">No attachments</p>');
     }
 
-    const flow = ['draft', 'active', 'complete'];
-    const labels = { draft: 'Draft', active: 'Active', complete: 'Completed' };
+    const flow = ['pending', 'approved', 'active', 'complete'];
+    const labels = { pending: 'Pending approval', approved: 'Approved', active: 'Active', complete: 'Completed' };
     const idx = flow.indexOf(normStatus);
     $('#recordProgress').html(flow.map(function (s, i) {
       const cls = normStatus === s ? 'current' : (idx !== -1 && i < idx ? 'passed' : '');
@@ -185,7 +186,9 @@ $(function () {
 
     let btns = '';
     if (!isDriver) {
-      if (normStatus === 'draft') {
+      if (normStatus === 'pending') {
+        btns = '<button type="button" class="light-action decision-primary" data-action="approve">Approve agreement</button>';
+      } else if (normStatus === 'draft') {
         btns = '<button type="button" class="light-action decision-primary" data-action="active">Activate agreement</button>';
       } else if (normStatus === 'active') {
         btns = '<button type="button" class="light-action decision-primary" data-action="complete">Complete agreement</button>';

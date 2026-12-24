@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $base          = '../../';
 $invoiceId     = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $presetOrderId = isset($_GET['sales_order_id']) ? (int) $_GET['sales_order_id'] : 0;
@@ -176,7 +176,7 @@ include '../../includes/workspace-start.php';
     <div class="wizard-footer">
 
       <div class="row">
-        <button type="button" id="wizardPrev" data-back-url="<?= $isEdit ? 'view.php?id=' . (int) $invoiceId : 'list.php' ?>">Cancel</button>
+        <button type="button" id="wizardPrev" data-back-url="list.php">Cancel</button>
         <button type="button" class="primary" id="wizardNext">Continue</button>
         <button type="submit" class="primary wizard-save" id="wizardSave" hidden>Save record</button>
       </div>
@@ -241,7 +241,7 @@ $(function () {
   }
 
   function fmtTzs(val) {
-    return 'TZS ' + new Intl.NumberFormat('en-TZ').format(Math.round(Number(val) || 0));
+    return 'TZS ' + new Intl.NumberFormat('en-TZ', { maximumFractionDigits: 2 }).format(Number(val) || 0);
   }
 
   function recalcTotals() {
@@ -418,10 +418,6 @@ $(function () {
   }
 
   function populateForm(inv) {
-    if (!['draft', 'issued', 'overdue'].includes(inv.status)) {
-      showError('Only unpaid invoices can be edited.');
-      $('#wizardNext, #wizardSave').prop('disabled', true);
-    }
     form.elements.invoice_number.value = inv.invoice_number || '';
     form.elements.name.value = inv.name || '';
     $('#quoteCodeField').val(inv.sales_order?.quotation?.quote_number || '');
@@ -477,7 +473,13 @@ $(function () {
         dataType: 'json',
         headers: authHeaders
       }).done(function (res) {
-        if (res && res.data) populateForm(res.data);
+        if (res && res.data) {
+          if (res.data.status !== 'draft') {
+            window.location.replace('view.php?id=' + encodeURIComponent(editId));
+            return;
+          }
+          populateForm(res.data);
+        }
       }).fail(function (xhr) {
         showError(KV.errorMessage(xhr, 'Failed to load invoice.'));
       });
@@ -591,7 +593,7 @@ $(function () {
   }
 
   $('#wizardNext').on('click', function () { if (validateStep(step)) setStep(step + 1); });
-  $('#wizardPrev').on('click', function () { if (step === 0) { window.location.href = this.dataset.backUrl; return; } clearError(); setStep(step - 1); });
+  $('#wizardPrev').on('click', function () { window.location.href = this.dataset.backUrl; });
   $(form).on('input change', 'input, select, textarea', function () {
     clearFieldInvalid(this);
     if (!$(form).find('.is-invalid').length) $msg.attr('class', '').text('');

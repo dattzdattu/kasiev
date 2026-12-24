@@ -143,6 +143,9 @@ $(function () {
     const html = rows.map(function (o) {
       const viewUrl = 'view.php?id=' + encodeURIComponent(o.id);
       const editUrl = 'new.php?id=' + encodeURIComponent(o.id);
+      const editAction = o.status === 'confirmed'
+        ? '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+        : '';
       const vehCount = (o.items || []).reduce(function (sum, it) { return sum + (Number(it.quantity) || 0); }, 0);
       const delivStr = o.delivery_date ? KV.formatDate(o.delivery_date) : '—';
 
@@ -157,7 +160,7 @@ $(function () {
         + '<td class="row-status"><span class="badge ' + badgeClassFor(o.status) + '">' + esc(statusLabelFor(o.status)) + '</span></td>'
         + '<td class="actions">'
         +   '<a class="row-open" href="' + viewUrl + '">Open</a>'
-        +   '<a class="row-open row-action-icon" href="' + editUrl + '" title="Edit" aria-label="Edit">✎</a>'
+        +   editAction
         +   '<button type="button" class="row-open" data-act="pdf" data-id="' + esc(o.id) + '" title="Download PDF">PDF</button>'
         + '</td>'
         + '</tr>';

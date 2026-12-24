@@ -1,13 +1,13 @@
 <?php
-$base = 'frontend/';
+$base = '';
 $title = 'Set Driver Password';
 $public = true;
-include 'frontend/includes/header.php';
+include 'includes/header.php';
 ?>
 <div id="app">
     <header class="top site-top">
-        <a href="index.php" aria-label="KasiEV">
-            <img class="brand" src="frontend/assets/images/brand.webp" alt="Kasi EV, powered by ENERSCI Ltd">
+        <a href="../index.php" aria-label="KasiEV">
+            <img class="brand" src="assets/images/brand.webp" alt="Kasi EV, powered by ENERSCI Ltd">
         </a>
     </header>
     <main class="access-page">
@@ -50,7 +50,7 @@ include 'frontend/includes/header.php';
     </main>
 </div>
 <div id="toast" role="status"></div>
-<?php include 'frontend/includes/footer.php'; ?>
+<?php include 'includes/footer.php'; ?>
 <script>
 (function () {
   const eyeSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -103,7 +103,7 @@ include 'frontend/includes/header.php';
       message.textContent = 'Your account is active. Redirecting to sign in...';
       form.reset();
       document.getElementById('enrollmentCode').value = '';
-      setTimeout(function () { location.href = 'login.php'; }, 1200);
+      setTimeout(function () { location.href = '../login.php'; }, 1200);
     } catch (error) {
       message.className = 'notice danger';
       message.textContent = error.message || 'Could not activate your account. Please try again.';
